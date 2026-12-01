@@ -46,11 +46,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadBlob } from "@/lib/download";
@@ -59,9 +55,9 @@ import { weeksBetween, type WeekBucket, type WeekInfo } from "@/lib/preventiva/c
 import { getLatestCorretivas } from "@/lib/preventiva/corretivas.functions";
 import {
   allocateCorrectivesForWeekTeam,
+  programmedCorrectivesForWeekTeam,
   CORRECTIVES_PER_DAY,
   pruneCorrectiveProgramReservations,
-  releaseCorrectiveProgramReservation,
 } from "@/lib/preventiva/corrective-program-reservations";
 import {
   registerCorrectiveProgrammingBatch,
@@ -96,6 +92,7 @@ import {
 } from "@/lib/preventiva/triage";
 import { generateWeeklyProgramacao } from "@/lib/preventiva/weekly-exporter";
 import { generateSlaDeadlineReport } from "@/lib/preventiva/sla-report";
+import { partitionPreventives } from "@/lib/preventiva/sla-partition";
 import {
   polishWeeklyProgramacao,
   printWeeklyProgramacaoColor,
@@ -173,18 +170,17 @@ function predioMatches(predio: string, buildings: string[]): boolean {
   const normalized = norm(predio);
   return buildings.some(
     (building) =>
-      normalized === norm(building) || normalized.startsWith(norm(building)),
+      normalized === norm(building) ||
+      (normalized.startsWith(norm(building)) &&
+        !/[A-Z0-9]/.test(normalized.charAt(norm(building).length))),
   );
 }
 
 function filterForSlot(items: TriagedOS[], slot: SlotId): TriagedOS[] {
   if (slot === "CCH") {
-    return items.filter((item) =>
-      ["CIVIL", "HIDRÁULICA", "CHAVEIRO"].includes(item.equipe),
-    );
+    return items.filter((item) => ["CIVIL", "HIDRÁULICA", "CHAVEIRO"].includes(item.equipe));
   }
-  if (slot === "ELETRICA")
-    return items.filter((item) => item.equipe === "ELÉTRICA");
+  if (slot === "ELETRICA") return items.filter((item) => item.equipe === "ELÉTRICA");
   return items
     .filter((item) => item.equipe.startsWith("CLIMAT"))
     .map((item) => {
@@ -216,24 +212,18 @@ function appendReservedCorrectives(
   const nextLoads = loads.map((load) => ({
     ...load,
     correctiveCount: 0,
-    correctiveDeficit:
-      load.correctiveCapacity ?? CORRECTIVES_PER_DAY,
+    correctiveDeficit: load.correctiveCapacity ?? CORRECTIVES_PER_DAY,
   }));
 
   correctivesByDay.slice(0, 5).forEach((dayItems, dayIndex) => {
     const loadIndex = nextLoads.findIndex((load) => load.dayIndex === dayIndex);
     const dayCapacity =
-      loadIndex >= 0
-        ? nextLoads[loadIndex].correctiveCapacity ?? CORRECTIVES_PER_DAY
-        : CORRECTIVES_PER_DAY;
+      loadIndex >= 0 ? (nextLoads[loadIndex].correctiveCapacity ?? CORRECTIVES_PER_DAY) : 0;
     const limitedItems = dayItems.slice(0, Math.max(0, dayCapacity));
     if (limitedItems.length === 0) return;
 
     nextBucket.os.push(...limitedItems);
-    nextBucket.porDia[dayIndex] = [
-      ...(nextBucket.porDia[dayIndex] ?? []),
-      ...limitedItems,
-    ];
+    nextBucket.porDia[dayIndex] = [...(nextBucket.porDia[dayIndex] ?? []), ...limitedItems];
 
     const addedMinutes = limitedItems.length * minutesPerOs;
     if (loadIndex >= 0) {
@@ -243,14 +233,8 @@ function appendReservedCorrectives(
         ...targetLoad,
         correctiveCount: limitedItems.length,
         scheduledMinutes,
-        remainingMinutes: Math.max(
-          0,
-          targetLoad.targetMinutes - scheduledMinutes,
-        ),
-        correctiveDeficit: Math.max(
-          0,
-          dayCapacity - limitedItems.length,
-        ),
+        remainingMinutes: Math.max(0, targetLoad.targetMinutes - scheduledMinutes),
+        correctiveDeficit: Math.max(0, dayCapacity - limitedItems.length),
       };
     } else {
       const date = new Date(week.monday);
@@ -264,10 +248,7 @@ function appendReservedCorrectives(
         scheduledMinutes: addedMinutes,
         remainingMinutes: Math.max(0, 540 - addedMinutes),
         targetMinutes: 540,
-        correctiveDeficit: Math.max(
-          0,
-          CORRECTIVES_PER_DAY - limitedItems.length,
-        ),
+        correctiveDeficit: Math.max(0, CORRECTIVES_PER_DAY - limitedItems.length),
       });
     }
   });
@@ -282,11 +263,15 @@ function ProgramacaoPage() {
     REFRIG: null,
     ELETRICA: null,
   });
-  const [tempoPorEquipe, setTempoPorEquipe] = useState<Record<Equipe, 30 | 60>>(
-    { ...MINUTOS_PADRAO_POR_EQUIPE },
-  );
+  const [tempoPorEquipe, setTempoPorEquipe] = useState<Record<Equipe, 30 | 60>>({
+    ...MINUTOS_PADRAO_POR_EQUIPE,
+  });
   const [processing, setProcessing] = useState(false);
   const [slaProcessing, setSlaProcessing] = useState(false);
+  const [slaGenerated, setSlaGenerated] = useState<Awaited<
+    ReturnType<typeof generateSlaDeadlineReport>
+  > | null>(null);
+  const inputRevision = useRef(0);
   const [historyBusyId, setHistoryBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<HistoricoItem | null>(null);
 
@@ -315,7 +300,9 @@ function ProgramacaoPage() {
           : undefined,
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível excluir a programação.");
+      toast.error(
+        error instanceof Error ? error.message : "Não foi possível excluir a programação.",
+      );
     }
   };
   const [generated, setGenerated] = useState<GeneratedFile[]>([]);
@@ -328,6 +315,11 @@ function ProgramacaoPage() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  useEffect(() => {
+    inputRevision.current++;
+    setSlaGenerated(null);
+    setGenerated([]);
+  }, [slotFiles, startDate, tempoPorEquipe]);
 
   const reloadHistorico = useCallback(async () => {
     try {
@@ -366,17 +358,27 @@ function ProgramacaoPage() {
         }
 
         const updatedAt = new Date(String(row.updated_at ?? "")).getTime();
-        next[slot] = new File(
-          [blob],
-          String(row.filename || `${slot}.xlsx`),
-          {
-            type: blob.type || XLSX_CONTENT_TYPE,
-            lastModified: Number.isFinite(updatedAt) ? updatedAt : Date.now(),
-          },
-        );
+        next[slot] = new File([blob], String(row.filename || `${slot}.xlsx`), {
+          type: blob.type || XLSX_CONTENT_TYPE,
+          lastModified: Number.isFinite(updatedAt) ? updatedAt : Date.now(),
+        });
       }
 
-      setSlotFiles(next);
+      setSlotFiles((current) => {
+        const unchanged = SLOTS.every(({ id }) => {
+          const previous = current[id];
+          const incoming = next[id];
+          return (
+            previous === incoming ||
+            (previous &&
+              incoming &&
+              previous.name === incoming.name &&
+              previous.size === incoming.size &&
+              previous.lastModified === incoming.lastModified)
+          );
+        });
+        return unchanged ? current : next;
+      });
       if (notify) toast.success("Planilhas compartilhadas atualizadas.");
       return next;
     } catch (error: any) {
@@ -434,14 +436,8 @@ function ProgramacaoPage() {
     };
   }, [loadSharedSlotFiles, reloadHistorico]);
 
-  const hasAnyFile = useMemo(
-    () => Object.values(slotFiles).some(Boolean),
-    [slotFiles],
-  );
-  const attachedCount = useMemo(
-    () => Object.values(slotFiles).filter(Boolean).length,
-    [slotFiles],
-  );
+  const hasAnyFile = useMemo(() => Object.values(slotFiles).some(Boolean), [slotFiles]);
+  const attachedCount = useMemo(() => Object.values(slotFiles).filter(Boolean).length, [slotFiles]);
   const historyGroups = useMemo(() => {
     const groups = new Map<string, HistoricoItem[]>();
     historico.forEach((item) => {
@@ -453,86 +449,89 @@ function ProgramacaoPage() {
     return [...groups.entries()];
   }, [historico]);
 
-  const setSlot = useCallback(async (slot: SlotId, file: File | null) => {
-    if (syncingSlot) {
-      toast.info("Aguarde a sincronização da planilha atual.");
-      return;
-    }
-    if (file && !file.name.toLowerCase().endsWith(".xlsx")) {
-      toast.error("Envie um arquivo .xlsx");
-      return;
-    }
-
-    const storagePath = sharedImportPath(slot);
-    const previousFile = slotFiles[slot];
-    setSyncingSlot(slot);
-    try {
-      if (!file) {
-        const { error: storageError } = await supabase.storage
-          .from(PROGRAMACAO_IMPORT_BUCKET)
-          .remove([storagePath]);
-        if (storageError) throw storageError;
-
-        const { error: metadataError } = await (supabase as any)
-          .from("programacao_importacoes")
-          .delete()
-          .eq("slot", slot);
-        if (metadataError) {
-          if (previousFile) {
-            await supabase.storage
-              .from(PROGRAMACAO_IMPORT_BUCKET)
-              .upload(storagePath, previousFile, {
-                contentType: previousFile.type || XLSX_CONTENT_TYPE,
-                upsert: true,
-              });
-          }
-          throw metadataError;
-        }
-
-        setSlotFiles((current) => ({ ...current, [slot]: null }));
-        toast.success(`${slot}: planilha compartilhada removida.`);
+  const setSlot = useCallback(
+    async (slot: SlotId, file: File | null) => {
+      if (syncingSlot) {
+        toast.info("Aguarde a sincronização da planilha atual.");
+        return;
+      }
+      if (file && !file.name.toLowerCase().endsWith(".xlsx")) {
+        toast.error("Envie um arquivo .xlsx");
         return;
       }
 
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user?.id;
-      if (!userId) throw new Error("Sessão não encontrada.");
+      const storagePath = sharedImportPath(slot);
+      const previousFile = slotFiles[slot];
+      setSyncingSlot(slot);
+      try {
+        if (!file) {
+          const { error: storageError } = await supabase.storage
+            .from(PROGRAMACAO_IMPORT_BUCKET)
+            .remove([storagePath]);
+          if (storageError) throw storageError;
 
-      const { error: uploadError } = await supabase.storage
-        .from(PROGRAMACAO_IMPORT_BUCKET)
-        .upload(storagePath, file, {
-          contentType: file.type || XLSX_CONTENT_TYPE,
-          upsert: true,
-        });
-      if (uploadError) throw uploadError;
+          const { error: metadataError } = await (supabase as any)
+            .from("programacao_importacoes")
+            .delete()
+            .eq("slot", slot);
+          if (metadataError) {
+            if (previousFile) {
+              await supabase.storage
+                .from(PROGRAMACAO_IMPORT_BUCKET)
+                .upload(storagePath, previousFile, {
+                  contentType: previousFile.type || XLSX_CONTENT_TYPE,
+                  upsert: true,
+                });
+            }
+            throw metadataError;
+          }
 
-      const now = new Date().toISOString();
-      const { error: metadataError } = await (supabase as any)
-        .from("programacao_importacoes")
-        .upsert(
-          {
-            slot,
-            filename: file.name,
-            storage_path: storagePath,
-            file_size: file.size,
-            uploaded_by: userId,
-            uploaded_at: now,
-            updated_at: now,
-          },
-          { onConflict: "slot" },
-        );
-      if (metadataError) throw metadataError;
+          setSlotFiles((current) => ({ ...current, [slot]: null }));
+          toast.success(`${slot}: planilha compartilhada removida.`);
+          return;
+        }
 
-      setSlotFiles((current) => ({ ...current, [slot]: file }));
-      toast.success(`${slot}: planilha compartilhada com todos os usuários autorizados.`);
-    } catch (error: any) {
-      console.error(`[Programacao] Falha ao sincronizar ${slot}:`, error);
-      toast.error(error?.message || "Não foi possível sincronizar a planilha.");
-      await loadSharedSlotFiles(false);
-    } finally {
-      setSyncingSlot(null);
-    }
-  }, [loadSharedSlotFiles, slotFiles, syncingSlot]);
+        const { data: sessionData } = await supabase.auth.getSession();
+        const userId = sessionData.session?.user?.id;
+        if (!userId) throw new Error("Sessão não encontrada.");
+
+        const { error: uploadError } = await supabase.storage
+          .from(PROGRAMACAO_IMPORT_BUCKET)
+          .upload(storagePath, file, {
+            contentType: file.type || XLSX_CONTENT_TYPE,
+            upsert: true,
+          });
+        if (uploadError) throw uploadError;
+
+        const now = new Date().toISOString();
+        const { error: metadataError } = await (supabase as any)
+          .from("programacao_importacoes")
+          .upsert(
+            {
+              slot,
+              filename: file.name,
+              storage_path: storagePath,
+              file_size: file.size,
+              uploaded_by: userId,
+              uploaded_at: now,
+              updated_at: now,
+            },
+            { onConflict: "slot" },
+          );
+        if (metadataError) throw metadataError;
+
+        setSlotFiles((current) => ({ ...current, [slot]: file }));
+        toast.success(`${slot}: planilha compartilhada com todos os usuários autorizados.`);
+      } catch (error: any) {
+        console.error(`[Programacao] Falha ao sincronizar ${slot}:`, error);
+        toast.error(error?.message || "Não foi possível sincronizar a planilha.");
+        await loadSharedSlotFiles(false);
+      } finally {
+        setSyncingSlot(null);
+      }
+    },
+    [loadSharedSlotFiles, slotFiles, syncingSlot],
+  );
 
   const setTeamMinutes = useCallback((equipe: Equipe, minutes: 30 | 60) => {
     setTempoPorEquipe((current) => ({ ...current, [equipe]: minutes }));
@@ -543,23 +542,13 @@ function ProgramacaoPage() {
       await printWeeklyProgramacaoColor(blob);
     } catch (error) {
       console.error(error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Falha ao preparar a impressão",
-      );
+      toast.error(error instanceof Error ? error.message : "Falha ao preparar a impressão");
     }
   }, []);
 
   const collectCurrentPreventives = useCallback(async (): Promise<TriagedOS[]> => {
-    const items: TriagedOS[] = [];
-    for (const slot of SLOTS) {
-      const file = slotFiles[slot.id];
-      if (!file) continue;
-      const read = await readPreventivaFiles([file]);
-      items.push(...filterForSlot(triage(read.rows), slot.id));
-    }
-    return items;
+    const files = SLOTS.flatMap((slot) => (slotFiles[slot.id] ? [slotFiles[slot.id]!] : []));
+    return triage((await readPreventivaFiles(files)).rows);
   }, [slotFiles]);
 
   const handleDownloadSla = useCallback(async () => {
@@ -571,15 +560,13 @@ function ProgramacaoPage() {
     setSlaProcessing(true);
     try {
       const preventiveItems = await collectCurrentPreventives();
-      const report = await generateSlaDeadlineReport(
-        preventiveItems,
-        startDate,
-      );
+      const report = await generateSlaDeadlineReport(preventiveItems, startDate);
       downloadBlob(report.blob, report.filename);
+      setSlaGenerated(report);
       toast.success(
         report.total > 0
-          ? `Relatório atualizado: ${report.total} preventiva(s) com Término SLA antes do dia 28.`
-          : "Relatório atualizado. Nenhuma preventiva com Término SLA antes do dia 28 foi encontrada.",
+          ? `${report.total} preventiva(s) com Término SLA de 01 a 15 do mês escolhido, separadas da programação semanal.`
+          : "Nenhuma preventiva com Término SLA de 01 a 15 no mês escolhido.",
       );
     } catch (error) {
       console.error("[Programacao] Falha ao gerar relatório de SLA:", error);
@@ -591,12 +578,7 @@ function ProgramacaoPage() {
     } finally {
       setSlaProcessing(false);
     }
-  }, [
-    collectCurrentPreventives,
-    hasAnyFile,
-    slaProcessing,
-    startDate,
-  ]);
+  }, [collectCurrentPreventives, hasAnyFile, slaProcessing, startDate]);
 
   const historyBlob = useCallback(async (item: HistoricoItem) => {
     setHistoryBusyId(item.id);
@@ -647,26 +629,47 @@ function ProgramacaoPage() {
       return;
     }
     setProcessing(true);
+    const revision = inputRevision.current;
     setAlerts([]);
     setStatusMessages([]);
 
     try {
-      const monthEnd = new Date(
-        startDate.getFullYear(),
-        startDate.getMonth() + 1,
-        0,
-      );
+      const monthEnd = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
       const weeks = weeksBetween(startDate, monthEnd);
-      const correctiveRows =
-        (await getLatestCorretivas()) as unknown as CorrectiveSourceRow[];
+      // Leitura e partição únicas: os dois arquivos recebem conjuntos disjuntos.
+      const read = await readPreventivaFiles(
+        SLOTS.flatMap((slot) => (slotFiles[slot.id] ? [slotFiles[slot.id]!] : [])),
+      );
+      const triagedItems = triage(read.rows);
+      const recognizedSources = new Set(triagedItems.map((item) => item.raw));
+      const unsupported = read.rows.filter((item) => !recognizedSources.has(item.raw));
+      const partition = partitionPreventives(triagedItems, startDate);
+      const slaReport = await generateSlaDeadlineReport(triagedItems, startDate, tempoPorEquipe);
+      const correctiveRows = (await getLatestCorretivas()) as unknown as CorrectiveSourceRow[];
       pruneCorrectiveProgramReservations(correctiveRows);
       const correctiveMap = mapCorrectives(correctiveRows, startDate);
       const output: GeneratedFile[] = [];
+      const scheduledPreventiveIds: string[] = [],
+        overflowPreventiveIds: string[] = [];
       const allCorrectiveProgrammingEntries: CorrectiveProgrammingEntry[] = [];
-      const allAlerts: FileAlert[] = [];
+      const allAlerts: FileAlert[] = [...read.alerts];
       const messages: string[] = [
+        `${partition.priority.length} preventiva(s) com SLA de 01 a 15 separadas para apontamento prioritário; ${partition.regular.length} na programação principal. ${partition.duplicatesRemoved} duplicidade(s) removida(s).`,
+        ...read.warnings,
         `Corretivas abertas: ${correctiveMap.items.length}; críticas: ${correctiveMap.critical}; backorders: ${correctiveMap.backorders}.`,
       ];
+      if (unsupported.length)
+        messages.push(
+          `ATENÇÃO • ${unsupported.length} OS fora das especialidades Civil/Hidráulica/Chaveiro, Elétrica ou Refrigeração não foram distribuídas. Confira a categoria das OS: ${unsupported.map((item) => item.os).join(", ")}.`,
+        );
+      if (partition.closed.length)
+        messages.push(
+          `${partition.closed.length} preventiva(s) concluída(s)/cancelada(s) não foram programadas novamente.`,
+        );
+      if (partition.importedCorrectives.length)
+        messages.push(
+          `${partition.importedCorrectives.length} corretiva(s) encontradas nas planilhas mensais não foram tratadas como preventivas. A fila corretiva é carregada do módulo Corretiva Novo.`,
+        );
       if (correctiveMap.unassigned.length > 0) {
         messages.push(
           `${correctiveMap.unassigned.length} corretiva(s) sem equipe identificável não foram distribuídas.`,
@@ -675,10 +678,8 @@ function ProgramacaoPage() {
 
       for (const slot of SLOTS) {
         const file = slotFiles[slot.id];
-        if (!file) continue;
-        const read = await readPreventivaFiles([file]);
-        allAlerts.push(...read.alerts);
-        const preventiveItems = filterForSlot(triage(read.rows), slot.id);
+        const preventiveItems = filterForSlot(partition.regular, slot.id);
+        if (!file && !preventiveItems.length) continue;
         if (preventiveItems.length === 0) {
           messages.push(
             `${slot.label}: nenhuma preventiva reconhecida; as semanas serão compostas pelas corretivas disponíveis.`,
@@ -689,23 +690,27 @@ function ProgramacaoPage() {
         for (const equipe of slot.equipes) {
           const schedule = scheduleTeamMonth({
             equipe,
-            preventivas: preventiveItems.filter(
-              (item) => item.equipe === equipe,
-            ),
+            preventivas: preventiveItems.filter((item) => item.equipe === equipe),
             corretivas: [],
             weeks,
             from: startDate,
             until: monthEnd,
             minutosPorOS: tempoPorEquipe[equipe],
             reserveCorrectiveSlots: true,
+            respectSla: true,
           });
           schedules.set(equipe, schedule);
+          scheduledPreventiveIds.push(
+            ...schedule.buckets.flatMap((bucket) => bucket.os.map((item) => item.os)),
+          );
+          overflowPreventiveIds.push(...schedule.overflowPreventivas.map((item) => item.os));
+          if (schedule.slaAtRiskPreventivas.length)
+            messages.push(
+              `ATENÇÃO • ${equipe}: ${schedule.slaAtRiskPreventivas.length} preventiva(s) com SLA inviável no período/capacidade escolhidos: ${schedule.slaAtRiskPreventivas.map((item) => item.os).join(", ")}. Revise o período ou a capacidade antes da execução.`,
+            );
 
           const allLoads = schedule.loadsByWeek.flat();
-          const remaining = allLoads.reduce(
-            (total, load) => total + load.remainingMinutes,
-            0,
-          );
+          const remaining = allLoads.reduce((total, load) => total + load.remainingMinutes, 0);
           messages.push(
             `${equipe}: ${schedule.scheduledPreventivas} preventiva(s) em sequência contínua de Prédio → Andar → Local; saldo mensal ${formatMinutes(remaining)}. As corretivas ficam no final de cada dia.`,
           );
@@ -744,6 +749,19 @@ function ProgramacaoPage() {
               const load = weeklyLoads.find((item) => item.dayIndex === dayIndex);
               return load?.correctiveCapacity ?? 0;
             });
+            const existingByDay = programmedCorrectivesForWeekTeam({
+              rows: correctiveRows,
+              equipe,
+              periodStart,
+              periodEnd,
+            });
+            const remainingCapacities = correctiveCapacities.map((capacity, day) => {
+              if (existingByDay[day].length > capacity)
+                throw new Error(
+                  `${equipe}: há ${existingByDay[day].length} corretiva(s) já confirmada(s) no dia ${day + 1} da semana ${week.isoWeek}, mas a nova capacidade é ${capacity}. Revise a data/capacidade antes de gerar; a programação existente foi preservada.`,
+                );
+              return capacity - existingByDay[day].length;
+            });
 
             const allocation = allocateCorrectivesForWeekTeam({
               rows: correctiveRows,
@@ -753,7 +771,8 @@ function ProgramacaoPage() {
               referenceDate: week.monday,
               perDay: CORRECTIVES_PER_DAY,
               businessDays: 5,
-              perDayCapacities: correctiveCapacities,
+              perDayCapacities: remainingCapacities,
+              reserve: false,
             });
 
             allocation.byDay.forEach((dayRows, dayIndex) => {
@@ -771,10 +790,9 @@ function ProgramacaoPage() {
               });
             });
 
-            const mappedCorrectivesByDay = allocation.byDay.map((dayRows) =>
-              mapCorrectives(dayRows, week.monday).items.filter(
-                (item) => item.equipe === equipe,
-              ),
+            const mappedCorrectivesByDay = allocation.byDay.map(
+              (dayRows, day) =>
+                mapCorrectives([...existingByDay[day], ...dayRows], week.monday, equipe).items,
             );
             const mappedCorrectiveCount = mappedCorrectivesByDay.flat().length;
 
@@ -798,9 +816,7 @@ function ProgramacaoPage() {
           );
           const preventiveCount = [...bucketsPorEquipe.values()].reduce(
             (total, bucket) =>
-              total +
-              bucket.os.filter((item) => norm(item.tipo) !== "CORRETIVA")
-                .length,
+              total + bucket.os.filter((item) => norm(item.tipo) !== "CORRETIVA").length,
             0,
           );
           const correctiveCount = totalOS - preventiveCount;
@@ -814,10 +830,14 @@ function ProgramacaoPage() {
             cargasPorEquipe,
             minutosPorEquipe: tempoPorEquipe,
             ativoIndex: read.ativoIndex,
+            overflowPreventivas:
+              weekIndex === weeks.length - 1
+                ? [...schedules.values()].flatMap((schedule) => schedule.overflowPreventivas)
+                : [],
           });
           const blob = await polishWeeklyProgramacao(rawBlob);
 
-          // Reserva apenas no snapshot/localStorage durante a montagem do lote.
+          // Mantém a reserva apenas no snapshot em memória durante a montagem.
           // A persistência definitiva no banco acontece uma única vez ao final,
           // de forma atômica, depois que todas as planilhas foram geradas.
           allCorrectiveProgrammingEntries.push(...correctiveProgrammingEntries);
@@ -836,11 +856,7 @@ function ProgramacaoPage() {
           });
 
           const filenameBase =
-            slot.id === "CCH"
-              ? "CIVIL"
-              : slot.id === "REFRIG"
-                ? "REFRIGERAÇÃO"
-                : "ELÉTRICA";
+            slot.id === "CCH" ? "CIVIL" : slot.id === "REFRIG" ? "REFRIGERAÇÃO" : "ELÉTRICA";
           const id = `${slot.id}-${periodStart}-${Date.now()}-${weekIndex}`;
           const item: GeneratedFile = {
             id,
@@ -860,23 +876,34 @@ function ProgramacaoPage() {
         }
       }
 
+      const accountedIds = [...scheduledPreventiveIds, ...overflowPreventiveIds];
+      const accounted = new Set(accountedIds);
+      const priorityIds = new Set(partition.priority.map((item) => item.os));
+      if (
+        accounted.size !== accountedIds.length ||
+        accounted.size !== partition.regular.length ||
+        partition.regular.some((item) => !accounted.has(item.os)) ||
+        accountedIds.some((id) => priorityIds.has(id))
+      ) {
+        throw new Error(
+          "A conferência de preventivas encontrou perda ou duplicação de OS. Nenhuma corretiva foi reservada; confira os arquivos mensais.",
+        );
+      }
+
+      if (revision !== inputRevision.current) {
+        throw new Error(
+          "Os arquivos ou o período foram alterados durante a geração. Gere novamente com os dados atuais; nenhuma nova corretiva foi reservada.",
+        );
+      }
+
       // Commit único da programação corretiva. A função no banco usa locks e
       // aborta a transação inteira se alguma OS tiver sido programada por outra
       // sessão, concluída ou cancelada enquanto as planilhas eram montadas.
-      try {
-        const persisted = await registerCorrectiveProgrammingBatch(
-          allCorrectiveProgrammingEntries,
+      const persisted = await registerCorrectiveProgrammingBatch(allCorrectiveProgrammingEntries);
+      if (persisted !== allCorrectiveProgrammingEntries.length) {
+        throw new Error(
+          `Foram selecionadas ${allCorrectiveProgrammingEntries.length} corretivas, mas somente ${persisted} foram registradas. Atualize e gere novamente.`,
         );
-        if (persisted !== allCorrectiveProgrammingEntries.length) {
-          throw new Error(
-            `Foram selecionadas ${allCorrectiveProgrammingEntries.length} corretivas, mas somente ${persisted} foram registradas. Atualize e gere novamente.`,
-          );
-        }
-      } catch (programStateError) {
-        allCorrectiveProgrammingEntries.forEach((entry) =>
-          releaseCorrectiveProgramReservation(entry.osId, entry.numeroOs),
-        );
-        throw programStateError;
       }
 
       // O histórico local das planilhas é auxiliar. Depois que o banco confirmou
@@ -909,7 +936,8 @@ function ProgramacaoPage() {
 
       setAlerts(allAlerts);
       setStatusMessages(messages);
-      setGenerated((current) => [...output, ...current]);
+      setGenerated(output);
+      setSlaGenerated(slaReport);
       await reloadHistorico();
       toast.success(
         `${output.length} planilha(s) semanal(is) gerada(s). Preventivas seguem Prédio → Andar → Local sem aleatoriedade; corretivas entram somente no final dos dias, priorizando backorders e urgências.`,
@@ -928,10 +956,7 @@ function ProgramacaoPage() {
 
   const downloadTemplate = async () => {
     try {
-      downloadBlob(
-        await generateBlankTemplate("GRUPO GPS"),
-        "TEMPLATE_GRUPO_GPS.xlsx",
-      );
+      downloadBlob(await generateBlankTemplate("GRUPO GPS"), "TEMPLATE_GRUPO_GPS.xlsx");
     } catch (error) {
       console.error(error);
       toast.error("Falha ao gerar o modelo.");
@@ -955,7 +980,7 @@ function ProgramacaoPage() {
             ) : (
               <FileDown className="mr-2 h-4 w-4 text-amber-500 transition-transform duration-200 group-hover:scale-110" />
             )}
-            Baixar Término SLA
+            Baixar SLA 01 a 15
           </Button>
           <Button
             variant="glass"
@@ -980,14 +1005,20 @@ function ProgramacaoPage() {
                 Monte o mês com equilíbrio de capacidade e prioridade operacional
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                Anexe as preventivas por grupo, defina o período e gere as semanas. Backorders e chamados mais urgentes entram primeiro, com distribuição de corretivas ao longo de segunda a sexta sempre que houver disponibilidade.
+                Anexe as preventivas por grupo, defina o período e gere as semanas. Backorders e
+                chamados mais urgentes entram primeiro, com distribuição de corretivas ao longo de
+                segunda a sexta sempre que houver disponibilidade.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:min-w-[500px]">
               <MetricCard icon={Clock3} value="09:00" label="Meta / equipe" />
               <MetricCard icon={ShieldCheck} value="2 / dia" label="Corretivas" />
               <MetricCard icon={Activity} value="Prioridade" label="Backorder + SLA" />
-              <MetricCard icon={FileCheck2} value={`${attachedCount}/3`} label="Arquivos anexados" />
+              <MetricCard
+                icon={FileCheck2}
+                value={`${attachedCount}/3`}
+                label="Arquivos anexados"
+              />
             </div>
           </div>
         </div>
@@ -1079,7 +1110,8 @@ function ProgramacaoPage() {
                 <div>
                   <p className="text-sm font-semibold">Gerar programação semanal</p>
                   <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                    Prioriza backorders e urgências e busca distribuir 1–2 corretivas por dia útil quando houver chamados elegíveis.
+                    Prioriza backorders e urgências e busca distribuir 1–2 corretivas por dia útil
+                    quando houver chamados elegíveis.
                   </p>
                 </div>
               </div>
@@ -1088,7 +1120,8 @@ function ProgramacaoPage() {
                 disabled={!hasAnyFile || processing}
                 className={cn(
                   "group h-12 w-full rounded-xl text-sm font-semibold shadow-sm transition-all duration-200",
-                  hasAnyFile && !processing &&
+                  hasAnyFile &&
+                    !processing &&
                     "hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/10",
                 )}
               >
@@ -1098,7 +1131,9 @@ function ProgramacaoPage() {
                   <CalendarDays className="mr-2 h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
                 )}
                 {processing ? "Montando o mês..." : "Gerar todas as semanas"}
-                {!processing && <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />}
+                {!processing && (
+                  <ArrowRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                )}
               </Button>
               {!hasAnyFile && (
                 <p className="mt-2 text-center text-[10px] text-muted-foreground">
@@ -1124,7 +1159,10 @@ function ProgramacaoPage() {
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {alerts.length > 0 && (
-                    <Badge variant="outline" className="rounded-full border-amber-500/25 px-2 text-[9px] text-amber-600 dark:text-amber-300">
+                    <Badge
+                      variant="outline"
+                      className="rounded-full border-amber-500/25 px-2 text-[9px] text-amber-600 dark:text-amber-300"
+                    >
                       {alerts.length} alerta(s)
                     </Badge>
                   )}
@@ -1143,7 +1181,8 @@ function ProgramacaoPage() {
                   >
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                     <p className="text-[10px] leading-4 text-muted-foreground">
-                      <strong className="text-foreground">{alert.arquivo}</strong>: conteúdo identificado como {alert.real}.
+                      <strong className="text-foreground">{alert.arquivo}</strong>: conteúdo
+                      identificado como {alert.real}.
                     </p>
                   </div>
                 ))}
@@ -1161,6 +1200,26 @@ function ProgramacaoPage() {
           </GlassCard>
         )}
 
+        {slaGenerated && (
+          <GlassCard>
+            <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+              <div>
+                <h3 className="font-semibold">Preventivas prioritárias · SLA 01 a 15</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {slaGenerated.total} OS únicas em arquivo separado, retiradas da programação
+                  semanal do mês selecionado.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => downloadBlob(slaGenerated.blob, slaGenerated.filename)}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Baixar planilha separada
+              </Button>
+            </div>
+          </GlassCard>
+        )}
         {generated.length > 0 && (
           <GlassCard className="!p-3">
             <div className="space-y-2.5">
@@ -1214,10 +1273,16 @@ function ProgramacaoPage() {
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
                         <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        <p className="min-w-0 flex-1 truncate text-[11px] font-semibold" title={file.filename}>
+                        <p
+                          className="min-w-0 flex-1 truncate text-[11px] font-semibold"
+                          title={file.filename}
+                        >
                           {file.filename}
                         </p>
-                        <Badge variant="outline" className="shrink-0 rounded-full px-1.5 py-0 text-[8px]">
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 rounded-full px-1.5 py-0 text-[8px]"
+                        >
                           S{file.week}
                         </Badge>
                       </div>
@@ -1225,7 +1290,11 @@ function ProgramacaoPage() {
                       <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
                         <ResultChip label="Prev." value={file.preventiveCount} compact />
                         <ResultChip label="Corr." value={file.correctiveCount} compact emphasis />
-                        <ResultChip label="Saldo" value={formatMinutes(file.remainingMinutes)} compact />
+                        <ResultChip
+                          label="Saldo"
+                          value={formatMinutes(file.remainingMinutes)}
+                          compact
+                        />
                         <span className="hidden max-w-[240px] truncate text-[8px] text-muted-foreground lg:inline">
                           {file.slotLabel}
                         </span>
@@ -1236,7 +1305,8 @@ function ProgramacaoPage() {
               </div>
 
               <p className="px-1 text-[9px] leading-4 text-muted-foreground/70">
-                Os controles ficam à esquerda para não serem encobertos pelo painel de downloads do navegador.
+                Os controles ficam à esquerda para não serem encobertos pelo painel de downloads do
+                navegador.
               </p>
             </div>
           </GlassCard>
@@ -1271,7 +1341,8 @@ function ProgramacaoPage() {
                 <History className="mb-3 h-6 w-6 text-muted-foreground/50" />
                 <p className="text-sm font-medium">Nenhuma programação no histórico</p>
                 <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground">
-                  Quando uma programação for gerada, a planilha ficará no histórico compartilhado para download e impressão por todos os usuários autorizados.
+                  Quando uma programação for gerada, a planilha ficará no histórico compartilhado
+                  para download e impressão por todos os usuários autorizados.
                 </p>
               </div>
             ) : (
@@ -1364,9 +1435,22 @@ function ProgramacaoPage() {
                               </span>
                             </div>
                             <div className="mt-1 flex flex-wrap gap-1">
-                              <ResultChip label="Prev." value={item.preventiveCount ?? item.totalOS} compact />
-                              <ResultChip label="Corr." value={item.correctiveCount ?? 0} compact emphasis />
-                              <ResultChip label="Saldo" value={formatMinutes(item.remainingMinutes ?? 0)} compact />
+                              <ResultChip
+                                label="Prev."
+                                value={item.preventiveCount ?? item.totalOS}
+                                compact
+                              />
+                              <ResultChip
+                                label="Corr."
+                                value={item.correctiveCount ?? 0}
+                                compact
+                                emphasis
+                              />
+                              <ResultChip
+                                label="Saldo"
+                                value={formatMinutes(item.remainingMinutes ?? 0)}
+                                compact
+                              />
                             </div>
                           </div>
 
@@ -1390,14 +1474,17 @@ function ProgramacaoPage() {
           </div>
         </GlassCard>
       </div>
-      <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir esta programação?</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja excluir a programação{" "}
-              <strong>{pendingDelete?.slotLabel}</strong> (semana {pendingDelete?.week}) do histórico semanal?
-              Depois de confirmar, você terá alguns segundos para desfazer.
+              <strong>{pendingDelete?.slotLabel}</strong> (semana {pendingDelete?.week}) do
+              histórico semanal? Depois de confirmar, você terá alguns segundos para desfazer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1460,7 +1547,9 @@ function MetricCard({ icon: Icon, value, label }: MetricCardProps) {
         <Icon className="h-3.5 w-3.5" />
       </div>
       <p className="text-sm font-semibold tracking-tight">{value}</p>
-      <p className="mt-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
     </div>
   );
 }
@@ -1497,13 +1586,7 @@ interface SlotUploadProps {
   onMinutesChange: (equipe: Equipe, minutes: 30 | 60) => void;
 }
 
-function SlotUpload({
-  slot,
-  file,
-  onChange,
-  minutes,
-  onMinutesChange,
-}: SlotUploadProps) {
+function SlotUpload({ slot, file, onChange, minutes, onMinutesChange }: SlotUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const SlotIcon = slot.id === "REFRIG" ? Snowflake : slot.id === "ELETRICA" ? Zap : Building2;
 
@@ -1588,8 +1671,12 @@ function SlotUpload({
               <FileCheck2 className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-semibold" title={file.name}>{file.name}</p>
-              <p className="mt-0.5 text-[9px] text-muted-foreground">Sincronizada e disponível em outros usuários/computadores</p>
+              <p className="truncate text-[11px] font-semibold" title={file.name}>
+                {file.name}
+              </p>
+              <p className="mt-0.5 text-[9px] text-muted-foreground">
+                Sincronizada e disponível em outros usuários/computadores
+              </p>
             </div>
             <button
               type="button"
@@ -1617,8 +1704,12 @@ function SlotUpload({
               <Upload className="h-4 w-4" />
             </span>
             <span>
-              <span className="block text-[11px] font-semibold text-foreground">Anexar OS do mês</span>
-              <span className="mt-0.5 block text-[9px] text-muted-foreground">Clique ou arraste um arquivo .xlsx</span>
+              <span className="block text-[11px] font-semibold text-foreground">
+                Anexar OS do mês
+              </span>
+              <span className="mt-0.5 block text-[9px] text-muted-foreground">
+                Clique ou arraste um arquivo .xlsx
+              </span>
             </span>
           </button>
         )}

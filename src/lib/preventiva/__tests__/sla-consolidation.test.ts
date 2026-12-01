@@ -36,15 +36,15 @@ describe("consolidação do apontamento por Término SLA", () => {
     expect(weeks[index ?? -1]?.isoWeek).toBe(40);
   });
 
-  it("manda SLA de 23/10/2026 para a Semana 42", () => {
-    const index = slaPriorityWeekIndex(os("200", "2026-10-23"), weeks, reference);
-    expect(index).toBe(2);
-    expect(weeks[index ?? -1]?.isoWeek).toBe(42);
+  it("manda SLA de 15/10/2026 para a semana anterior", () => {
+    const index = slaPriorityWeekIndex(os("200", "2026-10-15"), weeks, reference);
+    expect(index).toBe(1);
+    expect(weeks[index ?? -1]?.isoWeek).toBe(41);
   });
 
-  it("não antecipa pela regra especial vencimentos a partir do dia 28", () => {
+  it("não antecipa pela regra especial vencimentos a partir do dia 16", () => {
     expect(
-      slaPriorityWeekIndex(os("300", "2026-10-28"), weeks, reference),
+      slaPriorityWeekIndex(os("300", "2026-10-16"), weeks, reference),
     ).toBeNull();
   });
 
@@ -57,7 +57,7 @@ describe("consolidação do apontamento por Término SLA", () => {
       [
         os("12345", "2026-10-09"),
         os("12345.0", "2026-10-09"),
-        os("67890", "2026-10-23"),
+        os("67890", "2026-10-15"),
       ],
       reference,
     );
@@ -70,7 +70,7 @@ describe("consolidação do apontamento por Término SLA", () => {
     expect(plan.prioritizedCount).toBe(2);
     expect(plan.rows.every((row) => row.slaPrioritized)).toBe(true);
     expect(plan.rows[0].week.isoWeek).toBe(40);
-    expect(plan.rows[1].week.isoWeek).toBe(42);
+    expect(plan.rows[1].week.isoWeek).toBe(41);
   });
 
   it("resolve corretamente a Semana 1 quando o mês atravessa a virada do ano", () => {
@@ -82,7 +82,7 @@ describe("consolidação do apontamento por Término SLA", () => {
       december,
     );
 
-    // Dia 30 não entra na prioridade (< 28), portanto este caso apenas garante
+    // Dia 30 não entra na prioridade (01 a 15), portanto este caso apenas garante
     // que o recorte de semanas de dezembro pode conter a Semana 1 sem conflito.
     expect(index).toBeNull();
     expect(decemberWeeks.some((week) => week.isoWeek === 1)).toBe(true);

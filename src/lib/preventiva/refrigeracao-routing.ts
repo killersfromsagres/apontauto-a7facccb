@@ -1,12 +1,8 @@
-import {
-  REFRIG_1,
-  REFRIG_2,
-  REFRIG_3,
-  type Equipe,
-} from "./triage";
+import { REFRIG_1, REFRIG_2, REFRIG_3, type Equipe } from "./triage";
 
 export interface RefrigeracaoRoutingRow {
   equipe?: unknown;
+  equipe_manual?: unknown;
   nome_os?: unknown;
   tipo?: unknown;
   ativo?: unknown;
@@ -25,7 +21,10 @@ function predioMatches(predio: unknown, buildings: string[]): boolean {
   const normalized = norm(predio);
   return buildings.some((building) => {
     const target = norm(building);
-    return normalized === target || normalized.startsWith(target);
+    return (
+      normalized === target ||
+      (normalized.startsWith(target) && !/[A-Z0-9]/.test(normalized.charAt(target.length)))
+    );
   });
 }
 
@@ -47,6 +46,7 @@ export function refrigeracaoTeamForPredio(predio: unknown): Equipe {
 }
 
 export function isRefrigeracaoCorrective(row: RefrigeracaoRoutingRow): boolean {
+  if (row.equipe_manual) return /REFRIG|CLIMAT/.test(norm(row.equipe_manual));
   const explicit = norm(row.equipe);
   const context = norm(
     `${row.equipe ?? ""} ${row.nome_os ?? ""} ${row.tipo ?? ""} ${row.ativo ?? ""} ${row.equipamento ?? ""}`,
@@ -68,9 +68,7 @@ export function isRefrigeracaoCorrective(row: RefrigeracaoRoutingRow): boolean {
  * O número eventualmente informado em `row.equipe` nunca sobrepõe a matriz
  * operacional de prédios usada pela Programação das preventivas.
  */
-export function normalizeCorrectiveRefrigeracaoTeam<
-  T extends RefrigeracaoRoutingRow,
->(row: T): T {
+export function normalizeCorrectiveRefrigeracaoTeam<T extends RefrigeracaoRoutingRow>(row: T): T {
   if (!isRefrigeracaoCorrective(row)) return row;
   return {
     ...row,
@@ -78,8 +76,8 @@ export function normalizeCorrectiveRefrigeracaoTeam<
   } as T;
 }
 
-export function normalizeCorrectiveRefrigeracaoRows<
-  T extends RefrigeracaoRoutingRow,
->(rows: T[]): T[] {
+export function normalizeCorrectiveRefrigeracaoRows<T extends RefrigeracaoRoutingRow>(
+  rows: T[],
+): T[] {
   return rows.map(normalizeCorrectiveRefrigeracaoTeam);
 }

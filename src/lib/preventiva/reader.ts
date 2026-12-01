@@ -1,3 +1,6 @@
+import { maintenanceDate, maintenanceIsoDate } from "./maintenance-date";
+import { normalizeOsKey } from "./sla-partition";
+
 // Multi-file XLSX reader + classification by REAL Categoria column.
 // Ignora nome do arquivo — reclassifica linha a linha.
 
@@ -55,6 +58,7 @@ export interface ReadResult {
   discartadasSite: number;
   discartadasVazias: number;
   alerts: FileAlert[];
+  warnings: string[];
   ativoIndex: Map<string, AtivoIndexEntry>;
   porCategoria: Record<Categoria, number>;
 }
@@ -64,15 +68,17 @@ const norm = (v: unknown) =>
     .trim()
     .toUpperCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+
+const headerKey = (value: unknown) => norm(value).replace(/[^A-Z0-9]/g, "");
 
 function pick(row: Record<string, unknown>, ...keys: string[]): string {
   const map = new Map<string, unknown>();
-  for (const k of Object.keys(row)) map.set(norm(k), row[k]);
+  for (const k of Object.keys(row)) map.set(headerKey(k), row[k]);
   for (const k of keys) {
-    const v = map.get(norm(k));
-    if (v !== undefined && v !== null && String(v).trim() !== "")
-      return String(v).trim();
+    const v = map.get(headerKey(k));
+    if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
   }
   return "";
 }
@@ -100,11 +106,11 @@ function detectCategoria(raw: string): Categoria {
     n.includes("LUMINARIA")
   )
     return "ELÉTRICA";
-  if (n.includes("JARDIN") || n.includes("PAISAG"))
-    return "JARDINAGEM E PAISAGISMO";
+  if (n.includes("JARDIN") || n.includes("PAISAG")) return "JARDINAGEM E PAISAGISMO";
   if (n.includes("LIMPEZ")) return "LIMPEZA";
   if (
     n.includes("CIVIL") ||
+    n.includes("HIDR") ||
     n.includes("CHAVE") ||
     n.includes("PINTURA") ||
     n.includes("ALVENARIA") ||
@@ -123,44 +129,41 @@ function detectCategoria(raw: string): Categoria {
 function guessCategoriaFromFilename(name: string): Categoria | null {
   const n = norm(name);
   if (n.includes("ABASTEC")) return "ABASTECIMENTO";
-  if (n.includes("CLIMAT") || n.includes("REFRIG"))
-    return "CLIMATIZAÇÃO E REFRIGERAÇÃO";
+  if (n.includes("CLIMAT") || n.includes("REFRIG")) return "CLIMATIZAÇÃO E REFRIGERAÇÃO";
   if (n.includes("ELETR")) return "ELÉTRICA";
-  if (n.includes("JARDIN") || n.includes("PAISAG"))
-    return "JARDINAGEM E PAISAGISMO";
+  if (n.includes("JARDIN") || n.includes("PAISAG")) return "JARDINAGEM E PAISAGISMO";
   if (n.includes("LIMPEZ")) return "LIMPEZA";
-  if (n.includes("CIVIL") || n.includes("CHAVE") || n.includes("HIDR"))
-    return "CIVIL";
+  if (n.includes("CIVIL") || n.includes("CHAVE") || n.includes("HIDR")) return "CIVIL";
   return null;
 }
 
-function parseDate(v: string): { iso: string; ts: number } {
-  if (!v) return { iso: "", ts: Number.MAX_SAFE_INTEGER };
-  const asNum = Number(v);
-  if (!Number.isNaN(asNum) && asNum > 20000 && asNum < 80000) {
-    const utcMs = Math.round((asNum - 25569) * 86400 * 1000);
-    const u = new Date(utcMs);
-    const d = new Date(
-      u.getUTCFullYear(),
-      u.getUTCMonth(),
-      u.getUTCDate(),
-      12,
-      0,
-      0,
+function parseDate(v: unknown, date1904 = false): { iso: string; ts: number } {
+  const date = maintenanceDate(v, date1904);
+  return date
+    ? { iso: maintenanceIsoDate(date), ts: date.getTime() }
+    : { iso: String(v ?? "").trim(), ts: Number.MAX_SAFE_INTEGER };
+}
+
+const OS_HEADERS = [
+  "OS",
+  "ORDEM DE SERVIÇO",
+  "ID OS",
+  "NÚMERO OS",
+  "NÚMERO DA OS",
+  "Nº OS",
+  "N° OS",
+  "OS #",
+  "WO",
+];
+const NAME_HEADERS = ["NOME OS", "NOME DA OS", "DENOMINAÇÃO", "DESCRIÇÃO OS", "DESCRIÇÃO"];
+function findDataHeader(matrix: unknown[][]): number {
+  return matrix.slice(0, 50).findIndex((row) => {
+    const keys = new Set(row.map(headerKey));
+    return (
+      OS_HEADERS.some((h) => keys.has(headerKey(h))) &&
+      [...NAME_HEADERS, "CATEGORIA", "TIPO DE SERVIÇO"].some((h) => keys.has(headerKey(h)))
     );
-    return { iso: d.toISOString(), ts: d.getTime() };
-  }
-  const br = v.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
-  if (br) {
-    const [, d, m, y] = br;
-    const year = y.length === 2 ? 2000 + Number(y) : Number(y);
-    const date = new Date(year, Number(m) - 1, Number(d), 12, 0, 0);
-    return { iso: date.toISOString(), ts: date.getTime() };
-  }
-  const iso = new Date(v);
-  if (!Number.isNaN(iso.getTime()))
-    return { iso: iso.toISOString(), ts: iso.getTime() };
-  return { iso: v, ts: Number.MAX_SAFE_INTEGER };
+  });
 }
 
 function ativoKey(predio: string, andar: string, local: string): string {
@@ -171,6 +174,7 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
   const XLSX = await import("xlsx");
   const rows: RawRow[] = [];
   const alerts: FileAlert[] = [];
+  const warnings: string[] = [];
   const ativoIndex = new Map<string, AtivoIndexEntry>();
   let discartadasSite = 0;
   let discartadasVazias = 0;
@@ -179,14 +183,43 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array" });
 
-    // Aba PREVENTIVAS ou primeira aba
-    const mainSheetName =
-      wb.SheetNames.find((n) => norm(n).includes("PREVENTIV")) ??
-      wb.SheetNames[0];
-    const mainSheet = wb.Sheets[mainSheetName];
-    const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(mainSheet, {
-      defval: "",
-    });
+    const raw: Record<string, unknown>[] = [];
+    for (const sheetName of wb.SheetNames) {
+      if (
+        /^(RESUMO|IMP |SLA APONTAMENTO)/.test(norm(sheetName)) ||
+        (norm(sheetName).includes("ATIVOS") && norm(sheetName).includes("EQUIP"))
+      )
+        continue;
+      const matrix = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[sheetName], {
+        header: 1,
+        defval: "",
+        raw: true,
+      });
+      const headerIndex = findDataHeader(matrix);
+      if (headerIndex < 0) continue;
+      const headers = matrix[headerIndex].map((h, i) => String(h || `__col${i}`));
+      const equipmentHeader = headers.some((h) =>
+        ["EQUIPAMENTO", "EQUIP", "DESCRIÇÃO DO EQUIPAMENTO"].some(
+          (name) => headerKey(name) === headerKey(h),
+        ),
+      );
+      for (let index = headerIndex + 1; index < matrix.length; index++) {
+        const values = matrix[index];
+        if (!values.some((value) => String(value ?? "").trim())) continue;
+        const row = Object.fromEntries(headers.map((h, i) => [h, values[i] ?? ""]));
+        if (OS_HEADERS.some((h) => headerKey(pick(row, ...OS_HEADERS)) === headerKey(h))) continue;
+        raw.push({
+          ...row,
+          __sourceSheet: sheetName,
+          __sourceRow: index + 1,
+          __columnG: equipmentHeader ? "" : (values[6] ?? ""),
+        });
+      }
+    }
+    if (!raw.length)
+      throw new Error(
+        `${file.name}: não foi encontrada uma tabela mensal com OS e nome/categoria. Confira os cabeçalhos da planilha.`,
+      );
 
     const fileRows: RawRow[] = [];
     const catCount = new Map<Categoria, number>();
@@ -194,18 +227,8 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
     for (const r of raw) {
       // Mantém compatibilidade com a planilha mensal usada em campo, na qual
       // o equipamento de Refrigeração fica fisicamente na coluna G.
-      const columnG = Object.values(r)[6];
-      const os = pick(
-        r,
-        "OS",
-        "ORDEM DE SERVIÇO",
-        "ORDEM DE SERVICO",
-        "ID OS",
-        "NÚMERO OS",
-        "NUMERO OS",
-        "OS #",
-        "WO",
-      );
+      const columnG = r.__columnG;
+      const os = normalizeOsKey(pick(r, ...OS_HEADERS));
       if (!os) {
         discartadasVazias++;
         continue;
@@ -217,27 +240,19 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
 
       const categoriaRaw = pick(r, "CATEGORIA", "CATEGORY", "TIPO DE SERVIÇO");
       const categoria = detectCategoria(categoriaRaw || file.name);
-      const terminoSLARaw = pick(
-        r,
-        "TERMINO SLA",
-        "TÉRMINO SLA",
-        "TERMINO_SLA",
-        "DATA LIMITE",
-      );
-      const tSLA = parseDate(terminoSLARaw);
+      const terminoSLARaw = pick(r, "TERMINO SLA", "TÉRMINO SLA", "TERMINO_SLA", "DATA LIMITE");
+      const tSLA = parseDate(terminoSLARaw, Boolean(wb.Workbook?.WBProps?.date1904));
+      if (terminoSLARaw && tSLA.ts === Number.MAX_SAFE_INTEGER)
+        warnings.push(
+          `${file.name} • OS ${os}: Término SLA inválido (${terminoSLARaw}); mantida na programação sem antecipação automática.`,
+        );
       const row: RawRow = {
         arquivo: file.name,
         os,
         chamado: pick(r, "CHAMADO PRISMA", "CHAMADO"),
         tipo: pick(r, "TIPO"),
-        nomeOS: pick(r, "NOME OS", "NOME_OS"),
-        descricao: pick(
-          r,
-          "DESCRIÇÃO OS",
-          "DESCRICAO OS",
-          "DESCRIÇÃO",
-          "DESCRICAO",
-        ),
+        nomeOS: pick(r, ...NAME_HEADERS),
+        descricao: pick(r, "DESCRIÇÃO OS", "DESCRICAO OS", "DESCRIÇÃO", "DESCRICAO"),
         categoria,
         criticidade: pick(r, "CRITICIDADE"),
         unidadeNegocio: pick(r, "UNIDADE DE NEGOCIO", "UNIDADE DE NEGÓCIO"),
@@ -245,11 +260,7 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
         solicitante: pick(r, "SOLICITANTE"),
         inicioSLA: pick(r, "INICIO SLA", "INÍCIO SLA"),
         dataLimite: pick(r, "DATA LIMITE"),
-        dataPrevistaMaxima: pick(
-          r,
-          "DATA PREVISTA MAXIMA",
-          "DATA PREVISTA MÁXIMA",
-        ),
+        dataPrevistaMaxima: pick(r, "DATA PREVISTA MAXIMA", "DATA PREVISTA MÁXIMA"),
         status: pick(r, "STATUS"),
         dataStatus: pick(r, "DATA STATUS"),
         site: site || "DEMARCHI",
@@ -257,13 +268,8 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
         andar: pick(r, "ANDAR"),
         local: pick(r, "LOCAL"),
         equipamento:
-          pick(
-            r,
-            "EQUIPAMENTO",
-            "EQUIP",
-            "DESCRIÇÃO DO EQUIPAMENTO",
-            "DESCRICAO DO EQUIPAMENTO",
-          ) || String(columnG ?? "").trim(),
+          pick(r, "EQUIPAMENTO", "EQUIP", "DESCRIÇÃO DO EQUIPAMENTO", "DESCRICAO DO EQUIPAMENTO") ||
+          (categoria === "CLIMATIZAÇÃO E REFRIGERAÇÃO" ? String(columnG ?? "").trim() : ""),
         terminoSLA: tSLA.iso,
         terminoSLATs: tSLA.ts,
         dataConclusao: pick(r, "DATA CONCLUSÃO", "DATA CONCLUSAO"),
@@ -332,6 +338,7 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
     discartadasSite,
     discartadasVazias,
     alerts,
+    warnings,
     ativoIndex,
     porCategoria,
   };

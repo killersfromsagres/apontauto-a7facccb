@@ -3,12 +3,7 @@
 import type { WeekBucket, WeekInfo } from "./capacity";
 import type { DailyTeamLoad } from "./monthly-scheduler";
 import { isCorrective, formatMinutes } from "./monthly-scheduler";
-import {
-  EQUIPE_COLOR,
-  EQUIPES_ORDEM,
-  type Equipe,
-  type TriagedOS,
-} from "./triage";
+import { EQUIPE_COLOR, EQUIPES_ORDEM, type Equipe, type TriagedOS } from "./triage";
 import { lookupAtivoEntry, type AtivoIndexEntry } from "./reader";
 
 export const APTOS_EXTRABOLD = "Aptos ExtraBold";
@@ -49,13 +44,7 @@ const COLUMNS = [
   { key: "equipamento", label: "Equipamento", width: 68.140625 },
 ] as const;
 
-const DAY_NAMES = [
-  "SEGUNDA-FEIRA",
-  "TERÇA-FEIRA",
-  "QUARTA-FEIRA",
-  "QUINTA-FEIRA",
-  "SEXTA-FEIRA",
-];
+const DAY_NAMES = ["SEGUNDA-FEIRA", "TERÇA-FEIRA", "QUARTA-FEIRA", "QUINTA-FEIRA", "SEXTA-FEIRA"];
 const DAY_SHORT = ["SEG", "TER", "QUA", "QUI", "SEX"];
 const formatDate = (date: Date) => date.toLocaleDateString("pt-BR");
 
@@ -69,12 +58,8 @@ function formatSLA(value: string): string {
 
 function mixWithWhite(hex: string, whiteWeight = 0.88): string {
   const clean = hex.replace("#", "");
-  const rgb = [0, 2, 4].map((index) =>
-    Number.parseInt(clean.slice(index, index + 2), 16),
-  );
-  const mixed = rgb.map((value) =>
-    Math.round(value * (1 - whiteWeight) + 255 * whiteWeight),
-  );
+  const rgb = [0, 2, 4].map((index) => Number.parseInt(clean.slice(index, index + 2), 16));
+  const mixed = rgb.map((value) => Math.round(value * (1 - whiteWeight) + 255 * whiteWeight));
   return `FF${mixed
     .map((value) => value.toString(16).padStart(2, "0"))
     .join("")
@@ -86,9 +71,7 @@ function readableTextColor(hex: string): string {
   const red = Number.parseInt(clean.slice(0, 2), 16) / 255;
   const green = Number.parseInt(clean.slice(2, 4), 16) / 255;
   const blue = Number.parseInt(clean.slice(4, 6), 16) / 255;
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.56
-    ? PALETTE.white
-    : PALETTE.text;
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.56 ? PALETTE.white : PALETTE.text;
 }
 
 function dayDate(week: WeekInfo, dayIndex: number): Date {
@@ -113,9 +96,7 @@ function taskValues(os: TriagedOS, ativoIndex: Map<string, AtivoIndexEntry>) {
     // Para corretivas, a coluna G exibe a data de abertura vinda de Corretiva-Novo.
     sla: formatSLA(corrective ? os.inicioSLA : os.terminoSLA),
     equipe: os.equipe,
-    ativo: isRefrigeracao
-      ? entry?.ativo || os.ativo || "Ativo não localizado"
-      : os.ativo || "",
+    ativo: isRefrigeracao ? entry?.ativo || os.ativo || "Ativo não localizado" : os.ativo || "",
     // Para corretivas, a coluna J exibe o solicitante; preventivas preservam equipamento.
     equipamento: corrective
       ? os.solicitante || ""
@@ -126,14 +107,18 @@ function taskValues(os: TriagedOS, ativoIndex: Map<string, AtivoIndexEntry>) {
 }
 
 function wrappedLineEstimate(value: unknown, charsPerLine: number): number {
-  const text = String(value ?? "").replace(/\r/g, "").trim();
+  const text = String(value ?? "")
+    .replace(/\r/g, "")
+    .trim();
   if (!text) return 1;
-  return text.split("\n").reduce(
-    (total, part) =>
-      total +
-      Math.max(1, Math.ceil(Math.max(1, part.replace(/\s+/g, " ").trim().length) / charsPerLine)),
-    0,
-  );
+  return text
+    .split("\n")
+    .reduce(
+      (total, part) =>
+        total +
+        Math.max(1, Math.ceil(Math.max(1, part.replace(/\s+/g, " ").trim().length) / charsPerLine)),
+      0,
+    );
 }
 
 function taskRowHeight(values: ReturnType<typeof taskValues>): number {
@@ -170,10 +155,7 @@ function canonicalLocationText(value: unknown): string {
 }
 
 function buildingSortKey(value: unknown): [number, number, string] {
-  const normalized = canonicalLocationText(value).replace(
-    /^(?:PREDIO|BLOCO|EDIFICIO)\s+/,
-    "",
-  );
+  const normalized = canonicalLocationText(value).replace(/^(?:PREDIO|BLOCO|EDIFICIO)\s+/, "");
   if (!normalized) return [2, 0, ""];
   return [/^[A-Z]/.test(normalized) ? 0 : 1, 0, normalized];
 }
@@ -181,11 +163,7 @@ function buildingSortKey(value: unknown): [number, number, string] {
 function compareBuildings(a: unknown, b: unknown): number {
   const left = buildingSortKey(a);
   const right = buildingSortKey(b);
-  return (
-    left[0] - right[0] ||
-    left[1] - right[1] ||
-    compareNatural(left[2], right[2])
-  );
+  return left[0] - right[0] || left[1] - right[1] || compareNatural(left[2], right[2]);
 }
 
 function floorSortKey(value: unknown): [number, number, string] {
@@ -212,11 +190,7 @@ function floorSortKey(value: unknown): [number, number, string] {
 function compareFloors(a: unknown, b: unknown): number {
   const left = floorSortKey(a);
   const right = floorSortKey(b);
-  return (
-    left[0] - right[0] ||
-    left[1] - right[1] ||
-    compareNatural(left[2], right[2])
-  );
+  return left[0] - right[0] || left[1] - right[1] || compareNatural(left[2], right[2]);
 }
 
 function sortDayItems(items: TriagedOS[]): TriagedOS[] {
@@ -228,8 +202,7 @@ function sortDayItems(items: TriagedOS[]): TriagedOS[] {
 
     if (isCorrective(a) && isCorrective(b)) {
       const backorderOrder =
-        Number(Boolean(b.raw?.programacaoBackorder)) -
-        Number(Boolean(a.raw?.programacaoBackorder));
+        Number(Boolean(b.raw?.programacaoBackorder)) - Number(Boolean(a.raw?.programacaoBackorder));
       if (backorderOrder !== 0) return backorderOrder;
 
       const hydraulicOrder =
@@ -246,8 +219,7 @@ function sortDayItems(items: TriagedOS[]): TriagedOS[] {
     if (localOrder !== 0) return localOrder;
     const osOrder = compareNatural(a.os, b.os);
     if (osOrder !== 0) return osOrder;
-    const teamOrder =
-      EQUIPES_ORDEM.indexOf(a.equipe) - EQUIPES_ORDEM.indexOf(b.equipe);
+    const teamOrder = EQUIPES_ORDEM.indexOf(a.equipe) - EQUIPES_ORDEM.indexOf(b.equipe);
     if (teamOrder !== 0) return teamOrder;
     return 0;
   });
@@ -260,12 +232,10 @@ export interface WeeklyExportInput {
   ativoIndex: Map<string, AtivoIndexEntry>;
   cargasPorEquipe?: Map<Equipe, DailyTeamLoad[]>;
   minutosPorEquipe?: Partial<Record<Equipe, 30 | 60>>;
+  overflowPreventivas?: TriagedOS[];
 }
 
-function styleProgramSheet(
-  ws: import("exceljs").Worksheet,
-  input: WeeklyExportInput,
-) {
+function styleProgramSheet(ws: import("exceljs").Worksheet, input: WeeklyExportInput) {
   ws.views = [{ state: "frozen", xSplit: 2, ySplit: 3, showGridLines: false }];
   ws.columns = COLUMNS.map((column) => ({ key: column.key, width: column.width }));
   ws.properties.defaultRowHeight = 30;
@@ -302,16 +272,13 @@ function styleProgramSheet(
 
     const date = dayLoads[0]?.date ?? dayDate(input.week, dayIndex);
     const items = sortDayItems(
-      activeTeams.flatMap(
-        (equipe) => input.bucketsPorEquipe.get(equipe)?.porDia[dayIndex] ?? [],
-      ),
+      activeTeams.flatMap((equipe) => input.bucketsPorEquipe.get(equipe)?.porDia[dayIndex] ?? []),
     );
     const correctiveCount = items.filter(isCorrective).length;
 
     ws.mergeCells(rowIndex, 1, rowIndex, 10);
     const dayCell = ws.getCell(rowIndex, 1);
-    dayCell.value =
-      `${DAY_NAMES[dayIndex]} • ${formatDate(date)} • ${items.length} OS (${correctiveCount} CORRETIVAS)`;
+    dayCell.value = `${DAY_NAMES[dayIndex]} • ${formatDate(date)} • ${items.length} OS (${correctiveCount} CORRETIVAS)`;
     dayCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PALETTE.teal } };
     dayCell.font = {
       name: APTOS_EXTRABOLD,
@@ -380,9 +347,7 @@ function styleProgramSheet(
           pattern: "solid",
           fgColor: { argb: index % 2 ? PALETTE.stripe : PALETTE.white },
         };
-        const size = ["nome", "predio", "andar", "espaco", "equipamento"].includes(
-          column.key,
-        )
+        const size = ["nome", "predio", "andar", "espaco", "equipamento"].includes(column.key)
           ? 16
           : column.key === "atividade"
             ? 11
@@ -392,18 +357,14 @@ function styleProgramSheet(
                 ? 9
                 : 12;
         cell.font = {
-          name: ["atividade", "sla"].includes(column.key)
-            ? APTOS_BODY
-            : APTOS_EXTRABOLD,
+          name: ["atividade", "sla"].includes(column.key) ? APTOS_BODY : APTOS_EXTRABOLD,
           bold: !["atividade", "sla"].includes(column.key),
           size,
           color: { argb: PALETTE.text },
         };
         cell.alignment = {
           vertical: "middle",
-          horizontal: ["nome", "espaco", "equipe", "ativo", "equipamento"].includes(
-            column.key,
-          )
+          horizontal: ["nome", "espaco", "equipe", "ativo", "equipamento"].includes(column.key)
             ? "left"
             : "center",
           wrapText: true,
@@ -416,7 +377,11 @@ function styleProgramSheet(
         };
         if (column.key === "os") {
           const corrective = isCorrective(os);
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: corrective ? PALETTE.correctiveBg : teamArgb } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: corrective ? PALETTE.correctiveBg : teamArgb },
+          };
           cell.font = {
             name: APTOS_EXTRABOLD,
             bold: true,
@@ -435,10 +400,7 @@ function styleProgramSheet(
             size: 9,
             color: { argb: teamArgb },
           };
-        } else if (
-          column.key === "ativo" &&
-          values.ativo === "Ativo não localizado"
-        ) {
+        } else if (column.key === "ativo" && values.ativo === "Ativo não localizado") {
           cell.fill = {
             type: "pattern",
             pattern: "solid",
@@ -721,17 +683,9 @@ function addSlaReferenceSheet(
   const items = [...unique.values()]
     .filter((item) => Boolean(item.os) && Boolean(item.terminoSLA))
     .sort((a, b) => {
-      const slaA = Number.isFinite(a.terminoSLATs)
-        ? a.terminoSLATs
-        : Number.MAX_SAFE_INTEGER;
-      const slaB = Number.isFinite(b.terminoSLATs)
-        ? b.terminoSLATs
-        : Number.MAX_SAFE_INTEGER;
-      return (
-        slaA - slaB ||
-        compareNatural(a.equipe, b.equipe) ||
-        compareNatural(a.os, b.os)
-      );
+      const slaA = Number.isFinite(a.terminoSLATs) ? a.terminoSLATs : Number.MAX_SAFE_INTEGER;
+      const slaB = Number.isFinite(b.terminoSLATs) ? b.terminoSLATs : Number.MAX_SAFE_INTEGER;
+      return slaA - slaB || compareNatural(a.equipe, b.equipe) || compareNatural(a.os, b.os);
     });
 
   if (items.length === 0) {
@@ -895,18 +849,14 @@ export function addTeamPrintSheets(
           fgColor: { argb: index % 2 ? PALETTE.stripe : PALETTE.white },
         };
         cell.font = {
-          name: ["atividade", "sla"].includes(column.key)
-            ? APTOS_BODY
-            : APTOS_EXTRABOLD,
+          name: ["atividade", "sla"].includes(column.key) ? APTOS_BODY : APTOS_EXTRABOLD,
           bold: !["atividade", "sla"].includes(column.key),
           size: 10,
           color: { argb: PALETTE.text },
         };
         cell.alignment = {
           vertical: "middle",
-          horizontal: ["nome", "espaco", "equipe", "ativo", "equipamento"].includes(
-            column.key,
-          )
+          horizontal: ["nome", "espaco", "equipe", "ativo", "equipamento"].includes(column.key)
             ? "left"
             : "center",
           wrapText: true,
@@ -919,7 +869,11 @@ export function addTeamPrintSheets(
         };
         if (column.key === "os") {
           const corrective = isCorrective(os);
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: corrective ? PALETTE.correctiveBg : teamArgb } };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: corrective ? PALETTE.correctiveBg : teamArgb },
+          };
           cell.font = {
             name: APTOS_EXTRABOLD,
             bold: true,
@@ -938,10 +892,7 @@ export function addTeamPrintSheets(
             size: 9,
             color: { argb: teamArgb },
           };
-        } else if (
-          column.key === "ativo" &&
-          values.ativo === "Ativo não localizado"
-        ) {
+        } else if (column.key === "ativo" && values.ativo === "Ativo não localizado") {
           cell.fill = {
             type: "pattern",
             pattern: "solid",
@@ -981,9 +932,7 @@ export function addTeamPrintSheets(
   }
 }
 
-export async function generateWeeklyProgramacao(
-  input: WeeklyExportInput,
-): Promise<Blob> {
+export async function generateWeeklyProgramacao(input: WeeklyExportInput): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const generatedAt = new Date();
@@ -996,8 +945,7 @@ export async function generateWeeklyProgramacao(
       Boolean(input.cargasPorEquipe?.get(equipe)?.length),
   );
   const totalOS = activeTeams.reduce(
-    (total, equipe) =>
-      total + (input.bucketsPorEquipe.get(equipe)?.os.length ?? 0),
+    (total, equipe) => total + (input.bucketsPorEquipe.get(equipe)?.os.length ?? 0),
     0,
   );
   styleProgramSheet(
@@ -1009,6 +957,50 @@ export async function generateWeeklyProgramacao(
   addSummarySheet(workbook, input, totalOS, activeTeams);
   addSlaReferenceSheet(workbook, input, activeTeams);
   addTeamPrintSheets(workbook, input, activeTeams);
+  if (input.overflowPreventivas?.length) {
+    const pending = workbook.addWorksheet("PENDENTES DE CAPACIDADE", {
+      views: [{ state: "frozen", ySplit: 1, showGridLines: false }],
+    });
+    pending.columns = [16, 24, 14, 14, 28, 50, 16, 45].map((width) => ({ width }));
+    pending.addRow([
+      "OS",
+      "Equipe",
+      "Prédio",
+      "Andar",
+      "Local",
+      "Nome da OS",
+      "Término SLA",
+      "Motivo",
+    ]);
+    for (const item of input.overflowPreventivas) {
+      const row = pending.addRow([
+        item.os,
+        item.equipe,
+        item.predio,
+        item.andar,
+        item.local,
+        item.nomeOS,
+        formatSLA(item.terminoSLA),
+        "Capacidade mensal insuficiente. Não programada e não concluída.",
+      ]);
+      row.height = 42;
+      row.eachCell((cell) => {
+        cell.font = { name: "Aptos", size: 10 };
+        cell.alignment = { vertical: "middle", wrapText: true };
+      });
+    }
+    pending.getRow(1).font = { name: "Aptos", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+    pending.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B1F33" } };
+    pending.autoFilter = `A1:H${pending.rowCount}`;
+    pending.pageSetup = {
+      orientation: "landscape",
+      paperSize: 9,
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      printTitlesRow: "1:1",
+    };
+  }
 
   const buffer = await workbook.xlsx.writeBuffer();
   return new Blob([buffer], {
@@ -1026,8 +1018,7 @@ function escapeHtml(value: unknown): string {
 }
 
 function excelColor(value: unknown, fallback: string): string {
-  if (!value || typeof value !== "object" || !("argb" in value))
-    return fallback;
+  if (!value || typeof value !== "object" || !("argb" in value)) return fallback;
   const argb = String((value as { argb?: string }).argb ?? "");
   return argb.length >= 6 ? `#${argb.slice(-6)}` : fallback;
 }
@@ -1042,13 +1033,10 @@ function renderPrintRow(
   for (let column = 1; column <= 10; column += 1) {
     const cell = row.getCell(column);
     if (mergedBand && column > 1) continue;
-    const fill =
-      cell.fill && "fgColor" in cell.fill ? cell.fill.fgColor : undefined;
+    const fill = cell.fill && "fgColor" in cell.fill ? cell.fill.fgColor : undefined;
     const background = excelColor(fill, "#FFFFFF");
     const color = excelColor(cell.font?.color, "#162231");
-    const align =
-      cell.alignment?.horizontal ??
-      (column === 2 || column >= 8 ? "left" : "center");
+    const align = cell.alignment?.horizontal ?? (column === 2 || column >= 8 ? "left" : "center");
     const value =
       column === 1 && firstCellOverride !== undefined
         ? firstCellOverride
@@ -1104,9 +1092,7 @@ export async function buildWeeklyPrintHtml(blob: Blob): Promise<string> {
       flushDay();
 
       const discoveredTeams = new Set(
-        days.flatMap((day) =>
-          day.rows.map((row) => row.getCell(8).text.trim()).filter(Boolean),
-        ),
+        days.flatMap((day) => day.rows.map((row) => row.getCell(8).text.trim()).filter(Boolean)),
       );
       const teams = [
         ...EQUIPES_ORDEM.filter((team) => discoveredTeams.has(team)),
@@ -1118,13 +1104,10 @@ export async function buildWeeklyPrintHtml(blob: Blob): Promise<string> {
       teams.forEach((team) => {
         let teamPage = 0;
         days.forEach((day) => {
-          const teamRows = day.rows.filter(
-            (row) => row.getCell(8).text.trim() === team,
-          );
+          const teamRows = day.rows.filter((row) => row.getCell(8).text.trim() === team);
           if (teamRows.length === 0) return;
           const correctiveCount = teamRows.filter(
-            (row) =>
-              naturalText(row.getCell(6).text).toUpperCase() === "CORRETIVA",
+            (row) => naturalText(row.getCell(6).text).toUpperCase() === "CORRETIVA",
           ).length;
           const dayParts = day.band.getCell(1).text.split(" • ");
           const dayLabel = dayParts.slice(0, 2).join(" • ");
@@ -1132,9 +1115,7 @@ export async function buildWeeklyPrintHtml(blob: Blob): Promise<string> {
           const bandLabel = `${dayLabel} • ${teamRows.length} OS (${correctiveCount} CORRETIVAS) • ${team}`;
           sections.push(`<section class="day-sheet team-sheet${teamPage === 0 ? " team-start" : ""}" data-team="${escapeHtml(team)}"><table>
             <thead>${renderPrintRow(titleRow, "title-row", true, titleLabel)}${renderPrintRow(day.band, "day-band", true, bandLabel)}${renderPrintRow(day.header, "column-header")}</thead>
-            <tbody>${teamRows
-              .map((row) => renderPrintRow(row, "data-row"))
-              .join("")}</tbody>
+            <tbody>${teamRows.map((row) => renderPrintRow(row, "data-row")).join("")}</tbody>
           </table></section>`);
           teamPage += 1;
         });
@@ -1168,8 +1149,7 @@ export async function buildWeeklyPrintHtml(blob: Blob): Promise<string> {
 
 export async function printWeeklyProgramacao(blob: Blob): Promise<void> {
   const printWindow = window.open("", "_blank");
-  if (!printWindow)
-    throw new Error("O navegador bloqueou a janela de impressão.");
+  if (!printWindow) throw new Error("O navegador bloqueou a janela de impressão.");
   printWindow.opener = null;
   printWindow.document.write(
     "<p style='font-family:Arial;padding:24px'>Preparando impressão...</p>",

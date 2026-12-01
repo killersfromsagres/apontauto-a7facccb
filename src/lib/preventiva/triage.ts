@@ -53,14 +53,7 @@ const HIDRAULICA_KEYWORDS = [
   "bocas de lobo",
 ];
 
-export const REFRIG_1 = [
-  "A160",
-  "A170",
-  "ADC",
-  "AMBULATÓRIO",
-  "AMBULATORIO",
-  "B203",
-];
+export const REFRIG_1 = ["A160", "A170", "ADC", "AMBULATÓRIO", "AMBULATORIO", "B203"];
 export const REFRIG_2 = [
   "A220",
   "B115",
@@ -112,14 +105,23 @@ function isCalhaPreventiva(row: RawRow): boolean {
 }
 
 function isHidraulica(row: RawRow): boolean {
+  const sourceCategory = Object.entries(row.raw || {}).find(
+    ([key]) => norm(key).replace(/[^A-Z]/g, "") === "CATEGORIA",
+  )?.[1];
+  if (norm(sourceCategory).includes("HIDR")) return true;
   const bag = norm(`${row.nomeOS} ${row.descricao}`);
-  return HIDRAULICA_KEYWORDS.some((k) => bag.includes(norm(k)));
+  return (
+    HIDRAULICA_KEYWORDS.some((k) => bag.includes(norm(k))) ||
+    /TORNEIR|DESCARGA|MICTORIO|LAVATORIO|SIFAO|VASO SANITARIO/.test(bag)
+  );
 }
 
 function refrigTeamForPredio(predio: string): Equipe {
   const p = norm(predio);
   const match = (arr: string[]) =>
-    arr.some((x) => norm(x) === p || p.startsWith(norm(x)));
+    arr.some(
+      (x) => norm(x) === p || (p.startsWith(norm(x)) && !/[A-Z0-9]/.test(p.charAt(norm(x).length))),
+    );
   if (match(REFRIG_1)) return "CLIMATIZAÇÃO E REFRIGERAÇÃO 1";
   if (match(REFRIG_2)) return "CLIMATIZAÇÃO E REFRIGERAÇÃO 2";
   if (match(REFRIG_3)) return "CLIMATIZAÇÃO E REFRIGERAÇÃO 3";
@@ -164,11 +166,7 @@ export function triage(rows: RawRow[]): TriagedOS[] {
     } else {
       // Tenta classificar pelo nome da OS se for OUTROS ou categorias genéricas
       const bag = norm(`${r.nomeOS} ${r.descricao} ${r.arquivo}`);
-      if (
-        bag.includes("CLIMAT") ||
-        bag.includes("REFRIG") ||
-        bag.includes("AR CONDIC")
-      ) {
+      if (bag.includes("CLIMAT") || bag.includes("REFRIG") || bag.includes("AR CONDIC")) {
         out.push({ ...r, equipe: refrigTeamForPredio(r.predio) });
       } else if (bag.includes("ELETR")) {
         out.push({ ...r, equipe: "ELÉTRICA" });
@@ -190,11 +188,7 @@ export function triage(rows: RawRow[]): TriagedOS[] {
       out.push({ ...r, equipe: "CIVIL" });
     } else if (isHidraulica(r) || bag.includes("HIDR")) {
       out.push({ ...r, equipe: "HIDRÁULICA" });
-    } else if (
-      bag.includes("CHAVE") ||
-      bag.includes("PORTA") ||
-      bag.includes("FECHADURA")
-    ) {
+    } else if (bag.includes("CHAVE") || bag.includes("PORTA") || bag.includes("FECHADURA")) {
       out.push({ ...r, equipe: "CHAVEIRO" });
     } else {
       out.push({ ...r, equipe: "CIVIL" });
@@ -219,11 +213,7 @@ export function triage(rows: RawRow[]): TriagedOS[] {
  * ser incluídas no arquivo daquela seleção.
  */
 export function equipesRelacionadas(selecionada: Equipe): Equipe[] {
-  if (
-    selecionada === "CIVIL" ||
-    selecionada === "CHAVEIRO" ||
-    selecionada === "HIDRÁULICA"
-  ) {
+  if (selecionada === "CIVIL" || selecionada === "CHAVEIRO" || selecionada === "HIDRÁULICA") {
     return ["CIVIL", "CHAVEIRO", "HIDRÁULICA"];
   }
   return [selecionada];

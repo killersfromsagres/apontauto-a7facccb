@@ -1,88 +1,51 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-
 import { generateSlaDeadlineReport, slaDeadlineRows } from "./sla-report";
-import type { Equipe, TriagedOS } from "./triage";
+import { preventive } from "./__tests__/fixtures";
 
-function item(
-  os: string,
-  equipe: Equipe,
-  terminoSLA: string,
-  predio: string,
-): TriagedOS {
-  return {
-    arquivo: `${equipe}.xlsx`,
-    os,
-    chamado: "",
-    tipo: "Preventiva",
-    nomeOS: `Preventiva ${os}`,
-    descricao: "Teste",
-    categoria: equipe.startsWith("CLIMAT")
-      ? "CLIMATIZAÇÃO E REFRIGERAÇÃO"
-      : equipe === "ELÉTRICA"
-        ? "ELÉTRICA"
-        : "CIVIL",
-    criticidade: "MÉDIA",
-    unidadeNegocio: "",
-    ativo: `ATIVO-${os}`,
-    solicitante: "",
-    inicioSLA: "",
-    dataLimite: "",
-    dataPrevistaMaxima: "",
-    status: "Aberta",
-    dataStatus: "",
-    site: "DEMARCHI",
-    predio,
-    andar: "1º Andar",
-    local: "Sala",
-    equipamento: "",
-    terminoSLA,
-    terminoSLATs: new Date(`${terminoSLA}T12:00:00`).getTime(),
-    dataConclusao: "",
-    raw: {},
-    equipe,
-  };
-}
-
-describe("relatório de Término SLA", () => {
-  it("inclui apenas preventivas que vencem antes do dia 28 e separa por equipe", async () => {
+describe("Arquivo exclusivo de SLA 01 a 15", () => {
+  it("contém apenas preventivas prioritárias do mês, uma vez por OS, com datas e equipe corretas", async () => {
+    const reference = new Date(2026, 11, 1);
     const rows = [
-      item("C-1", "CIVIL", "2026-10-10", "A160"),
-      item("E-1", "ELÉTRICA", "2026-10-27", "B200"),
-      item("H-28", "HIDRÁULICA", "2026-10-28", "C70"),
-      item("R-1", "CLIMATIZAÇÃO E REFRIGERAÇÃO 1", "2026-10-05", "A170"),
+      preventive("C-1", "2026-12-01"),
+      preventive("H-15", "2026-12-15", { equipe: "HIDRÁULICA" }),
+      preventive("H-15", "2026-12-15", { equipe: "HIDRÁULICA" }),
+      preventive("E-16", "2026-12-16", { equipe: "ELÉTRICA" }),
+      preventive("M-10", "2027-01-10"),
+      preventive("F-05", "2026-12-05", { status: "Concluída" }),
     ];
-
-    expect(slaDeadlineRows(rows).map((row) => row.os)).toEqual([
-      "C-1",
-      "E-1",
-      "R-1",
-    ]);
-
-    const report = await generateSlaDeadlineReport(
-      rows,
-      new Date(2026, 9, 1),
+    expect(slaDeadlineRows(rows, reference).map((r) => r.os)).toEqual(["C-1", "H-15"]);
+    const report = await generateSlaDeadlineReport(rows, reference);
+    expect(report.total).toBe(2);
+    expect(report.pointingTotal).toBe(2);
+    expect(report.duplicatesRemoved).toBe(1);
+    expect(report.filename).toContain("TERMINO SLA 01 A 15 2026-12");
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await report.blob.arrayBuffer());
+    expect(wb.worksheets.map((s) => s.name)).toEqual(["RESUMO", "CIVIL", "HIDRÁULICA"]);
+    const ids = wb.worksheets
+      .filter((s) => s.name !== "RESUMO")
+      .flatMap((s) =>
+        Array.from({ length: s.rowCount - 5 }, (_, i) => s.getRow(6 + i).getCell(1).text),
+      );
+    expect(ids).toEqual(["C-1", "H-15"]);
+    expect(wb.getWorksheet("HIDRÁULICA")!.getCell("B6").value).toEqual(
+      new Date("2026-12-15T00:00:00Z"),
     );
-
-    expect(report.total).toBe(3);
-    expect(report.filename).toContain("TERMINO SLA");
-
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(await report.blob.arrayBuffer());
-
-    const names = workbook.worksheets.map((sheet) => sheet.name);
-    expect(names).toContain("RESUMO");
-    expect(names).toContain("CIVIL");
-    expect(names).toContain("ELÉTRICA");
-    expect(names).toContain("REFRIGERAÇÃO 1");
-    expect(names).not.toContain("HIDRÁULICA");
-
-    const civil = workbook.getWorksheet("CIVIL")!;
-    expect(civil.getCell("B6").text).toBe("C-1");
-    expect(civil.getCell("C6").text).toBe("10/10/2026");
-    expect(civil.getCell("D6").text).toBe("09/10/2026");
-
-    const summary = workbook.getWorksheet("RESUMO")!;
-    expect(summary.getCell("A1").text).toContain("TÉRMINO SLA");
+    expect(wb.getWorksheet("HIDRÁULICA")!.getCell("C6").value).toEqual(
+      new Date("2026-12-14T00:00:00Z"),
+    );
+    expect(wb.getWorksheet("CIVIL")!.getCell("C6").value).toEqual(new Date("2026-11-30T00:00:00Z"));
+    expect(wb.getWorksheet("RESUMO")!.getCell("A3").text).toContain("retiradas da programação");
+  });
+  it("gera um resumo explicativo sem criar listas vazias quando não há prioridades", async () => {
+    const report = await generateSlaDeadlineReport(
+      [preventive("N", "2026-12-16")],
+      new Date(2026, 11, 1),
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await report.blob.arrayBuffer());
+    expect(report.total).toBe(0);
+    expect(wb.worksheets.map((s) => s.name)).toEqual(["RESUMO"]);
   });
 });

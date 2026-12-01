@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   allocateCorrectivesForWeekTeam,
+  programmedCorrectivesForWeekTeam,
   CORRECTIVES_PER_DAY,
   CORRECTIVES_PER_WEEK,
   isCorrectiveReserved,
@@ -90,9 +91,7 @@ describe("corrective program reservations", () => {
     expect(allocation.rows).toHaveLength(CORRECTIVES_PER_WEEK);
     expect(allocation.byDay).toHaveLength(5);
     expect(allocation.byDay.map((items) => items.length)).toEqual([2, 2, 2, 2, 2]);
-    expect(
-      allocation.byDay.every((items) => items.length <= CORRECTIVES_PER_DAY),
-    ).toBe(true);
+    expect(allocation.byDay.every((items) => items.length <= CORRECTIVES_PER_DAY)).toBe(true);
     expect(listCorrectiveProgramReservations()).toHaveLength(10);
     expect(
       listCorrectiveProgramReservations()
@@ -125,26 +124,23 @@ describe("corrective program reservations", () => {
   it.each([
     { total: 5, expected: [1, 1, 1, 1, 1] },
     { total: 6, expected: [2, 1, 1, 1, 1] },
-  ])(
-    "com $total OS cobre SEG→SEX antes de ocupar a segunda vaga",
-    ({ total, expected }) => {
-      const rows = Array.from({ length: total }, (_, index) =>
-        row(`id-${index}`, String(2000 + index), "2026-09-30"),
-      );
+  ])("com $total OS cobre SEG→SEX antes de ocupar a segunda vaga", ({ total, expected }) => {
+    const rows = Array.from({ length: total }, (_, index) =>
+      row(`id-${index}`, String(2000 + index), "2026-09-30"),
+    );
 
-      const allocation = allocateCorrectivesForWeekTeam({
-        rows,
-        equipe: "CIVIL",
-        periodStart: "2026-09-14",
-        periodEnd: "2026-09-18",
-        referenceDate: new Date(2026, 8, 14),
-      });
+    const allocation = allocateCorrectivesForWeekTeam({
+      rows,
+      equipe: "CIVIL",
+      periodStart: "2026-09-14",
+      periodEnd: "2026-09-18",
+      referenceDate: new Date(2026, 8, 14),
+    });
 
-      expect(allocation.rows).toHaveLength(total);
-      expect(allocation.byDay.map((items) => items.length)).toEqual(expected);
-      expect(new Set(allocation.rows.map((item) => item.numero_os)).size).toBe(total);
-    },
-  );
+    expect(allocation.rows).toHaveLength(total);
+    expect(allocation.byDay.map((items) => items.length)).toEqual(expected);
+    expect(new Set(allocation.rows.map((item) => item.numero_os)).size).toBe(total);
+  });
 
   it("descarta reservas v2 antigas e recalcula a semana de forma balanceada", () => {
     window.localStorage.setItem(
@@ -181,8 +177,24 @@ describe("corrective program reservations", () => {
 
   it("prioriza Backorder antes das demais corretivas e não duplica em outra semana", () => {
     const rows: CorrectiveSourceRow[] = [
-      row("id-backorder", "100", "2026-09-30", "observacao", "CIVIL", "Backorder", "Ajuste de acabamento"),
-      row("id-critical", "200", "2026-09-18", "critico", "CIVIL", "Corretiva", "Risco de choque em painel"),
+      row(
+        "id-backorder",
+        "100",
+        "2026-09-30",
+        "observacao",
+        "CIVIL",
+        "Backorder",
+        "Ajuste de acabamento",
+      ),
+      row(
+        "id-critical",
+        "200",
+        "2026-09-18",
+        "critico",
+        "CIVIL",
+        "Corretiva",
+        "Risco de choque em painel",
+      ),
       row("id-third", "300", "2026-09-15", "observacao", "CIVIL", "Corretiva", "Reparo comum"),
     ];
     const reference = new Date(2026, 8, 14);
@@ -262,12 +274,7 @@ describe("corrective program reservations", () => {
       limit: 4,
     });
 
-    expect(selected.map((item) => item.numero_os)).toEqual([
-      "H100",
-      "H200",
-      "H300",
-      "H400",
-    ]);
+    expect(selected.map((item) => item.numero_os)).toEqual(["H100", "H200", "H300", "H400"]);
   });
 
   it("não reutiliza uma OS já reservada por outra equipe/semana", () => {
@@ -394,5 +401,48 @@ describe("corrective program reservations", () => {
     expect(isCorrectiveReserved("id-1", "901")).toBe(true);
     releaseCorrectiveProgramReservation("id-1", "901");
     expect(isCorrectiveReserved("id-1", "901")).toBe(false);
+  });
+  it("simula um lote sem reservar corretivas antes da confirmação do arquivo", () => {
+    const rows = [row("sim-1", "9001", "2026-12-20")];
+    const options = {
+      rows,
+      equipe: "CIVIL" as const,
+      periodStart: "2026-12-07",
+      periodEnd: "2026-12-11",
+      referenceDate: new Date(2026, 11, 7),
+      reserve: false,
+    };
+    const first = allocateCorrectivesForWeekTeam(options);
+    expect(first.rows).toHaveLength(1);
+    expect(isCorrectiveReserved("sim-1", "9001")).toBe(false);
+    expect(allocateCorrectivesForWeekTeam(options).rows).toHaveLength(1);
+  });
+  it("reutiliza uma corretiva confirmada no mesmo dia/semana sem a duplicar nem mudar sua reserva", () => {
+    const current = {
+      ...row("confirmed-1", "777", "2026-12-20"),
+      programacao_status: "em_programacao",
+      programacao_periodo_inicio: "2026-12-07",
+      programacao_periodo_fim: "2026-12-11",
+      programacao_dia_indice: 2,
+      programacao_equipe: "CIVIL",
+    };
+    const restored = programmedCorrectivesForWeekTeam({
+      rows: [
+        current,
+        current,
+        {
+          ...current,
+          id: "other-week",
+          numero_os: "778",
+          programacao_periodo_inicio: "2026-12-14",
+        },
+      ],
+      equipe: "CIVIL",
+      periodStart: "2026-12-07",
+      periodEnd: "2026-12-11",
+    });
+    expect(restored.map((day) => day.length)).toEqual([0, 0, 1, 0, 0]);
+    expect(restored[2][0].id).toBe("confirmed-1");
+    expect(current.programacao_dia_indice).toBe(2);
   });
 });

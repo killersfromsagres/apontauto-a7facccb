@@ -1,15 +1,7 @@
-import {
-  classifyPriority,
-  PRIORITY_ORDER,
-} from "@/lib/corretiva/priority-classifier";
+import { classifyPriority, PRIORITY_ORDER } from "@/lib/corretiva/priority-classifier";
 import type { CorrectiveSourceRow } from "./monthly-scheduler";
 import { resolveCorrectiveTeam } from "./monthly-scheduler";
-import {
-  REFRIG_1,
-  REFRIG_2,
-  REFRIG_3,
-  type Equipe,
-} from "./triage";
+import { REFRIG_1, REFRIG_2, REFRIG_3, type Equipe } from "./triage";
 
 // v5 mantém a última distribuição visual por semana/equipe.
 // HISTORY_STORAGE_KEY registra toda OS corretiva já enviada para uma programação
@@ -24,13 +16,11 @@ const LEGACY_STORAGE_KEYS = [
   "apontauto.corrective-program-reservations.v1",
 ] as const;
 
-export const CORRECTIVE_RESERVATIONS_EVENT =
-  "apontauto:corrective-program-reservations";
+export const CORRECTIVE_RESERVATIONS_EVENT = "apontauto:corrective-program-reservations";
 
 export const CORRECTIVES_PER_DAY = 2;
 export const BUSINESS_DAYS_PER_WEEK = 5;
-export const CORRECTIVES_PER_WEEK =
-  CORRECTIVES_PER_DAY * BUSINESS_DAYS_PER_WEEK;
+export const CORRECTIVES_PER_WEEK = CORRECTIVES_PER_DAY * BUSINESS_DAYS_PER_WEEK;
 
 const DAY_LABELS = [
   "Segunda-feira",
@@ -62,7 +52,9 @@ export function reservationDayLabel(dayIndex?: number | null): string {
 }
 
 function normalizeKey(value: unknown): string {
-  return String(value ?? "").trim().toUpperCase();
+  return String(value ?? "")
+    .trim()
+    .toUpperCase();
 }
 
 function normalizeText(value: unknown): string {
@@ -76,34 +68,25 @@ function normalizeText(value: unknown): string {
 }
 
 function programmingStatus(row: Pick<CorrectiveSourceRow, "programacao_status">): string {
-  return String(row.programacao_status ?? "").trim().toLowerCase();
+  return String(row.programacao_status ?? "")
+    .trim()
+    .toLowerCase();
 }
 
-function isPersistentlyProgrammed(
-  row: Pick<CorrectiveSourceRow, "programacao_status">,
-): boolean {
+function isPersistentlyProgrammed(row: Pick<CorrectiveSourceRow, "programacao_status">): boolean {
   return programmingStatus(row) === "em_programacao";
 }
 
-function isPendingReprogramming(
-  row: Pick<CorrectiveSourceRow, "programacao_status">,
-): boolean {
+function isPendingReprogramming(row: Pick<CorrectiveSourceRow, "programacao_status">): boolean {
   return programmingStatus(row) === "reprogramacao_pendente";
 }
 
-function rowKeys(
-  row: Pick<CorrectiveSourceRow, "id" | "numero_os">,
-): string[] {
+function rowKeys(row: Pick<CorrectiveSourceRow, "id" | "numero_os">): string[] {
   return [normalizeKey(row.id), normalizeKey(row.numero_os)].filter(Boolean);
 }
 
-function reservationKeys(
-  reservation: CorrectiveProgramReservation,
-): string[] {
-  return [
-    normalizeKey(reservation.id),
-    normalizeKey(reservation.numeroOs),
-  ].filter(Boolean);
+function reservationKeys(reservation: CorrectiveProgramReservation): string[] {
+  return [normalizeKey(reservation.id), normalizeKey(reservation.numeroOs)].filter(Boolean);
 }
 
 function uniqueRows(rows: CorrectiveSourceRow[]): CorrectiveSourceRow[] {
@@ -133,6 +116,7 @@ function buildingMatches(predio: unknown, buildings: readonly string[]): boolean
  */
 function resolveProgramCorrectiveTeam(row: CorrectiveSourceRow): Equipe | null {
   const resolved = resolveCorrectiveTeam(row);
+  if (row.equipe_manual) return resolved;
   const context = normalizeText(
     `${row.equipe ?? ""} ${row.nome_os ?? ""} ${row.tipo ?? ""} ${row.ativo ?? ""} ${row.equipamento ?? ""}`,
   );
@@ -161,9 +145,7 @@ function dateRank(value: unknown): number {
   const raw = String(value ?? "").trim();
   if (!raw) return Number.MAX_SAFE_INTEGER;
   const timestamp = new Date(raw).getTime();
-  return Number.isFinite(timestamp)
-    ? timestamp
-    : Number.MAX_SAFE_INTEGER;
+  return Number.isFinite(timestamp) ? timestamp : Number.MAX_SAFE_INTEGER;
 }
 
 function compareOs(a: unknown, b: unknown): number {
@@ -211,14 +193,8 @@ function hydraulicUrgencyScore(row: CorrectiveSourceRow): number {
  * Uma OS devolvida por "não realizado" volta à fila normal, sem faixa
  * artificial de "reprogramação prioritária".
  */
-function sortCandidates(
-  rows: CorrectiveSourceRow[],
-  referenceDate: Date,
-): CorrectiveSourceRow[] {
-  const priorityCache = new Map<
-    CorrectiveSourceRow,
-    ReturnType<typeof classifyPriority>
-  >();
+function sortCandidates(rows: CorrectiveSourceRow[], referenceDate: Date): CorrectiveSourceRow[] {
+  const priorityCache = new Map<CorrectiveSourceRow, ReturnType<typeof classifyPriority>>();
 
   const priorityOf = (row: CorrectiveSourceRow) => {
     const cached = priorityCache.get(row);
@@ -233,19 +209,16 @@ function sortCandidates(
     const bPriority = priorityOf(b);
 
     // Backorder é a primeira faixa da fila corretiva.
-    const backorderOrder =
-      Number(bPriority.isBackorder) - Number(aPriority.isBackorder);
+    const backorderOrder = Number(bPriority.isBackorder) - Number(aPriority.isBackorder);
     if (backorderOrder !== 0) return backorderOrder;
 
     // Dentro da Hidráulica, falhas que impactam sanitários e operação
     // (entupimentos, banheiros, cozinha/C70, vazamentos) sobem antes das
     // corretivas hidráulicas comuns.
-    const hydraulicOrder =
-      hydraulicUrgencyScore(b) - hydraulicUrgencyScore(a);
+    const hydraulicOrder = hydraulicUrgencyScore(b) - hydraulicUrgencyScore(a);
     if (hydraulicOrder !== 0) return hydraulicOrder;
 
-    const dueStateOrder =
-      DUE_ORDER[aPriority.dueState] - DUE_ORDER[bPriority.dueState];
+    const dueStateOrder = DUE_ORDER[aPriority.dueState] - DUE_ORDER[bPriority.dueState];
     if (dueStateOrder !== 0) return dueStateOrder;
 
     const daysToDueA = aPriority.daysToDue ?? Number.MAX_SAFE_INTEGER;
@@ -253,8 +226,7 @@ function sortCandidates(
     if (daysToDueA !== daysToDueB) return daysToDueA - daysToDueB;
 
     const dueOrder =
-      dateRank(a.data_sla ?? a.data_programada) -
-      dateRank(b.data_sla ?? b.data_programada);
+      dateRank(a.data_sla ?? a.data_programada) - dateRank(b.data_sla ?? b.data_programada);
     if (dueOrder !== 0) return dueOrder;
 
     const priorityOrder =
@@ -313,9 +285,7 @@ function writeStorage(reservations: CorrectiveProgramReservation[]): void {
 
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations));
-    window.dispatchEvent(
-      new CustomEvent(CORRECTIVE_RESERVATIONS_EVENT, { detail: reservations }),
-    );
+    window.dispatchEvent(new CustomEvent(CORRECTIVE_RESERVATIONS_EVENT, { detail: reservations }));
   } catch (error) {
     console.warn("[CorrectiveReservations] Falha ao salvar reservas:", error);
   }
@@ -361,9 +331,7 @@ export function reservationForCorrective(
   id?: unknown,
   numeroOs?: unknown,
 ): CorrectiveProgramReservation | undefined {
-  const keys = new Set(
-    [normalizeKey(id), normalizeKey(numeroOs)].filter(Boolean),
-  );
+  const keys = new Set([normalizeKey(id), normalizeKey(numeroOs)].filter(Boolean));
   if (keys.size === 0) return undefined;
 
   return readStorage().find((reservation) =>
@@ -375,26 +343,19 @@ export function isCorrectiveReserved(id?: unknown, numeroOs?: unknown): boolean 
   return Boolean(reservationForCorrective(id, numeroOs));
 }
 
-export function releaseCorrectiveProgramReservation(
-  id?: unknown,
-  numeroOs?: unknown,
-): void {
-  const keys = new Set(
-    [normalizeKey(id), normalizeKey(numeroOs)].filter(Boolean),
-  );
+export function releaseCorrectiveProgramReservation(id?: unknown, numeroOs?: unknown): void {
+  const keys = new Set([normalizeKey(id), normalizeKey(numeroOs)].filter(Boolean));
   if (keys.size === 0) return;
 
   const current = readStorage();
   const next = current.filter(
-    (reservation) =>
-      !reservationKeys(reservation).some((key) => keys.has(key)),
+    (reservation) => !reservationKeys(reservation).some((key) => keys.has(key)),
   );
   if (next.length !== current.length) writeStorage(next);
 
   const history = readHistory();
   const nextHistory = history.filter(
-    (reservation) =>
-      !reservationKeys(reservation).some((key) => keys.has(key)),
+    (reservation) => !reservationKeys(reservation).some((key) => keys.has(key)),
   );
   if (nextHistory.length !== history.length) writeHistory(nextHistory);
 }
@@ -461,11 +422,7 @@ export function setReservationsForWeekTeam(
       reservedAt,
       source: "programacao",
       dayIndex:
-        mappedDay ??
-        Math.min(
-          BUSINESS_DAYS_PER_WEEK - 1,
-          Math.floor(index / CORRECTIVES_PER_DAY),
-        ),
+        mappedDay ?? Math.min(BUSINESS_DAYS_PER_WEEK - 1, Math.floor(index / CORRECTIVES_PER_DAY)),
     };
   });
 
@@ -474,20 +431,43 @@ export function setReservationsForWeekTeam(
   // fica no banco; aqui mantemos apenas a fotografia corrente do navegador.
   const additionKeys = new Set(additions.flatMap(reservationKeys));
   const currentWithoutReprogrammedDuplicates = next.filter(
-    (reservation) =>
-      !reservationKeys(reservation).some((key) => additionKeys.has(key)),
+    (reservation) => !reservationKeys(reservation).some((key) => additionKeys.has(key)),
   );
   writeStorage([...currentWithoutReprogrammedDuplicates, ...additions]);
 
   const history = readHistory();
   const historyKeys = new Set(history.flatMap(reservationKeys));
   const freshHistory = additions.filter(
-    (reservation) =>
-      !reservationKeys(reservation).some((key) => historyKeys.has(key)),
+    (reservation) => !reservationKeys(reservation).some((key) => historyKeys.has(key)),
   );
   if (freshHistory.length > 0) writeHistory([...history, ...freshHistory]);
 
   return additions;
+}
+
+/** Restaura o que já foi confirmado no mesmo período, sem reservar novamente. */
+export function programmedCorrectivesForWeekTeam(options: {
+  rows: CorrectiveSourceRow[];
+  equipe: Equipe;
+  periodStart: string;
+  periodEnd: string;
+}): CorrectiveSourceRow[][] {
+  const byDay = Array.from({ length: 5 }, () => [] as CorrectiveSourceRow[]);
+  for (const row of uniqueRows(options.rows)) {
+    if (!isPersistentlyProgrammed(row)) continue;
+    if (
+      row.programacao_periodo_inicio !== options.periodStart ||
+      row.programacao_periodo_fim !== options.periodEnd
+    )
+      continue;
+    if (/CONCLUID|CANCELAD|ENCERRAD|FINALIZAD/.test(normalizeText(row.status))) continue;
+    const team = row.programacao_equipe || resolveProgramCorrectiveTeam(row);
+    if (normalizeText(team) !== normalizeText(options.equipe)) continue;
+    const day = Number(row.programacao_dia_indice);
+    if (Number.isInteger(day) && day >= 0 && day < 5 && row.programacao_dia_indice != null)
+      byDay[day].push(row);
+  }
+  return byDay;
 }
 
 export function allocateCorrectivesForWeekTeam(options: {
@@ -500,6 +480,8 @@ export function allocateCorrectivesForWeekTeam(options: {
   businessDays?: number;
   /** Limite real por dia após a proteção de SLA das preventivas. */
   perDayCapacities?: number[];
+  /** false monta o lote em memória; a tela confirma o lote inteiro no banco ao final. */
+  reserve?: boolean;
 }): WeekTeamAllocation {
   const {
     rows,
@@ -513,13 +495,7 @@ export function allocateCorrectivesForWeekTeam(options: {
   } = options;
 
   const capacities = Array.from({ length: businessDays }, (_, dayIndex) =>
-    Math.max(
-      0,
-      Math.min(
-        perDay,
-        Math.floor(perDayCapacities?.[dayIndex] ?? perDay),
-      ),
-    ),
+    Math.max(0, Math.min(perDay, Math.floor(perDayCapacities?.[dayIndex] ?? perDay))),
   );
   const limit = capacities.reduce((sum, value) => sum + value, 0);
 
@@ -531,14 +507,12 @@ export function allocateCorrectivesForWeekTeam(options: {
   const history = readHistory();
   const historyKeys = new Set(history.flatMap(reservationKeys));
   const legacyCurrent = currentReservations.filter(
-    (reservation) =>
-      !reservationKeys(reservation).some((key) => historyKeys.has(key)),
+    (reservation) => !reservationKeys(reservation).some((key) => historyKeys.has(key)),
   );
-  if (legacyCurrent.length > 0) writeHistory([...history, ...legacyCurrent]);
+  if (options.reserve !== false && legacyCurrent.length > 0)
+    writeHistory([...history, ...legacyCurrent]);
 
-  const consumedKeys = new Set(
-    [...history, ...currentReservations].flatMap(reservationKeys),
-  );
+  const consumedKeys = new Set([...history, ...currentReservations].flatMap(reservationKeys));
   const eligible = sortCandidates(
     uniqueRows(
       rows.filter((row) => {
@@ -559,26 +533,15 @@ export function allocateCorrectivesForWeekTeam(options: {
   ).map((row) => ({ ...row, equipe }));
 
   const selected = eligible.slice(0, limit);
-  const byDay = Array.from(
-    { length: businessDays },
-    () => [] as CorrectiveSourceRow[],
-  );
+  const byDay = Array.from({ length: businessDays }, () => [] as CorrectiveSourceRow[]);
 
   // Distribuição balanceada em rodadas respeitando a capacidade real de
   // cada dia. Quando uma preventiva precisa ocupar a reserva para cumprir SLA
   // D-1, a corretiva daquele dia é automaticamente reduzida, sem estourar 09:00.
   let cursor = 0;
   const maxRounds = Math.max(0, ...capacities);
-  for (
-    let round = 0;
-    round < maxRounds && cursor < selected.length;
-    round += 1
-  ) {
-    for (
-      let dayIndex = 0;
-      dayIndex < businessDays && cursor < selected.length;
-      dayIndex += 1
-    ) {
+  for (let round = 0; round < maxRounds && cursor < selected.length; round += 1) {
+    for (let dayIndex = 0; dayIndex < businessDays && cursor < selected.length; dayIndex += 1) {
       if (byDay[dayIndex].length >= capacities[dayIndex]) continue;
       byDay[dayIndex].push(selected[cursor++]);
     }
@@ -592,15 +555,11 @@ export function allocateCorrectivesForWeekTeam(options: {
     });
   });
 
-  setReservationsForWeekTeam(
-    periodStart,
-    periodEnd,
-    equipe,
-    finalRows,
-    dayIndexByRowKey,
-  );
+  if (options.reserve !== false)
+    setReservationsForWeekTeam(periodStart, periodEnd, equipe, finalRows, dayIndexByRowKey);
 
-  return { rows: finalRows, byDay };
+  // A lista mantém a ordem de prioridade; a matriz mantém a distribuição diária.
+  return { rows: selected, byDay };
 }
 
 export function selectCorrectiveRowsForWeekTeam(options: {

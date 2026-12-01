@@ -1,22 +1,16 @@
-import {
-  businessDaysUntil,
-  isoDate,
-  previousBusinessDay,
-} from "./business-days";
+import { businessDaysUntil, isoDate, previousBusinessDay } from "./business-days";
 import {
   classifyPriority,
   comparePriority,
   isBackorderCorrective,
 } from "@/lib/corretiva/priority-classifier";
 import type { WeekBucket, WeekInfo } from "./capacity";
-import { designateCorrectiveTeam } from "@/lib/corretiva/designation-engine";
 import {
-  REFRIG_1,
-  REFRIG_2,
-  REFRIG_3,
-  type Equipe,
-  type TriagedOS,
-} from "./triage";
+  designateCorrectiveTeam,
+  canonicalCorrectiveTeam,
+} from "@/lib/corretiva/designation-engine";
+import { REFRIG_1, REFRIG_2, REFRIG_3, type Equipe, type TriagedOS } from "./triage";
+import { preventiveSlaDate } from "./sla-partition";
 
 export const META_MINUTOS_DIA = 9 * 60;
 export const CORRETIVAS_MINIMAS_DIA = 2;
@@ -34,13 +28,7 @@ export const MINUTOS_PADRAO_POR_EQUIPE: Record<Equipe, 30 | 60> = {
 
 export interface CorrectiveProblem {
   gravidade?: "observacao" | "falha" | "critico" | string | null;
-  status_gestor?:
-    | "pendente"
-    | "aprovado"
-    | "rejeitado"
-    | "concluido"
-    | string
-    | null;
+  status_gestor?: "pendente" | "aprovado" | "rejeitado" | "concluido" | string | null;
 }
 
 export interface CorrectiveSourceRow {
@@ -55,6 +43,7 @@ export interface CorrectiveSourceRow {
   andar?: string | null;
   local?: string | null;
   equipe?: string | null;
+  equipe_manual?: string | null;
   status?: string | null;
   data_criacao?: string | null;
   data_programada?: string | null;
@@ -118,7 +107,10 @@ function sameBuilding(predio: string, buildings: string[]): boolean {
   const normalized = norm(predio);
   return buildings.some((candidate) => {
     const target = norm(candidate);
-    return normalized === target || normalized.startsWith(target);
+    return (
+      normalized === target ||
+      (normalized.startsWith(target) && !/[A-Z0-9]/.test(normalized.charAt(target.length)))
+    );
   });
 }
 
@@ -144,7 +136,8 @@ export function resolveCorrectiveTeam(row: CorrectiveSourceRow): Equipe | null {
     equipe: row.equipe,
   });
 
-  switch (decision.equipe) {
+  const selected = row.equipe_manual ? canonicalCorrectiveTeam(row.equipe_manual) : decision.equipe;
+  switch (selected) {
     case "Chaveiro":
       return "CHAVEIRO";
     case "Hidráulica":
@@ -165,12 +158,7 @@ function validDate(value: string | null | undefined): Date | null {
   if (!value) return null;
   const dateOnly = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (dateOnly) {
-    return new Date(
-      Number(dateOnly[1]),
-      Number(dateOnly[2]) - 1,
-      Number(dateOnly[3]),
-      12,
-    );
+    return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 12);
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
@@ -178,20 +166,14 @@ function validDate(value: string | null | undefined): Date | null {
 
 function problemSeverity(row: CorrectiveSourceRow): 0 | 1 | 2 {
   const activeProblems = (row.corretiva_problemas ?? []).filter(
-    (problem) =>
-      !["rejeitado", "concluido"].includes(
-        norm(problem.status_gestor).toLowerCase(),
-      ),
+    (problem) => !["rejeitado", "concluido"].includes(norm(problem.status_gestor).toLowerCase()),
   );
   if (activeProblems.some((problem) => norm(problem.gravidade) === "CRITICO")) return 0;
   if (activeProblems.some((problem) => norm(problem.gravidade) === "FALHA")) return 1;
   return 2;
 }
 
-function hydraulicOperationalUrgency(
-  row: CorrectiveSourceRow,
-  equipe: Equipe,
-): number {
+function hydraulicOperationalUrgency(row: CorrectiveSourceRow, equipe: Equipe): number {
   if (equipe !== "HIDRÁULICA") return 0;
   const text = norm(
     `${row.nome_os ?? ""} ${row.tipo ?? ""} ${row.ativo ?? ""} ${row.equipamento ?? ""} ${row.predio ?? ""} ${row.andar ?? ""} ${row.local ?? ""}`,
@@ -210,10 +192,7 @@ function dueDate(row: CorrectiveSourceRow): Date | null {
   return validDate(row.data_sla) ?? validDate(row.data_programada);
 }
 
-export function isCorrectiveBackorder(
-  row: CorrectiveSourceRow,
-  _referenceDate: Date,
-): boolean {
+export function isCorrectiveBackorder(row: CorrectiveSourceRow, _referenceDate: Date): boolean {
   return isBackorderCorrective(row);
 }
 
@@ -269,10 +248,7 @@ function canonicalLocationText(value: unknown): string {
 }
 
 function buildingSortKey(value: unknown): [number, string] {
-  const normalized = canonicalLocationText(value).replace(
-    /^(?:PREDIO|BLOCO|EDIFICIO)\s+/,
-    "",
-  );
+  const normalized = canonicalLocationText(value).replace(/^(?:PREDIO|BLOCO|EDIFICIO)\s+/, "");
   if (!normalized) return [2, ""];
   return [/^[A-Z]/.test(normalized) ? 0 : 1, normalized];
 }
@@ -305,11 +281,7 @@ function floorSortKey(value: unknown): [number, number, string] {
 function compareFloors(a: unknown, b: unknown): number {
   const left = floorSortKey(a);
   const right = floorSortKey(b);
-  return (
-    left[0] - right[0] ||
-    left[1] - right[1] ||
-    compareNatural(left[2], right[2])
-  );
+  return left[0] - right[0] || left[1] - right[1] || compareNatural(left[2], right[2]);
 }
 
 function sortByLocation(items: TriagedOS[]): TriagedOS[] {
@@ -324,23 +296,6 @@ function sortByLocation(items: TriagedOS[]): TriagedOS[] {
       compareNatural(a.nomeOS, b.nomeOS)
     );
   });
-}
-
-function preventiveSlaDate(item: TriagedOS): Date | null {
-  const parsed = validDate(item.terminoSLA);
-  if (parsed) return parsed;
-
-  const timestamp = Number(item.terminoSLATs);
-  if (
-    !Number.isFinite(timestamp) ||
-    timestamp <= 0 ||
-    timestamp >= Number.MAX_SAFE_INTEGER
-  ) {
-    return null;
-  }
-
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 /**
@@ -360,15 +315,11 @@ export function isPreventiveSlaPriority(item: TriagedOS): boolean {
 }
 
 function preventiveDeadlineTimestamp(item: TriagedOS): number {
-  return (
-    preventiveExecutionDeadline(item)?.getTime() ??
-    Number.MAX_SAFE_INTEGER
-  );
+  return preventiveExecutionDeadline(item)?.getTime() ?? Number.MAX_SAFE_INTEGER;
 }
 
 function compareDeadlineRoute(a: TriagedOS, b: TriagedOS): number {
-  const deadlineOrder =
-    preventiveDeadlineTimestamp(a) - preventiveDeadlineTimestamp(b);
+  const deadlineOrder = preventiveDeadlineTimestamp(a) - preventiveDeadlineTimestamp(b);
   if (deadlineOrder !== 0) return deadlineOrder;
 
   const buildingOrder = compareBuildings(a.predio, b.predio);
@@ -418,9 +369,7 @@ function annotatePreventiveSchedule(
       programacaoSLAD1: deadline ? isoDate(deadline) : "",
       programacaoDataAgendada: isoDate(scheduledDate),
       programacaoSLARisco: atRisk,
-      programacaoSLAMotivo: deadline
-        ? "Término SLA disponível no relatório dedicado"
-        : "",
+      programacaoSLAMotivo: deadline ? "Término SLA disponível no relatório dedicado" : "",
     },
   };
 }
@@ -428,6 +377,7 @@ function annotatePreventiveSchedule(
 export function mapCorrectives(
   rows: CorrectiveSourceRow[],
   referenceDate: Date,
+  programmingTeam?: Equipe,
 ): CorrectiveMappingResult {
   const items: TriagedOS[] = [];
   const unassigned: CorrectiveSourceRow[] = [];
@@ -435,7 +385,7 @@ export function mapCorrectives(
   let critical = 0;
 
   for (const row of sortCorrectiveRows(rows, referenceDate)) {
-    const equipe = resolveCorrectiveTeam(row);
+    const equipe = programmingTeam ?? resolveCorrectiveTeam(row);
     if (!equipe) {
       unassigned.push(row);
       continue;
@@ -484,10 +434,7 @@ export function mapCorrectives(
         programacaoGravidade: severity,
         programacaoPrioridade: priority.level,
         programacaoScore: priority.score,
-        programacaoUrgenciaHidraulica: hydraulicOperationalUrgency(
-          row,
-          equipe,
-        ),
+        programacaoUrgenciaHidraulica: hydraulicOperationalUrgency(row, equipe),
       },
       equipe,
     });
@@ -501,11 +448,7 @@ export function isCorrective(item: TriagedOS): boolean {
 }
 
 function weekIndexForDate(date: Date, weeks: WeekInfo[]): number {
-  const timestamp = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-  ).getTime();
+  const timestamp = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   return weeks.findIndex((week) => {
     const monday = new Date(
       week.monday.getFullYear(),
@@ -525,10 +468,7 @@ function weekIndexForDate(date: Date, weeks: WeekInfo[]): number {
   });
 }
 
-function balancedQuotasForCapacities(
-  total: number,
-  capacities: number[],
-): number[] {
+function balancedQuotasForCapacities(total: number, capacities: number[]): number[] {
   const quotas = new Array(capacities.length).fill(0) as number[];
   const schedulable = Math.max(
     0,
@@ -560,10 +500,7 @@ function balancedQuotasForCapacities(
   return quotas;
 }
 
-function lastBusinessDayIndexOnOrBefore(
-  businessDays: Date[],
-  deadline: Date,
-): number {
+function lastBusinessDayIndexOnOrBefore(businessDays: Date[], deadline: Date): number {
   const target = new Date(
     deadline.getFullYear(),
     deadline.getMonth(),
@@ -580,11 +517,7 @@ function lastBusinessDayIndexOnOrBefore(
   return -1;
 }
 
-function firstAvailableDay(
-  counts: number[],
-  capacity: number,
-  fromIndex = 0,
-): number {
+function firstAvailableDay(counts: number[], capacity: number, fromIndex = 0): number {
   for (let index = Math.max(0, fromIndex); index < counts.length; index += 1) {
     if (counts[index] < capacity) return index;
   }
@@ -596,11 +529,7 @@ function latestAvailableDayOnOrBefore(
   capacity: number,
   targetIndex: number,
 ): number {
-  for (
-    let index = Math.min(targetIndex, counts.length - 1);
-    index >= 0;
-    index -= 1
-  ) {
+  for (let index = Math.min(targetIndex, counts.length - 1); index >= 0; index -= 1) {
     if (counts[index] < capacity) return index;
   }
   return -1;
@@ -609,12 +538,7 @@ function latestAvailableDayOnOrBefore(
 function canSchedulePreventiveOnDate(item: TriagedOS, date: Date): boolean {
   const deadline = preventiveExecutionDeadline(item);
   if (!deadline) return true;
-  const scheduled = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    12,
-  ).getTime();
+  const scheduled = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime();
   const limit = new Date(
     deadline.getFullYear(),
     deadline.getMonth(),
@@ -636,10 +560,7 @@ function ensureDailyPreventiveCoverage(
   businessDays: Date[],
   capacityPerDay: number,
 ): void {
-  const totalScheduled = scheduledByDay.reduce(
-    (sum, items) => sum + items.length,
-    0,
-  );
+  const totalScheduled = scheduledByDay.reduce((sum, items) => sum + items.length, 0);
   if (totalScheduled < businessDays.length) return;
 
   for (let targetIndex = 0; targetIndex < scheduledByDay.length; targetIndex += 1) {
@@ -698,12 +619,11 @@ export function scheduleTeamMonth(options: {
   minCorrectivesPerDay?: number;
   /** Reserva capacidade para corretivas que serão anexadas pelo alocador externo. */
   reserveCorrectiveSlots?: boolean;
+  /** No fluxo mensal, antecipa uma preventiva quando a rota ultrapassaria seu SLA. */
+  respectSla?: boolean;
 }): TeamMonthlySchedule {
   const targetMinutes = options.targetMinutes ?? META_MINUTOS_DIA;
-  const maxCorrectivesPerDay = Math.max(
-    0,
-    options.minCorrectivesPerDay ?? CORRETIVAS_MINIMAS_DIA,
-  );
+  const maxCorrectivesPerDay = Math.max(0, options.minCorrectivesPerDay ?? CORRETIVAS_MINIMAS_DIA);
   const capSlots = Math.max(1, Math.floor(targetMinutes / options.minutosPorOS));
   const buckets: WeekBucket[] = options.weeks.map((week) => ({
     week,
@@ -717,46 +637,87 @@ export function scheduleTeamMonth(options: {
     options.reserveCorrectiveSlots || options.corretivas.length > 0
       ? Math.min(maxCorrectivesPerDay, capSlots)
       : 0;
-  const preventiveCapacityPerDay = Math.max(
-    0,
-    capSlots - intendedCorrectiveReserve,
-  );
+  const preventiveCapacityPerDay = Math.max(0, capSlots - intendedCorrectiveReserve);
 
   // A fila é determinística e contínua: termina um prédio/andar antes de avançar
   // para o próximo. As cotas apenas dividem essa sequência entre os dias úteis.
   const orderedPreventives = buildPreventiveExecutionQueue(options.preventivas);
+  if (
+    options.respectSla &&
+    orderedPreventives.length > businessDays.length * preventiveCapacityPerDay
+  ) {
+    const limit = businessDays.length * preventiveCapacityPerDay;
+    const byDeadline = [...orderedPreventives].sort(compareDeadlineRoute);
+    orderedPreventives.splice(
+      0,
+      orderedPreventives.length,
+      ...sortByLocation(byDeadline.slice(0, limit)),
+      ...byDeadline.slice(limit),
+    );
+  }
   const preventiveQuotas = balancedQuotasForCapacities(
     orderedPreventives.length,
     businessDays.map(() => preventiveCapacityPerDay),
   );
 
-  const scheduledPreventivesByDay = businessDays.map(
-    () => [] as TriagedOS[],
-  );
+  const scheduledPreventivesByDay = businessDays.map(() => [] as TriagedOS[]);
   let preventiveIndex = 0;
 
   preventiveQuotas.forEach((quota, dayIndex) => {
     if (quota <= 0) return;
     const date = businessDays[dayIndex];
-    const slice = orderedPreventives.slice(
-      preventiveIndex,
-      preventiveIndex + quota,
-    );
+    const slice = orderedPreventives.slice(preventiveIndex, preventiveIndex + quota);
     preventiveIndex += slice.length;
 
     scheduledPreventivesByDay[dayIndex] = slice.map((item) =>
-      annotatePreventiveSchedule(
-        item,
-        date,
-        preventiveExecutionDeadline(item),
-        false,
-      ),
+      annotatePreventiveSchedule(item, date, preventiveExecutionDeadline(item), false),
     );
   });
 
-  const preventiveCountsByDay = scheduledPreventivesByDay.map(
-    (items) => items.length,
-  );
+  if (options.respectSla) {
+    const beforeDeadline = (item: TriagedOS, date: Date) => {
+      const deadline = preventiveExecutionDeadline(item);
+      return !deadline || isoDate(date) <= isoDate(deadline);
+    };
+    const violations = scheduledPreventivesByDay
+      .flat()
+      .filter((item) => {
+        const day = scheduledPreventivesByDay.findIndex((rows) => rows.includes(item));
+        return !beforeDeadline(item, businessDays[day]);
+      })
+      .sort(compareDeadlineRoute);
+    for (const item of violations) {
+      const source = scheduledPreventivesByDay.findIndex((rows) => rows.includes(item));
+      const sourceRows = scheduledPreventivesByDay[source];
+      for (let target = source - 1; target >= 0; target--) {
+        if (!beforeDeadline(item, businessDays[target])) continue;
+        const targetRows = scheduledPreventivesByDay[target];
+        if (targetRows.length < preventiveCapacityPerDay) {
+          sourceRows.splice(sourceRows.indexOf(item), 1);
+          targetRows.push(item);
+          break;
+        }
+        const swap = targetRows.findIndex((other) => beforeDeadline(other, businessDays[source]));
+        if (swap >= 0) {
+          const [other] = targetRows.splice(swap, 1, item);
+          sourceRows.splice(sourceRows.indexOf(item), 1, other);
+          break;
+        }
+      }
+    }
+    for (const [day, items] of scheduledPreventivesByDay.entries()) {
+      scheduledPreventivesByDay[day] = sortByLocation(items).map((item) =>
+        annotatePreventiveSchedule(
+          item,
+          businessDays[day],
+          preventiveExecutionDeadline(item),
+          !beforeDeadline(item, businessDays[day]),
+        ),
+      );
+    }
+  }
+
+  const preventiveCountsByDay = scheduledPreventivesByDay.map((items) => items.length);
 
   // Corretivas internas respeitam somente a capacidade que restou depois das
   // preventivas. No fluxo normal elas são anexadas externamente e permanecem no
@@ -766,10 +727,7 @@ export function scheduleTeamMonth(options: {
   const internalCorrectiveCapacities = preventiveCountsByDay.map((used) =>
     options.reserveCorrectiveSlots
       ? 0
-      : Math.min(
-          maxCorrectivesPerDay,
-          Math.max(0, capSlots - used),
-        ),
+      : Math.min(maxCorrectivesPerDay, Math.max(0, capSlots - used)),
   );
   const correctiveQuotas = balancedQuotasForCapacities(
     corretivas.length,
@@ -785,10 +743,7 @@ export function scheduleTeamMonth(options: {
 
     const dayPreventivas = scheduledPreventivesByDay[dayPosition] ?? [];
     const correctiveCount = correctiveQuotas[dayPosition] ?? 0;
-    const dayCorretivas = corretivas.slice(
-      correctiveIndex,
-      correctiveIndex + correctiveCount,
-    );
+    const dayCorretivas = corretivas.slice(correctiveIndex, correctiveIndex + correctiveCount);
     correctiveIndex += dayCorretivas.length;
 
     const dayItems = [...dayPreventivas, ...dayCorretivas];
@@ -796,14 +751,8 @@ export function scheduleTeamMonth(options: {
     buckets[weekIndex].os.push(...dayItems);
 
     const scheduledMinutes = dayItems.length * options.minutosPorOS;
-    const availableSlotsAfterPreventives = Math.max(
-      0,
-      capSlots - dayPreventivas.length,
-    );
-    const correctiveCapacity = Math.min(
-      maxCorrectivesPerDay,
-      availableSlotsAfterPreventives,
-    );
+    const availableSlotsAfterPreventives = Math.max(0, capSlots - dayPreventivas.length);
+    const correctiveCapacity = Math.min(maxCorrectivesPerDay, availableSlotsAfterPreventives);
 
     loadsByWeek[weekIndex].push({
       date: new Date(date),
@@ -814,10 +763,7 @@ export function scheduleTeamMonth(options: {
       scheduledMinutes,
       remainingMinutes: Math.max(0, targetMinutes - scheduledMinutes),
       targetMinutes,
-      correctiveDeficit: Math.max(
-        0,
-        correctiveCapacity - dayCorretivas.length,
-      ),
+      correctiveDeficit: Math.max(0, correctiveCapacity - dayCorretivas.length),
       correctiveCapacity,
     });
   });
@@ -833,11 +779,19 @@ export function scheduleTeamMonth(options: {
     overflowCorretivas: corretivas.slice(correctiveIndex),
     scheduledPreventivas: preventiveIndex,
     scheduledCorretivas: correctiveIndex,
-    slaManagedPreventivas: 0,
-    slaOnTimePreventivas: 0,
-    slaAtRiskPreventivas: [],
-    preventiveDaysCovered:
-      businessDays.length - preventiveDaysWithoutWork.length,
+    slaManagedPreventivas: options.respectSla
+      ? scheduledPreventivesByDay.flat().filter((item) => preventiveExecutionDeadline(item)).length
+      : 0,
+    slaOnTimePreventivas: options.respectSla
+      ? scheduledPreventivesByDay
+          .flat()
+          .filter((item) => preventiveExecutionDeadline(item) && !item.raw?.programacaoSLARisco)
+          .length
+      : 0,
+    slaAtRiskPreventivas: options.respectSla
+      ? scheduledPreventivesByDay.flat().filter((item) => item.raw?.programacaoSLARisco)
+      : [],
+    preventiveDaysCovered: businessDays.length - preventiveDaysWithoutWork.length,
     preventiveDaysWithoutWork,
   };
 }

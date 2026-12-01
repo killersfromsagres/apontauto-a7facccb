@@ -16,9 +16,8 @@ const COLORS = {
 } as const;
 
 const BRAND_ASSETS = {
-  sherwin:
-    "/__l5e/assets-v1/76b6660e-a690-4ff2-8943-c6f831b5ded6/sherwin-williams.png",
-  gps: "/__l5e/assets-v1/d386a336-b420-4782-9d48-85d30cbb6fee/grupo-gps.png",
+  sherwin: "/branding/sherwin-williams-demarchi.png",
+  gps: "/branding/grupo-gps.png",
 } as const;
 
 const TEAM_OS_STYLE: Record<string, { bg: string; fg: string }> = {
@@ -39,7 +38,7 @@ const DAY_NAMES = [
   "SEXTA-FEIRA",
 ] as const;
 
-const CCH_TEAM_ORDER = ["CIVIL", "HIDRÁULICA"] as const;
+const CCH_TEAM_ORDER = ["CIVIL", "HIDRÁULICA", "CHAVEIRO"] as const;
 const REFRIG_TEAM_ORDER = [
   "CLIMATIZAÇÃO E REFRIGERAÇÃO 1",
   "CLIMATIZAÇÃO E REFRIGERAÇÃO 2",
@@ -47,8 +46,8 @@ const REFRIG_TEAM_ORDER = [
 ] as const;
 const ELECTRICAL_TEAM = "ELÉTRICA" as const;
 
-const BASE_DATA_ROW_HEIGHT_PT = 132;
-const MAX_DATA_ROW_HEIGHT_PT = 405;
+const BASE_DATA_ROW_HEIGHT_PT = 40;
+const MAX_DATA_ROW_HEIGHT_PT = 160;
 
 const COL = {
   os: 1,
@@ -95,10 +94,7 @@ function cloneStyle(style: unknown) {
   return JSON.parse(JSON.stringify(style ?? {}));
 }
 
-function captureRow(
-  row: import("exceljs").Row,
-  maxColumn = COL.equipamento,
-): RowSnapshot {
+function captureRow(row: import("exceljs").Row, maxColumn = COL.equipamento): RowSnapshot {
   const values: unknown[] = [];
   const styles: unknown[] = [];
   for (let column = 1; column <= maxColumn; column += 1) {
@@ -141,11 +137,13 @@ function snapshotTeam(snapshot: RowSnapshot) {
 
 function visualLineCount(value: string, charsPerLine: number) {
   if (!value.trim()) return 1;
-  return value.split(/\r?\n/).reduce(
-    (total, part) =>
-      total + Math.max(1, Math.ceil(Math.max(1, part.trim().length) / charsPerLine)),
-    0,
-  );
+  return value
+    .split(/\r?\n/)
+    .reduce(
+      (total, part) =>
+        total + Math.max(1, Math.ceil(Math.max(1, part.trim().length) / charsPerLine)),
+      0,
+    );
 }
 
 function intelligentDataRowHeight(row: import("exceljs").Row) {
@@ -154,9 +152,9 @@ function intelligentDataRowHeight(row: import("exceljs").Row) {
   const ativoLines = visualLineCount(row.getCell(COL.ativo).text, 26);
   const equipamentoLines = visualLineCount(row.getCell(COL.equipamento).text, 38);
   const equipeLines = visualLineCount(row.getCell(COL.equipe).text, 24);
-  const descriptionHeight = 50 + nomeLines * 40;
+  const descriptionHeight = 12 + nomeLines * 14;
   const secondaryHeight =
-    44 + Math.max(espacoLines, ativoLines, equipamentoLines, equipeLines) * 27;
+    12 + Math.max(espacoLines, ativoLines, equipamentoLines, equipeLines) * 14;
 
   return Math.min(
     MAX_DATA_ROW_HEIGHT_PT,
@@ -193,23 +191,23 @@ function resolveTeamOrder(
     }),
   );
 
-  if ([...teams].some((team) => REFRIG_TEAM_ORDER.includes(team as never))) {
-    return [...REFRIG_TEAM_ORDER];
-  }
-  if (
-    teams.size > 0 &&
-    [...teams].every((team) => CCH_TEAM_ORDER.includes(team as never))
-  ) {
-    return [...CCH_TEAM_ORDER];
-  }
-  if (teams.has(ELECTRICAL_TEAM) && teams.size === 1) return [ELECTRICAL_TEAM];
-  return teams.size === 1 ? [...teams] : undefined;
+  const preferred = [...CCH_TEAM_ORDER, ...REFRIG_TEAM_ORDER, ELECTRICAL_TEAM];
+  // Nenhuma equipe pode desaparecer ao reorganizar uma planilha mista.
+  const allTeams = new Set(
+    sections.flatMap((section) => section.rows.map(snapshotTeam)).filter(Boolean),
+  );
+  return [
+    ...preferred.filter((team) => allTeams.has(team) || teams.has(team)),
+    ...[...allTeams].filter(
+      (team) => !preferred.some((known) => normalize(known) === normalize(team)),
+    ),
+  ];
 }
 
 function fullTeamFromPrintSheet(sheet: import("exceljs").Worksheet) {
   for (let rowNumber = 3; rowNumber <= Math.min(sheet.rowCount, 20); rowNumber += 1) {
     const team = sheet.getRow(rowNumber).getCell(COL.equipe).text.trim();
-    if (team) return team.toUpperCase();
+    if (team && isDataRow(sheet.getRow(rowNumber))) return team.toUpperCase();
   }
 
   const normalized = normalize(sheet.name.replace(/^IMP\s+/i, ""));
@@ -247,9 +245,7 @@ function weekLabel(weekNumber: number | null) {
   return weekNumber ? `SEMANA ${weekNumber}` : "SEMANA";
 }
 
-function readSourceDaySections(
-  sheet: import("exceljs").Worksheet,
-): SourceDaySection[] {
+function readSourceDaySections(sheet: import("exceljs").Worksheet): SourceDaySection[] {
   const sections: SourceDaySection[] = [];
   let band: import("exceljs").Row | undefined;
   let header: import("exceljs").Row | undefined;
@@ -288,13 +284,17 @@ function readSourceDaySections(
   });
 
   flush();
-  return sections.sort((a, b) => a.dayIndex - b.dayIndex);
+  const byDay = new Map<number, SourceDaySection>();
+  for (const section of sections) {
+    const previous = byDay.get(section.dayIndex);
+    if (previous) previous.rows.push(...section.rows);
+    else byDay.set(section.dayIndex, { ...section, rows: [...section.rows] });
+  }
+  return [...byDay.values()].sort((a, b) => a.dayIndex - b.dayIndex);
 }
 
 function unmergeAll(sheet: import("exceljs").Worksheet) {
-  const merges = [
-    ...(((sheet.model as unknown as { merges?: string[] }).merges ?? [])),
-  ];
+  const merges = [...((sheet.model as unknown as { merges?: string[] }).merges ?? [])];
   merges.forEach((range) => {
     try {
       sheet.unMergeCells(range);
@@ -308,10 +308,12 @@ function rebuildProgramSheetByTeam(
   workbook: import("exceljs").Workbook,
   sheet: import("exceljs").Worksheet,
   weekNumber: number | null,
+  sourceSections?: SourceDaySection[],
+  onlyTeam?: string,
 ) {
-  const sections = readSourceDaySections(sheet);
+  const sections = sourceSections ?? readSourceDaySections(sheet);
   if (sections.length === 0) return;
-  const teamOrder = resolveTeamOrder(workbook, sections);
+  const teamOrder = onlyTeam ? [onlyTeam] : resolveTeamOrder(workbook, sections);
   if (!teamOrder?.length) return;
 
   const originalViews = sheet.views;
@@ -338,7 +340,7 @@ function rebuildProgramSheetByTeam(
   title.font = {
     name: "Aptos ExtraBold",
     bold: true,
-    size: 23,
+    size: 16,
     color: { argb: COLORS.white },
   };
   title.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
@@ -351,9 +353,7 @@ function rebuildProgramSheetByTeam(
       const teamRows = source.rows.filter(
         (row) => normalize(snapshotTeam(row)) === normalize(team),
       );
-      const preventiveRows = teamRows.filter(
-        (row) => !isCorrectiveSnapshot(row),
-      );
+      const preventiveRows = teamRows.filter((row) => !isCorrectiveSnapshot(row));
       const correctiveRows = teamRows.filter(isCorrectiveSnapshot);
       // Defesa adicional para o arquivo final: nenhuma corretiva pode aparecer
       // antes das preventivas do mesmo dia/equipe.
@@ -435,16 +435,14 @@ function normalizeDataRowVisual(row: import("exceljs").Row) {
   const base = row.number % 2 === 0 ? COLORS.white : COLORS.stripe;
   for (let column = 1; column <= COL.equipamento; column += 1) {
     const cell = row.getCell(column);
-    const currentSize = Number(cell.font?.size ?? 10);
-    const minimumSize = [COL.nome, COL.espaco, COL.equipamento].includes(
-      column as 2 | 5 | 10,
-    )
+    const minimumSize = [COL.nome, COL.espaco, COL.equipamento].includes(column as 2 | 5 | 10)
       ? 11
       : 10;
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: base } };
     cell.font = {
       ...(cell.font ?? {}),
-      size: Math.max(currentSize, minimumSize),
+      name: "Aptos",
+      size: minimumSize,
       color: { argb: COLORS.text },
     };
     cell.alignment = {
@@ -462,15 +460,15 @@ function normalizeDataRowVisual(row: import("exceljs").Row) {
 
   row.getCell(COL.os).font = {
     ...(row.getCell(COL.os).font ?? {}),
-    size: 18,
+    size: 10,
   };
   row.getCell(COL.nome).font = {
     ...(row.getCell(COL.nome).font ?? {}),
-    size: 28,
+    size: 11,
   };
   row.getCell(COL.ativo).font = {
     ...(row.getCell(COL.ativo).font ?? {}),
-    size: 16,
+    size: 10,
   };
 
   for (const column of [COL.espaco, COL.ativo, COL.equipamento]) {
@@ -561,7 +559,7 @@ function readDaySections(sheet: import("exceljs").Worksheet): DaySection[] {
 }
 
 function addSectionPageBreaks(sheet: import("exceljs").Worksheet) {
-  if (sheet.name !== "PROGRAMAÇÃO") return;
+  if (sheet.name !== "PROGRAMAÇÃO" && !sheet.name.startsWith("IMP ")) return;
   const sectionRows: number[] = [];
   sheet.eachRow({ includeEmpty: false }, (row) => {
     const first = row.getCell(1).text.trim();
@@ -579,11 +577,7 @@ function addSectionPageBreaks(sheet: import("exceljs").Worksheet) {
   }));
 }
 
-function styleTitleRow(
-  sheet: import("exceljs").Worksheet,
-  text: string,
-  size = 20,
-) {
+function styleTitleRow(sheet: import("exceljs").Worksheet, text: string, size = 20) {
   try {
     sheet.mergeCells("A1:J1");
   } catch {
@@ -609,13 +603,9 @@ function prepareSheet(sheet: import("exceljs").Worksheet, weekNumber: number | n
   if (!isProgram && !isTeam) return;
 
   if (isProgram) {
-    styleTitleRow(sheet, `PROGRAMAÇÃO SEMANAL • ${weekLabel(weekNumber)} •`, 23);
+    styleTitleRow(sheet, `PROGRAMAÇÃO SEMANAL • ${weekLabel(weekNumber)} •`, 16);
   } else {
-    styleTitleRow(
-      sheet,
-      `${fullTeamFromPrintSheet(sheet)} • ${weekLabel(weekNumber)} •`,
-      18,
-    );
+    styleTitleRow(sheet, `${fullTeamFromPrintSheet(sheet)} • ${weekLabel(weekNumber)} •`, 16);
   }
 
   sheet.pageSetup.blackAndWhite = false;
@@ -624,7 +614,7 @@ function prepareSheet(sheet: import("exceljs").Worksheet, weekNumber: number | n
   sheet.pageSetup.fitToHeight = 0;
   sheet.pageSetup.orientation = "landscape";
   sheet.pageSetup.paperSize = 9;
-  sheet.pageSetup.printTitlesRow = isTeam ? "1:2" : "1:1";
+  sheet.pageSetup.printTitlesRow = "1:1";
   sheet.pageSetup.margins = {
     left: 0.12,
     right: 0.12,
@@ -635,15 +625,15 @@ function prepareSheet(sheet: import("exceljs").Worksheet, weekNumber: number | n
   };
 
   sheet.getColumn(COL.os).width = 15;
-  sheet.getColumn(COL.nome).width = 84;
-  sheet.getColumn(COL.predio).width = 17;
-  sheet.getColumn(COL.andar).width = 16;
-  sheet.getColumn(COL.espaco).width = 42;
-  sheet.getColumn(COL.atividade).width = 16;
-  sheet.getColumn(COL.sla).width = 18;
-  sheet.getColumn(COL.equipe).width = 30;
-  sheet.getColumn(COL.ativo).width = 34;
-  sheet.getColumn(COL.equipamento).width = 56;
+  sheet.getColumn(COL.nome).width = 52;
+  sheet.getColumn(COL.predio).width = 12;
+  sheet.getColumn(COL.andar).width = 12;
+  sheet.getColumn(COL.espaco).width = 28;
+  sheet.getColumn(COL.atividade).width = 13;
+  sheet.getColumn(COL.sla).width = 15;
+  sheet.getColumn(COL.equipe).width = 24;
+  sheet.getColumn(COL.ativo).width = 22;
+  sheet.getColumn(COL.equipamento).width = 30;
   sheet.getColumn(11).hidden = true;
   sheet.getColumn(11).width = 0;
 
@@ -681,9 +671,10 @@ function prepareSheet(sheet: import("exceljs").Worksheet, weekNumber: number | n
     normalizeDataRowVisual(row);
   });
 
-  if (firstHeaderRow) sheet.autoFilter = `A${firstHeaderRow}:J${firstHeaderRow}`;
+  // Blocos diários têm cabeçalhos repetidos: um filtro global ocultaria seções.
+  sheet.autoFilter = undefined;
   sheet.pageSetup.printArea = `A1:J${Math.max(lastUsedRow, sheet.rowCount)}`;
-  if (isProgram) addSectionPageBreaks(sheet);
+  addSectionPageBreaks(sheet);
 }
 
 function blobToDataUrl(blob: Blob) {
@@ -701,12 +692,14 @@ async function imageUrlToDataUrl(url: string) {
   return blobToDataUrl(await response.blob());
 }
 
+let brandImages: Promise<string[]> | undefined;
 async function applyCorporateBranding(workbook: import("exceljs").Workbook) {
+  if (typeof FileReader === "undefined") return;
   try {
-    const [sherwinBase64, gpsBase64] = await Promise.all([
+    const [sherwinBase64, gpsBase64] = await (brandImages ??= Promise.all([
       imageUrlToDataUrl(BRAND_ASSETS.sherwin),
       imageUrlToDataUrl(BRAND_ASSETS.gps),
-    ]);
+    ]));
     const sherwinId = workbook.addImage({ base64: sherwinBase64, extension: "png" });
     const gpsId = workbook.addImage({ base64: gpsBase64, extension: "png" });
 
@@ -723,6 +716,7 @@ async function applyCorporateBranding(workbook: import("exceljs").Workbook) {
         });
       });
   } catch (error) {
+    brandImages = undefined;
     console.warn("[Programacao] Logos corporativas indisponíveis; mantendo layout textual.", error);
   }
 }
@@ -738,11 +732,45 @@ export async function polishWeeklyProgramacao(blob: Blob): Promise<Blob> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await blob.arrayBuffer());
 
+  const dataKeys = (sheet: import("exceljs").Worksheet | undefined) => {
+    const keys: string[] = [];
+    sheet?.eachRow((row) => {
+      if (isDataRow(row))
+        keys.push(JSON.stringify(Array.from({ length: 10 }, (_, i) => row.getCell(i + 1).text)));
+    });
+    return keys.sort();
+  };
+  const originalKeys = dataKeys(workbook.getWorksheet("PROGRAMAÇÃO"));
+  const originalTeamKeys = new Map(
+    workbook.worksheets
+      .filter((sheet) => sheet.name.startsWith("IMP "))
+      .map((sheet) => [sheet.name, dataKeys(sheet)]),
+  );
   const weekNumber = extractWeekNumber(workbook);
   const programSheet = workbook.getWorksheet("PROGRAMAÇÃO");
   if (programSheet) rebuildProgramSheetByTeam(workbook, programSheet, weekNumber);
+  if (programSheet) {
+    const sections = readSourceDaySections(programSheet);
+    for (const sheet of workbook.worksheets.filter((sheet) => sheet.name.startsWith("IMP "))) {
+      const team = fullTeamFromPrintSheet(sheet);
+      rebuildProgramSheetByTeam(workbook, sheet, weekNumber, sections, team);
+    }
+  }
 
   workbook.worksheets.forEach((sheet) => prepareSheet(sheet, weekNumber));
+  if (
+    JSON.stringify(originalKeys) !== JSON.stringify(dataKeys(workbook.getWorksheet("PROGRAMAÇÃO")))
+  ) {
+    throw new Error(
+      "A formatação alterou os dados da programação. O arquivo foi bloqueado para evitar perda ou duplicação de OS.",
+    );
+  }
+  for (const [name, keys] of originalTeamKeys) {
+    if (JSON.stringify(keys) !== JSON.stringify(dataKeys(workbook.getWorksheet(name))))
+      throw new Error(
+        `A formatação alterou os dados de ${name}. A exportação foi bloqueada para preservar as OS.`,
+      );
+  }
   await applyCorporateBranding(workbook);
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -816,9 +844,7 @@ export async function printWeeklyProgramacaoColor(blob: Blob): Promise<void> {
         ...day.rows.filter((row) => !isCorrectiveRow(row)),
         ...day.rows.filter(isCorrectiveRow),
       ];
-      const preventiveCount = orderedRows.filter(
-        (row) => !isCorrectiveRow(row),
-      ).length;
+      const preventiveCount = orderedRows.filter((row) => !isCorrectiveRow(row)).length;
       const correctiveCount = orderedRows.filter(isCorrectiveRow).length;
       const bandParts = day.band.getCell(1).text.split(" • ");
       const dayLabel = bandParts.slice(0, 2).join(" • ");
