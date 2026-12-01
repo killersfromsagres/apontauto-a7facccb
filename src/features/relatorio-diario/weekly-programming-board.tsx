@@ -219,7 +219,7 @@ export function WeeklyProgrammingBoard() {
 
     setImporting(true);
     try {
-      const results = await Promise.all(accepted.map(parseScheduleFile));
+      const results = await Promise.all(accepted.map((file) => parseScheduleFile(file)));
       const imported = results.flatMap((result) => result.rows);
       if (!imported.length) throw new Error("Nenhuma OS programada foi encontrada nas planilhas.");
 

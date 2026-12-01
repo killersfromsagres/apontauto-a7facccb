@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { equipeStyles } from "@/lib/corretiva/equipe";
+import { manualTeamPatch, persistManualTeam } from "@/lib/corretiva/reclassificar-equipe";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -573,29 +574,20 @@ export function OsDetailsDialog({ os, isOpen, onClose, onUpdate }: OsDetailsDial
 
     setReclassifyingTeam(novaEquipe);
     const toastId = toast.loading(`Reclassificando para ${novaEquipe}...`);
-    const updatedAt = new Date().toISOString();
+    let updatedAt = new Date().toISOString();
 
     try {
       const { outboxAdd, updateCachedOs } = await import("@/lib/corretiva/db");
+      const teamPatch = manualTeamPatch(novaEquipe);
       let queuedForSync = !navigator.onLine;
 
       if (!queuedForSync) {
-        const { data: persisted, error } = await supabase
-          .from("corretiva_os")
-          .update({ equipe: novaEquipe, updated_at: updatedAt } as any)
-          .eq("id", os.id)
-          .select("id, equipe")
-          .maybeSingle();
-
-        if (error) {
+        try {
+          const persisted = await persistManualTeam(os.id, novaEquipe);
+          updatedAt = persisted.updated_at;
+        } catch (error) {
           if (isTransientConnectionError(error)) queuedForSync = true;
           else throw error;
-        } else if (!persisted) {
-          throw new Error(
-            "O banco não confirmou a reclassificação. Verifique sua permissão para alterar a equipe.",
-          );
-        } else if (String((persisted as any).equipe ?? "") !== novaEquipe) {
-          throw new Error("O banco retornou uma equipe diferente da selecionada.");
         }
       }
 
@@ -605,20 +597,20 @@ export function OsDetailsDialog({ os, isOpen, onClose, onUpdate }: OsDetailsDial
           kind: "status",
           osId: os.id,
           numeroOs: os.numero_os,
-          payload: { equipe: novaEquipe },
+          payload: teamPatch,
           createdAt: Date.now(),
           attempts: 0,
         });
       }
 
       await updateCachedOs(os.id, {
-        equipe: novaEquipe,
+        ...teamPatch,
         updated_at: updatedAt,
       });
 
       // Atualiza somente a OS aberta no estado da página. Não chama loadData(),
       // não move o usuário para o primeiro chamado e não fecha o modal.
-      onUpdate({ equipe: novaEquipe, updated_at: updatedAt });
+      onUpdate({ ...teamPatch, updated_at: updatedAt });
 
       toast.success(
         queuedForSync

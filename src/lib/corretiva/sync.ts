@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { outboxAll, outboxRemove, outboxUpdate, blobGet, blobDelete } from "./db";
 import { postImgbbForm } from "../imgbb-post";
+import { persistManualTeam } from "./reclassificar-equipe";
 
 let isSyncing = false;
 
@@ -121,12 +122,18 @@ export async function syncPending() {
 
         if (item.kind === "status") {
           const payload = item.payload ?? {};
-          const { error } = await supabase
-            .from("corretiva_os")
-            .update({ ...payload, updated_at: new Date().toISOString() } as any)
-            .eq("id", item.osId);
+          if (typeof payload.equipe === "string") {
+            // Também migra reclassificações pendentes de versões antigas do app.
+            // Só retira da fila quando o banco confirmar a equipe manual.
+            await persistManualTeam(item.osId, payload.equipe, payload);
+          } else {
+            const { error } = await supabase
+              .from("corretiva_os")
+              .update({ ...payload, updated_at: new Date().toISOString() } as any)
+              .eq("id", item.osId);
 
-          if (error) throw error;
+            if (error) throw error;
+          }
           await outboxRemove(item.id);
           sent++;
           continue;

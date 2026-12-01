@@ -304,7 +304,7 @@ export function WeeklyPlanningReport() {
 
     setImporting(true);
     try {
-      const settled = await Promise.allSettled(accepted.map(parseScheduleFile));
+      const settled = await Promise.allSettled(accepted.map((file) => parseScheduleFile(file)));
       const successful = settled.flatMap((result) =>
         result.status === "fulfilled" ? [result.value] : [],
       );

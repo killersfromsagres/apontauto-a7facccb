@@ -39,6 +39,7 @@ export type OsCacheRow = {
   local: string | null;
   tipo: string | null;
   equipe: string | null;
+  equipe_manual?: string | null;
   data_sla: string | null;
   data_programada: string | null;
   inicio: string | null;

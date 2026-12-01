@@ -27,6 +27,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { persistManualTeam } from "@/lib/corretiva/reclassificar-equipe";
 import { clearOsTable } from "@/lib/os-management.functions";
 import {
   AlertDialog,
@@ -1027,12 +1028,8 @@ function OSDetailView({
                       onValueChange={async (novaEquipe) => {
                         if (!navigator.onLine) return toast.error("Offline: Não é possível reclassificar agora.");
                         try {
-                          const { error } = await supabase
-                            .from("corretiva_os")
-                            .update({ equipe: novaEquipe })
-                            .eq("id", os.id);
-                          if (error) throw error;
-                          onUpdate({ equipe: novaEquipe });
+                          const saved = await persistManualTeam(os.id, novaEquipe);
+                          onUpdate({ equipe: saved.equipe, equipe_manual: saved.equipe_manual, updated_at: saved.updated_at });
                           toast.success(`OS reclassificada para ${novaEquipe}`);
                         } catch {
                           toast.error("Erro ao reclassificar");

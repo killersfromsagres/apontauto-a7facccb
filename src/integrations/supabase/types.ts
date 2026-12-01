@@ -2854,6 +2854,7 @@ export type Database = {
           data_sla: string | null
           equipamento: string
           equipe: string | null
+          equipe_manual: string | null
           fim: string | null
           id: string
           inicio: string | null
@@ -2896,6 +2897,7 @@ export type Database = {
           data_sla?: string | null
           equipamento: string
           equipe?: string | null
+          equipe_manual?: string | null
           fim?: string | null
           id?: string
           inicio?: string | null
@@ -2938,6 +2940,7 @@ export type Database = {
           data_sla?: string | null
           equipamento?: string
           equipe?: string | null
+          equipe_manual?: string | null
           fim?: string | null
           id?: string
           inicio?: string | null
