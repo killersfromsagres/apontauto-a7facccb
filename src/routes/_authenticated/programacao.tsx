@@ -92,7 +92,10 @@ import {
 } from "@/lib/preventiva/triage";
 import { generateWeeklyProgramacao } from "@/lib/preventiva/weekly-exporter";
 import { generateSlaDeadlineReport } from "@/lib/preventiva/sla-report";
-import { partitionPreventives } from "@/lib/preventiva/sla-partition";
+import {
+  partitionPreventives,
+  assertNoPreventiveTeamConflicts,
+} from "@/lib/preventiva/sla-partition";
 import {
   polishWeeklyProgramacao,
   printWeeklyProgramacaoColor,
@@ -644,6 +647,7 @@ function ProgramacaoPage() {
       const recognizedSources = new Set(triagedItems.map((item) => item.raw));
       const unsupported = read.rows.filter((item) => !recognizedSources.has(item.raw));
       const partition = partitionPreventives(triagedItems, startDate);
+      assertNoPreventiveTeamConflicts(partition);
       const slaReport = await generateSlaDeadlineReport(triagedItems, startDate, tempoPorEquipe);
       const correctiveRows = (await getLatestCorretivas()) as unknown as CorrectiveSourceRow[];
       pruneCorrectiveProgramReservations(correctiveRows);
@@ -654,6 +658,11 @@ function ProgramacaoPage() {
       const allCorrectiveProgrammingEntries: CorrectiveProgrammingEntry[] = [];
       const allAlerts: FileAlert[] = [...read.alerts];
       const messages: string[] = [
+        ...[...new Set(read.rows.map((row) => row.arquivo))].map((arquivo) => {
+          const items = triagedItems.filter((row) => row.arquivo === arquivo);
+          const teams = [...new Set(items.map((row) => row.equipe))];
+          return `${arquivo}: ${items.length} OS reconhecidas. Equipe(s): ${teams.join(", ") || "nenhuma"}.`;
+        }),
         `${partition.priority.length} preventiva(s) com SLA de 01 a 15 separadas para apontamento prioritário; ${partition.regular.length} na programação principal. ${partition.duplicatesRemoved} duplicidade(s) removida(s).`,
         ...read.warnings,
         `Corretivas abertas: ${correctiveMap.items.length}; críticas: ${correctiveMap.critical}; backorders: ${correctiveMap.backorders}.`,

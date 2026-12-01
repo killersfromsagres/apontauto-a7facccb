@@ -1,5 +1,10 @@
 import { previousBusinessDay } from "./business-days";
-import { partitionPreventives, isFirstHalfSla, preventiveSlaDate } from "./sla-partition";
+import {
+  partitionPreventives,
+  isFirstHalfSla,
+  preventiveSlaDate,
+  assertNoPreventiveTeamConflicts,
+} from "./sla-partition";
 import { EQUIPES_ORDEM, EQUIPE_COLOR, type Equipe, type TriagedOS } from "./triage";
 
 export interface SlaDeadlineReportResult {
@@ -33,6 +38,7 @@ export async function generateSlaDeadlineReport(
 ): Promise<SlaDeadlineReportResult> {
   const { default: ExcelJS } = await import("exceljs");
   const partition = partitionPreventives(items, referenceDate);
+  assertNoPreventiveTeamConflicts(partition);
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Apont Auto";
   workbook.company = "GRUPO GPS";

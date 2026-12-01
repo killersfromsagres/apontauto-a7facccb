@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { partitionPreventives, isFirstHalfSla } from "./sla-partition";
+import {
+  partitionPreventives,
+  isFirstHalfSla,
+  assertNoPreventiveTeamConflicts,
+} from "./sla-partition";
 import { maintenanceDate, maintenanceIsoDate } from "./maintenance-date";
 import type { TriagedOS } from "./triage";
 import { preventive } from "./__tests__/fixtures";
 
 describe("Separação exclusiva SLA 01 a 15", () => {
   const month = new Date(2026, 11, 1);
+  it("impede que a ordem dos arquivos escolha silenciosamente uma equipe conflitante", () => {
+    const partition = partitionPreventives(
+      [
+        preventive("100", "2026-12-28", { arquivo: "Civil.xlsx", equipe: "CIVIL" }),
+        preventive("100", "2026-12-28", { arquivo: "Elétrica.xlsx", equipe: "ELÉTRICA" }),
+      ],
+      month,
+    );
+    expect(partition.teamConflicts).toHaveLength(1);
+    expect(() => assertNoPreventiveTeamConflicts(partition)).toThrow(
+      /OS 100: Civil.xlsx.*Elétrica.xlsx/,
+    );
+  });
   it("inclui 01 e 15; deixa 16, mês vizinho e datas inválidas na programação normal", () => {
     const input = [
       preventive("01", "2026-12-01"),

@@ -85,6 +85,7 @@ describe("Programação mensal e XLSX final", () => {
         const p = preventive(`P${i}`, "2026-12-28", {
           equipe: team,
           nomeOS: "Descrição longa ".repeat(18),
+          equipamento: `Equipamento ${i}`,
         });
         const c = preventive(`C${i}`, "2026-12-28", {
           equipe: team,
@@ -101,6 +102,12 @@ describe("Programação mensal e XLSX final", () => {
       ativoIndex: new Map(),
     });
     const before = data((await open(raw)).getWorksheet("PROGRAMAÇÃO")!);
+    expect(
+      before
+        .filter((row) => row[5] === "Preventiva")
+        .map((row) => row[9])
+        .sort(),
+    ).toEqual(teams.map((_, index) => `Equipamento ${index}`).sort());
     const polished = await polishWeeklyProgramacao(raw);
     const wb = await open(polished);
     const program = wb.getWorksheet("PROGRAMAÇÃO")!;

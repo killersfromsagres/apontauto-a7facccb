@@ -33,6 +33,7 @@ export function isFirstHalfSla(item: TriagedOS, referenceDate?: Date): boolean {
 export function partitionPreventives(items: readonly TriagedOS[], referenceDate: Date) {
   const unique = new Map<string, TriagedOS>();
   let duplicatesRemoved = 0;
+  const teamConflicts = new Map<string, Set<string>>();
   const closed: TriagedOS[] = [],
     importedCorrectives: TriagedOS[] = [];
   for (const [index, item] of items.entries()) {
@@ -54,6 +55,12 @@ export function partitionPreventives(items: readonly TriagedOS[], referenceDate:
     const old = unique.get(key);
     if (old) {
       duplicatesRemoved++;
+      if (old.equipe !== item.equipe) {
+        const sources = teamConflicts.get(key) ?? new Set<string>();
+        sources.add(`${old.arquivo} (${old.equipe})`);
+        sources.add(`${item.arquivo} (${item.equipe})`);
+        teamConflicts.set(key, sources);
+      }
       // A cópia com prazo mais cedo evita perder um vencimento prioritário.
       const oldDate = preventiveSlaDate(old),
         newDate = preventiveSlaDate(item);
@@ -81,5 +88,19 @@ export function partitionPreventives(items: readonly TriagedOS[], referenceDate:
     closed,
     importedCorrectives,
     uniqueCount: unique.size,
+    teamConflicts: [...teamConflicts].map(([os, sources]) => ({ os, sources: [...sources] })),
   };
+}
+
+export function assertNoPreventiveTeamConflicts(
+  partition: ReturnType<typeof partitionPreventives>,
+) {
+  if (!partition.teamConflicts.length) return;
+  const details = partition.teamConflicts
+    .slice(0, 5)
+    .map(({ os, sources }) => `OS ${os}: ${sources.join(" / ")}`)
+    .join("; ");
+  throw new Error(
+    `Há ${partition.teamConflicts.length} OS repetida(s) com equipes conflitantes entre as planilhas. Corrija a categoria ou o arquivo de origem antes de gerar; nenhuma nova corretiva foi reservada. ${details}`,
+  );
 }

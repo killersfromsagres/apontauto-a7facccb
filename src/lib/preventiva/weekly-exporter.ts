@@ -102,7 +102,7 @@ function taskValues(os: TriagedOS, ativoIndex: Map<string, AtivoIndexEntry>) {
       ? os.solicitante || ""
       : isRefrigeracao
         ? os.equipamento || entry?.equipamento || ""
-        : "",
+        : os.equipamento || "",
   };
 }
 

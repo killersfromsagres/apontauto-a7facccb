@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import { readPreventivaFiles } from "./reader";
 import { triage } from "./triage";
+import { partitionPreventives, assertNoPreventiveTeamConflicts } from "./sla-partition";
 function file(sheets: Record<string, unknown[][]>, date1904 = false) {
   const wb = XLSX.utils.book_new();
   wb.Workbook = { WBProps: { date1904 } };
@@ -10,6 +11,69 @@ function file(sheets: Record<string, unknown[][]>, date1904 = false) {
   return new File([XLSX.write(wb, { type: "array", bookType: "xlsx" })], "mensal.xlsx");
 }
 describe("Leitura mensal de preventivas", () => {
+  it("reconhece o modelo sem Categoria e não deixa cópias em Civil absorverem as OS elétricas", async () => {
+    const source = file({
+      Sheet1: [
+        ["OS", "Nome OS", "Ativo", "Prédio", "Andar", "Local", "Equipamento", "Termino SLA"],
+        [
+          101,
+          "ROTINA DE INSPEÇÃO ELÉTRICA - MENSAL",
+          "DEM-01",
+          "B100",
+          "Térreo",
+          "Sala",
+          "",
+          46384.25,
+        ],
+        [
+          102,
+          "ROTINA DE INSPEÇÃO DE PORTÕES - MENSAL",
+          "DEM-02",
+          "B100",
+          "Térreo",
+          "Entrada",
+          "PORTÃO COM BOTOEIRA",
+          46384.25,
+        ],
+        [
+          103,
+          "ROTINA DE INSPEÇÃO DE LUMINÁRIAS DE EMERGÊNCIA",
+          "DEM-03",
+          "B100",
+          "Térreo",
+          "Sala",
+          "",
+          46371.25,
+        ],
+      ],
+    });
+    const files = [
+      new File([source], "CIVIL - HIDRAULICA.xlsx"),
+      new File([source], "ELETRICA DEZEMBRO.xlsx"),
+    ];
+    for (const ordered of [files, [...files].reverse()]) {
+      const read = await readPreventivaFiles(ordered);
+      expect(read.porCategoria["ELÉTRICA"]).toBe(6);
+      const partition = partitionPreventives(triage(read.rows), new Date(2026, 11, 1));
+      expect(partition.duplicatesRemoved).toBe(3);
+      expect(partition.regular.map((row) => row.os).sort()).toEqual(["101", "102"]);
+      expect(partition.regular.every((row) => row.equipe === "ELÉTRICA")).toBe(true);
+      expect(partition.priority.map((row) => row.os)).toEqual(["103"]);
+      expect(() => assertNoPreventiveTeamConflicts(partition)).not.toThrow();
+    }
+  });
+  it("preserva uma Categoria explícita mesmo que a descrição mencione outra especialidade", async () => {
+    const read = await readPreventivaFiles([
+      file({
+        Dados: [
+          ["OS", "Nome OS", "Categoria", "Termino SLA"],
+          [1, "Reparo civil na sala elétrica", "Civil", "28/12/2026"],
+          [2, "Limpeza da sala elétrica", "Limpeza", "28/12/2026"],
+        ],
+      }),
+    ]);
+    expect(read.rows.map((row) => row.categoria)).toEqual(["CIVIL", "LIMPEZA"]);
+  });
   it("localiza cabeçalho abaixo do título, aceita quebras de linha e lê todas as abas de dados", async () => {
     const read = await readPreventivaFiles([
       file({

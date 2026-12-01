@@ -1,8 +1,7 @@
 import { maintenanceDate, maintenanceIsoDate } from "./maintenance-date";
 import { normalizeOsKey } from "./sla-partition";
 
-// Multi-file XLSX reader + classification by REAL Categoria column.
-// Ignora nome do arquivo — reclassifica linha a linha.
+// Categoria explícita primeiro; sem ela, a atividade prevalece sobre o nome do arquivo.
 
 export type Categoria =
   | "CIVIL"
@@ -137,6 +136,14 @@ function guessCategoriaFromFilename(name: string): Categoria | null {
   return null;
 }
 
+function activityCategory(name: string, description: string, equipment: string): Categoria {
+  const text = norm(`${name} ${description} ${equipment}`);
+  if (/CLIMAT|REFRIG|AR[ -]CONDIC|FAN[ -]?COIL|SPLIT|CHILLER/.test(text))
+    return "CLIMATIZAÇÃO E REFRIGERAÇÃO";
+  if (/ELETR|SUBEST|LUMINARI|ILUMIN|INTERFON|BOTOEIR|VENTILADOR/.test(text)) return "ELÉTRICA";
+  return "OUTROS";
+}
+
 function parseDate(v: unknown, date1904 = false): { iso: string; ts: number } {
   const date = maintenanceDate(v, date1904);
   return date
@@ -239,7 +246,17 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
       const isDemarchi = !site || norm(site).includes("DEMARCHI");
 
       const categoriaRaw = pick(r, "CATEGORIA", "CATEGORY", "TIPO DE SERVIÇO");
-      const categoria = detectCategoria(categoriaRaw || file.name);
+      const explicitCategory = detectCategoria(categoriaRaw);
+      const nomeOS = pick(r, ...NAME_HEADERS);
+      const descricao = pick(r, "DESCRIÇÃO OS", "DESCRICAO OS", "DESCRIÇÃO", "DESCRICAO");
+      const equipamento = pick(r, "EQUIPAMENTO", "EQUIP", "DESCRIÇÃO DO EQUIPAMENTO");
+      const activity = activityCategory(nomeOS, descricao, equipamento);
+      const categoria =
+        explicitCategory !== "OUTROS"
+          ? explicitCategory
+          : activity !== "OUTROS"
+            ? activity
+            : detectCategoria(file.name);
       const terminoSLARaw = pick(r, "TERMINO SLA", "TÉRMINO SLA", "TERMINO_SLA", "DATA LIMITE");
       const tSLA = parseDate(terminoSLARaw, Boolean(wb.Workbook?.WBProps?.date1904));
       if (terminoSLARaw && tSLA.ts === Number.MAX_SAFE_INTEGER)
@@ -251,8 +268,8 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
         os,
         chamado: pick(r, "CHAMADO PRISMA", "CHAMADO"),
         tipo: pick(r, "TIPO"),
-        nomeOS: pick(r, ...NAME_HEADERS),
-        descricao: pick(r, "DESCRIÇÃO OS", "DESCRICAO OS", "DESCRIÇÃO", "DESCRICAO"),
+        nomeOS,
+        descricao,
         categoria,
         criticidade: pick(r, "CRITICIDADE"),
         unidadeNegocio: pick(r, "UNIDADE DE NEGOCIO", "UNIDADE DE NEGÓCIO"),

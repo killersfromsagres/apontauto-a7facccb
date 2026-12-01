@@ -18,6 +18,8 @@ As demais preventivas seguem na programação semanal, respeitando capacidade di
 
 A importação procura o cabeçalho em cada aba de dados, aceita datas brasileiras, ISO e calendários Excel 1900/1904 e informa datas inválidas. Uma partição única normaliza e deduplica números de OS antes da distribuição. Em cópias com prazos diferentes prevalece o prazo válido mais próximo. Registros concluídos/cancelados e corretivas importadas não entram como preventivas abertas.
 
+No modelo reduzido sem coluna Categoria (`OS`, `Nome OS`, `Ativo`, `Prédio`, `Andar`, `Local`, `Equipamento`, `Termino SLA`), a atividade e o equipamento identificam serviços elétricos e de climatização antes de usar o nome do arquivo como fallback. Uma categoria explícita reconhecida continua prevalecendo. A ordem de importação não deve transferir uma atividade elétrica para Civil ao eliminar uma cópia. Se uma mesma OS ainda tiver equipes conflitantes entre arquivos, a geração para antes da reserva das corretivas e informa as OS e origens a revisar. O campo Equipamento das preventivas também é preservado para Elétrica e Civil.
+
 Antes da confirmação das corretivas, o sistema verifica a conservação de todas as preventivas entre arquivo separado, programação e pendências, sem interseção ou duplicidade. A formatação também compara os valores originais com os finais. As corretivas existentes são mantidas no dia/equipe já registrados; novas reservas são confirmadas em lote após a montagem e conferência dos arquivos.
 
 ## Verificação e uso
