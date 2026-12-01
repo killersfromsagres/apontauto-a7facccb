@@ -81,6 +81,14 @@ export function weeksBetween(from: Date, until: Date): WeekInfo[] {
   return weeks;
 }
 
+/** Evita gerar uma semana vazia quando o mês começa em um fim de semana/feriado. */
+export function workingWeeksBetween(from: Date, until: Date): WeekInfo[] {
+  const days = businessDaysUntil(from, until);
+  return weeksBetween(from, until).filter((week) =>
+    days.some((day) => day >= week.monday && day <= week.friday),
+  );
+}
+
 /**
  * Gera semanas suficientes a partir de `from` para caber pelo menos
  * `businessDaysNeeded` dias úteis. Estende além do fim do mês quando preciso.

@@ -4,7 +4,15 @@
 
 As preventivas abertas com término SLA entre os dias **01 e 15, inclusive**, do mês/ano selecionado ficam exclusivamente no arquivo `PREVENTIVAS TERMINO SLA 01 A 15 AAAA-MM.xlsx`. Elas não consomem vagas nem aparecem na programação semanal principal. O arquivo separado traz o prazo original e a orientação de execução até D-1 útil.
 
-As demais preventivas seguem na programação semanal, respeitando capacidade diária, especialidade, sequência de prédio/andar/local e antecipação quando necessária para atender ao SLA. Quando a capacidade não comporta todo o volume, as OS restantes aparecem na aba `PENDENTES DE CAPACIDADE` da última semana de cada grupo. Prazos inviáveis geram aviso; as OS não são descartadas.
+As demais preventivas seguem na programação semanal, respeitando capacidade diária e especialidade, com ordenação de prédio/andar/local dentro de cada dia. Quando a capacidade não comporta todo o volume, as OS restantes aparecem na aba `PENDENTES DE CAPACIDADE` da última semana de cada grupo. As OS não são descartadas.
+
+### Distribuição por semana
+
+A opção padrão **Equilibrar todas as semanas** calcula a cota de cada semana pela proporção dos seus dias úteis no período, respeitando feriados, semanas parciais, duração das OS e reserva de corretivas. Com volume suficiente, cada semana útil recebe ao menos uma preventiva por equipe. Com menos OS do que semanas, elas são espaçadas pelo período, sem duplicação. Semanas sem nenhum dia útil dentro do período não geram arquivo.
+
+O algoritmo tenta atender aos prazos por trocas de atividades entre semanas, preservando as cotas. Quando o prazo é incompatível com essa cobertura, a OS permanece na semana e aparece como **REVISAR** na aba `SLA APONTAMENTO`, com execução programada, limite D-1 útil e SLA original. O relatório da tela também sinaliza essas ocorrências e informa as quantidades por semana/equipe. Os prazos originais não são alterados; os itens sinalizados exigem revisão antes da execução.
+
+A opção **Priorizar prazos de SLA** permite deslocar tarefas para semanas anteriores, mantendo o comportamento de antecipação; nesse modo semanas posteriores podem ficar sem preventivas. Essa escolha não altera a separação exclusiva do SLA 01 a 15.
 
 ## Causas corrigidas
 

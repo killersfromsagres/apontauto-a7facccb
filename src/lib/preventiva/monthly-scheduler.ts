@@ -318,8 +318,16 @@ function preventiveDeadlineTimestamp(item: TriagedOS): number {
   return preventiveExecutionDeadline(item)?.getTime() ?? Number.MAX_SAFE_INTEGER;
 }
 
+function comparePreventiveDeadlines(a: TriagedOS, b: TriagedOS): number {
+  return (
+    preventiveDeadlineTimestamp(a) - preventiveDeadlineTimestamp(b) ||
+    (preventiveSlaDate(a)?.getTime() ?? Number.MAX_SAFE_INTEGER) -
+      (preventiveSlaDate(b)?.getTime() ?? Number.MAX_SAFE_INTEGER)
+  );
+}
+
 function compareDeadlineRoute(a: TriagedOS, b: TriagedOS): number {
-  const deadlineOrder = preventiveDeadlineTimestamp(a) - preventiveDeadlineTimestamp(b);
+  const deadlineOrder = comparePreventiveDeadlines(a, b);
   if (deadlineOrder !== 0) return deadlineOrder;
 
   const buildingOrder = compareBuildings(a.predio, b.predio);
@@ -369,7 +377,11 @@ function annotatePreventiveSchedule(
       programacaoSLAD1: deadline ? isoDate(deadline) : "",
       programacaoDataAgendada: isoDate(scheduledDate),
       programacaoSLARisco: atRisk,
-      programacaoSLAMotivo: deadline ? "Término SLA disponível no relatório dedicado" : "",
+      programacaoSLAMotivo: deadline
+        ? atRisk
+          ? "Execução programada após o limite D-1 útil; revisar prazo"
+          : "Execução até o limite D-1 útil"
+        : "",
     },
   };
 }
@@ -500,6 +512,58 @@ function balancedQuotasForCapacities(total: number, capacities: number[]): numbe
   return quotas;
 }
 
+/** Cota por semana proporcional aos dias úteis; depois reparte a cota entre os dias. */
+function weeklyPreventiveQuotas(
+  total: number,
+  businessDays: Date[],
+  weeks: WeekInfo[],
+  capacityPerDay: number,
+): number[] {
+  const result = businessDays.map(() => 0);
+  if (total <= 0 || capacityPerDay <= 0) return result;
+  const groups = weeks
+    .map((_, week) =>
+      businessDays
+        .map((date, day) => ({ date, day }))
+        .filter(({ date }) => weekIndexForDate(date, weeks) === week)
+        .map(({ day }) => day),
+    )
+    .filter((days) => days.length > 0);
+  const capacities = groups.map((days) => days.length * capacityPerDay);
+  const totalCapacity = capacities.reduce((sum, capacity) => sum + capacity, 0);
+  const count = Math.min(total, totalCapacity);
+  const quotas = groups.map(() => 0);
+  if (count < groups.length) {
+    // Sem volume para todas as semanas, espaça as OS pelo período inteiro.
+    for (let i = 0; i < count; i++)
+      quotas[count === 1 ? 0 : Math.round((i * (groups.length - 1)) / (count - 1))] = 1;
+  } else {
+    quotas.fill(1);
+    for (let assigned = groups.length; assigned < count; assigned++) {
+      let best = -1,
+        deficit = Number.NEGATIVE_INFINITY;
+      capacities.forEach((capacity, week) => {
+        const difference = (count * capacity) / totalCapacity - quotas[week];
+        if (quotas[week] < capacity && difference > deficit) {
+          best = week;
+          deficit = difference;
+        }
+      });
+      if (best >= 0) quotas[best]++;
+    }
+  }
+  groups.forEach((days, week) => {
+    const daily = balancedQuotasForCapacities(
+      quotas[week],
+      days.map(() => capacityPerDay),
+    );
+    days.forEach((day, index) => {
+      result[day] = daily[index];
+    });
+  });
+  return result;
+}
+
 function lastBusinessDayIndexOnOrBefore(businessDays: Date[], deadline: Date): number {
   const target = new Date(
     deadline.getFullYear(),
@@ -621,6 +685,8 @@ export function scheduleTeamMonth(options: {
   reserveCorrectiveSlots?: boolean;
   /** No fluxo mensal, antecipa uma preventiva quando a rota ultrapassaria seu SLA. */
   respectSla?: boolean;
+  /** Mantém cotas semanais, corrige SLA por trocas e sinaliza prazos incompatíveis. */
+  balanceWeeks?: boolean;
 }): TeamMonthlySchedule {
   const targetMinutes = options.targetMinutes ?? META_MINUTOS_DIA;
   const maxCorrectivesPerDay = Math.max(0, options.minCorrectivesPerDay ?? CORRETIVAS_MINIMAS_DIA);
@@ -655,10 +721,17 @@ export function scheduleTeamMonth(options: {
       ...byDeadline.slice(limit),
     );
   }
-  const preventiveQuotas = balancedQuotasForCapacities(
-    orderedPreventives.length,
-    businessDays.map(() => preventiveCapacityPerDay),
-  );
+  const preventiveQuotas = options.balanceWeeks
+    ? weeklyPreventiveQuotas(
+        orderedPreventives.length,
+        businessDays,
+        options.weeks,
+        preventiveCapacityPerDay,
+      )
+    : balancedQuotasForCapacities(
+        orderedPreventives.length,
+        businessDays.map(() => preventiveCapacityPerDay),
+      );
 
   const scheduledPreventivesByDay = businessDays.map(() => [] as TriagedOS[]);
   let preventiveIndex = 0;
@@ -692,12 +765,24 @@ export function scheduleTeamMonth(options: {
       for (let target = source - 1; target >= 0; target--) {
         if (!beforeDeadline(item, businessDays[target])) continue;
         const targetRows = scheduledPreventivesByDay[target];
-        if (targetRows.length < preventiveCapacityPerDay) {
+        const canMove =
+          !options.balanceWeeks ||
+          weekIndexForDate(businessDays[target], options.weeks) ===
+            weekIndexForDate(businessDays[source], options.weeks);
+        if (canMove && targetRows.length < preventiveCapacityPerDay) {
           sourceRows.splice(sourceRows.indexOf(item), 1);
           targetRows.push(item);
           break;
         }
-        const swap = targetRows.findIndex((other) => beforeDeadline(other, businessDays[source]));
+        const swap =
+          targetRows
+            .map((other, index) => ({ other, index }))
+            .filter(
+              ({ other }) =>
+                beforeDeadline(other, businessDays[source]) ||
+                (options.balanceWeeks && comparePreventiveDeadlines(other, item) > 0),
+            )
+            .sort((a, b) => comparePreventiveDeadlines(b.other, a.other))[0]?.index ?? -1;
         if (swap >= 0) {
           const [other] = targetRows.splice(swap, 1, item);
           sourceRows.splice(sourceRows.indexOf(item), 1, other);

@@ -51,7 +51,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadBlob } from "@/lib/download";
 import { generateBlankTemplate } from "@/lib/preventiva/blank-templates";
-import { weeksBetween, type WeekBucket, type WeekInfo } from "@/lib/preventiva/capacity";
+import { workingWeeksBetween, type WeekBucket, type WeekInfo } from "@/lib/preventiva/capacity";
 import { getLatestCorretivas } from "@/lib/preventiva/corretivas.functions";
 import {
   allocateCorrectivesForWeekTeam,
@@ -269,6 +269,7 @@ function ProgramacaoPage() {
   const [tempoPorEquipe, setTempoPorEquipe] = useState<Record<Equipe, 30 | 60>>({
     ...MINUTOS_PADRAO_POR_EQUIPE,
   });
+  const [balanceWeeks, setBalanceWeeks] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [slaProcessing, setSlaProcessing] = useState(false);
   const [slaGenerated, setSlaGenerated] = useState<Awaited<
@@ -322,7 +323,7 @@ function ProgramacaoPage() {
     inputRevision.current++;
     setSlaGenerated(null);
     setGenerated([]);
-  }, [slotFiles, startDate, tempoPorEquipe]);
+  }, [slotFiles, startDate, tempoPorEquipe, balanceWeeks]);
 
   const reloadHistorico = useCallback(async () => {
     try {
@@ -638,7 +639,9 @@ function ProgramacaoPage() {
 
     try {
       const monthEnd = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
-      const weeks = weeksBetween(startDate, monthEnd);
+      const weeks = workingWeeksBetween(startDate, monthEnd);
+      if (!weeks.length)
+        throw new Error("O período selecionado não contém dias úteis para programar.");
       // Leitura e partição únicas: os dois arquivos recebem conjuntos disjuntos.
       const read = await readPreventivaFiles(
         SLOTS.flatMap((slot) => (slotFiles[slot.id] ? [slotFiles[slot.id]!] : [])),
@@ -658,6 +661,9 @@ function ProgramacaoPage() {
       const allCorrectiveProgrammingEntries: CorrectiveProgrammingEntry[] = [];
       const allAlerts: FileAlert[] = [...read.alerts];
       const messages: string[] = [
+        balanceWeeks
+          ? "Distribuição: cotas por semana proporcionais aos dias úteis. Prazos incompatíveis ficam sinalizados para revisão."
+          : "Distribuição: prioridade aos prazos de SLA; podem existir semanas sem preventivas.",
         ...[...new Set(read.rows.map((row) => row.arquivo))].map((arquivo) => {
           const items = triagedItems.filter((row) => row.arquivo === arquivo);
           const teams = [...new Set(items.map((row) => row.equipe))];
@@ -707,6 +713,7 @@ function ProgramacaoPage() {
             minutosPorOS: tempoPorEquipe[equipe],
             reserveCorrectiveSlots: true,
             respectSla: true,
+            balanceWeeks,
           });
           schedules.set(equipe, schedule);
           scheduledPreventiveIds.push(
@@ -715,13 +722,23 @@ function ProgramacaoPage() {
           overflowPreventiveIds.push(...schedule.overflowPreventivas.map((item) => item.os));
           if (schedule.slaAtRiskPreventivas.length)
             messages.push(
-              `ATENÇÃO • ${equipe}: ${schedule.slaAtRiskPreventivas.length} preventiva(s) com SLA inviável no período/capacidade escolhidos: ${schedule.slaAtRiskPreventivas.map((item) => item.os).join(", ")}. Revise o período ou a capacidade antes da execução.`,
+              `ATENÇÃO • ${equipe}: ${schedule.slaAtRiskPreventivas.length} preventiva(s) programada(s) após o limite D-1 útil do SLA: ${schedule.slaAtRiskPreventivas.map((item) => item.os).join(", ")}. Confira a aba SLA APONTAMENTO. Revise a distribuição ou os prazos antes da execução; o SLA original foi preservado.`,
             );
 
           const allLoads = schedule.loadsByWeek.flat();
           const remaining = allLoads.reduce((total, load) => total + load.remainingMinutes, 0);
           messages.push(
-            `${equipe}: ${schedule.scheduledPreventivas} preventiva(s) em sequência contínua de Prédio → Andar → Local; saldo mensal ${formatMinutes(remaining)}. As corretivas ficam no final de cada dia.`,
+            `${equipe} • Preventivas por semana: ${schedule.buckets
+              .map((bucket, index) =>
+                schedule.loadsByWeek[index].length
+                  ? `S${bucket.week.isoWeek}: ${bucket.os.length}`
+                  : null,
+              )
+              .filter(Boolean)
+              .join(" · ")}.`,
+          );
+          messages.push(
+            `${equipe}: ${schedule.scheduledPreventivas} preventiva(s) organizadas por Prédio → Andar → Local em cada dia; saldo mensal ${formatMinutes(remaining)}. As corretivas ficam no final de cada dia.`,
           );
 
           if (schedule.preventiveDaysWithoutWork.length === 0) {
@@ -730,7 +747,7 @@ function ProgramacaoPage() {
             );
           } else {
             messages.push(
-              `ATENÇÃO • ${equipe}: ${schedule.preventiveDaysWithoutWork.length} dia(s) útil(eis) ficaram sem preventiva porque o volume mensal não foi suficiente para preencher toda a capacidade: ${schedule.preventiveDaysWithoutWork.join(", ")}.`,
+              `ATENÇÃO • ${equipe}: ${schedule.preventiveDaysWithoutWork.length} dia(s) útil(eis) sem preventiva: ${schedule.preventiveDaysWithoutWork.join(", ")}. Confira o volume disponível após a separação de SLA 01 a 15, os prazos e a capacidade. As OS não são duplicadas para preencher o calendário.`,
             );
           }
 
@@ -1124,6 +1141,26 @@ function ProgramacaoPage() {
                   </p>
                 </div>
               </div>
+              <div className="mb-4 space-y-2">
+                <label htmlFor="preventive-distribution" className="text-xs font-medium">
+                  Distribuição das preventivas
+                </label>
+                <select
+                  id="preventive-distribution"
+                  value={balanceWeeks ? "weekly" : "sla"}
+                  disabled={processing}
+                  onChange={(event) => setBalanceWeeks(event.target.value === "weekly")}
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="weekly">Equilibrar todas as semanas</option>
+                  <option value="sla">Priorizar prazos de SLA</option>
+                </select>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {balanceWeeks
+                    ? "Divide o volume pelos dias úteis de cada semana. Se um SLA for incompatível com a semana, a OS será marcada para revisão."
+                    : "Antecipa atividades para atender ao SLA. Isso pode deixar semanas posteriores sem preventivas."}
+                </p>
+              </div>
               <Button
                 onClick={generate}
                 disabled={!hasAnyFile || processing}
@@ -1155,7 +1192,12 @@ function ProgramacaoPage() {
 
         {(alerts.length > 0 || statusMessages.length > 0) && (
           <GlassCard className="!p-3">
-            <details className="group">
+            <details
+              className="group"
+              open={
+                alerts.length > 0 || statusMessages.some((message) => message.startsWith("ATENÇÃO"))
+              }
+            >
               <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-1 py-1 outline-none">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/[0.07] text-primary">
                   <Activity className="h-4 w-4" />
@@ -1200,7 +1242,11 @@ function ProgramacaoPage() {
                     key={index}
                     className="flex items-start gap-2 rounded-lg border border-border/40 bg-background/30 p-2.5"
                   >
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    {message.startsWith("ATENÇÃO") ? (
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    ) : (
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    )}
                     <p className="text-[10px] leading-4 text-muted-foreground">{message}</p>
                   </div>
                 ))}

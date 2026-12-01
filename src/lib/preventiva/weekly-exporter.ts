@@ -618,8 +618,8 @@ function addSlaReferenceSheet(
   const sheet = workbook.addWorksheet("SLA APONTAMENTO", {
     views: [{ state: "frozen", ySplit: 4, showGridLines: false }],
   });
-  sheet.columns = [{ width: 20 }, { width: 20 }, { width: 38 }];
-  sheet.mergeCells("A1:C1");
+  sheet.columns = [18, 18, 34, 20, 20, 38].map((width) => ({ width }));
+  sheet.mergeCells("A1:F1");
   const title = sheet.getCell("A1");
   title.value = "APONTAMENTO ANTECIPADO · REFERÊNCIA DE SLA";
   title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PALETTE.navy } };
@@ -632,10 +632,10 @@ function addSlaReferenceSheet(
   title.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
   sheet.getRow(1).height = 32;
 
-  sheet.mergeCells("A2:C2");
+  sheet.mergeCells("A2:F2");
   const note = sheet.getCell("A2");
   note.value =
-    "Consulta rápida de OS, Término SLA e Equipe. Esta lista não altera a ordem alfabética da Programação.";
+    "Compare a execução programada ao limite D-1 útil. Itens marcados REVISAR exigem ajuste da distribuição ou do prazo antes da execução. O SLA original não é alterado.";
   note.fill = {
     type: "pattern",
     pattern: "solid",
@@ -650,7 +650,14 @@ function addSlaReferenceSheet(
   note.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
   sheet.getRow(2).height = 28;
 
-  const headers = ["OS", "Término SLA", "Equipe"];
+  const headers = [
+    "OS",
+    "Término SLA",
+    "Equipe",
+    "Execução programada",
+    "Limite D-1 útil",
+    "Conferência",
+  ];
   const header = sheet.getRow(4);
   headers.forEach((label, index) => {
     const cell = header.getCell(index + 1);
@@ -689,7 +696,7 @@ function addSlaReferenceSheet(
     });
 
   if (items.length === 0) {
-    sheet.mergeCells("A5:C5");
+    sheet.mergeCells("A5:F5");
     const empty = sheet.getCell("A5");
     empty.value = "Nenhuma OS da semana possui Término SLA informado.";
     empty.alignment = { vertical: "middle", horizontal: "center" };
@@ -699,7 +706,24 @@ function addSlaReferenceSheet(
     items.forEach((item, index) => {
       const row = sheet.getRow(index + 5);
       const teamHex = EQUIPE_COLOR[item.equipe];
-      const values = [item.os, formatSLA(item.terminoSLA), item.equipe];
+      const scheduledDate = String(item.raw?.programacaoDataAgendada || "");
+      const limit = String(item.raw?.programacaoSLAD1 || "");
+      const atRisk = Boolean(item.raw?.programacaoSLARisco);
+      const status = isCorrective(item)
+        ? "Corretiva"
+        : scheduledDate && limit
+          ? atRisk
+            ? "REVISAR: execução após D-1"
+            : "Até D-1 útil"
+          : "Não avaliado";
+      const values = [
+        item.os,
+        formatSLA(item.terminoSLA),
+        item.equipe,
+        formatSLA(scheduledDate),
+        formatSLA(limit),
+        status,
+      ];
       values.forEach((value, columnIndex) => {
         const cell = row.getCell(columnIndex + 1);
         cell.value = value;
@@ -734,14 +758,18 @@ function addSlaReferenceSheet(
           left: { style: "thin", color: { argb: PALETTE.border } },
           right: { style: "thin", color: { argb: PALETTE.border } },
         };
+        if (atRisk && columnIndex >= 3) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PALETTE.dangerBg } };
+          cell.font = { ...cell.font, bold: true, color: { argb: PALETTE.dangerText } };
+        }
       });
-      row.height = 23;
+      row.height = 30;
     });
   }
 
-  sheet.autoFilter = `A4:C${Math.max(5, items.length + 4)}`;
+  sheet.autoFilter = `A4:F${Math.max(5, items.length + 4)}`;
   sheet.pageSetup = {
-    orientation: "portrait",
+    orientation: "landscape",
     fitToPage: true,
     fitToWidth: 1,
     fitToHeight: 0,
@@ -755,7 +783,7 @@ function addSlaReferenceSheet(
       footer: 0.2,
     },
     printTitlesRow: "1:4",
-    printArea: `A1:C${Math.max(5, items.length + 4)}`,
+    printArea: `A1:F${Math.max(5, items.length + 4)}`,
   };
 }
 
