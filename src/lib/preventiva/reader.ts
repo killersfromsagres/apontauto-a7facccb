@@ -60,6 +60,7 @@ export interface ReadResult {
   warnings: string[];
   ativoIndex: Map<string, AtivoIndexEntry>;
   porCategoria: Record<Categoria, number>;
+  rejectedRows: Array<{ arquivo: string; raw: Record<string, unknown> }>;
 }
 
 const norm = (v: unknown) =>
@@ -138,13 +139,22 @@ function guessCategoriaFromFilename(name: string): Categoria | null {
 
 function activityCategory(name: string, description: string, equipment: string): Categoria {
   const service = norm(`${name} ${description}`);
-  if (/\b(CIVIL|HIDRAULICA|CALHAS?)\b/.test(service)) return "CIVIL";
+  if (
+    /\b(CIVIL|HIDRAULICA|CALHAS?|TORNEIRAS?|DESCARGAS?|MICTORIOS?|LAVATORIOS?|SIFOES|SIFAO)\b/.test(
+      service,
+    )
+  )
+    return "CIVIL";
   const text = norm(`${name} ${description} ${equipment}`);
-  if (/CLIMAT|REFRIG|AR[ -]CONDIC|FAN[ -]?COIL|SPLIT|CHILLER/.test(text))
+  if (
+    /CLIMAT|REFRIG|AR[ -]*CONDIC|FAN[ -]*COIL|FANCOLETE|SPLIT|CHILLER|EVAPORADOR|CONDENSADOR|CAMARAS? FRIAS?|ROOF[ -]*TOP|\b(VRF|VRV|UTAS?)\b/.test(
+      text,
+    )
+  )
     return "CLIMATIZAÇÃO E REFRIGERAÇÃO";
   if (/ELETR|SUBEST|LUMINARI|ILUMIN|INTERFON|BOTOEIR|VENTILADOR/.test(text)) return "ELÉTRICA";
   if (
-    /\b(CIVIL|HIDRAULICA|CALHAS?|CANALETAS?|TUBULACOES|TUBULACAO|GUARDA CORPO|CALCADAS?|LAJES?|ALAMBRADOS?|MUROS?|PERIMETRAIS|VIAS|FAIXAS|RUAS|PINTURA|PLUVIAIS|ELFUENTES|EFLUENTES|RALOS?|GRELHAS?)\b/.test(
+    /\b(CIVIL|HIDRAULICA|CALHAS?|CHAVES?|FECHADURAS?|PORTAS?|CANALETAS?|TUBULACOES|TUBULACAO|GUARDA CORPO|CALCADAS?|LAJES?|ALAMBRADOS?|MUROS?|PERIMETRAIS|VIAS|FAIXAS|RUAS|PINTURA|PLUVIAIS|ELFUENTES|EFLUENTES|RALOS?|GRELHAS?)\b/.test(
       service,
     ) ||
     /CAIXAS? (?:D['’ ]?AGUA|DE AGUA|DE GORDURA)/.test(service)
@@ -190,13 +200,17 @@ function ativoKey(predio: string, andar: string, local: string): string {
   return `${norm(predio)}|${norm(andar)}|${norm(local)}`;
 }
 
-export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
+export async function readPreventivaFiles(
+  files: File[],
+  options: { allowFilenameFallback?: boolean } = {},
+): Promise<ReadResult> {
   const XLSX = await import("xlsx");
   const rows: RawRow[] = [];
   const alerts: FileAlert[] = [];
   const warnings: string[] = [];
   const ativoIndex = new Map<string, AtivoIndexEntry>();
-  let discartadasSite = 0;
+  const rejectedRows: ReadResult["rejectedRows"] = [];
+  const discartadasSite = 0;
   let discartadasVazias = 0;
 
   for (const file of files) {
@@ -281,6 +295,7 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
       const os = normalizeOsKey(pick(r, ...OS_HEADERS));
       if (!os) {
         discartadasVazias++;
+        rejectedRows.push({ arquivo: file.name, raw: r });
         continue;
       }
       const site = pick(r, "SITE", "UNIDADE");
@@ -299,7 +314,8 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
           ? explicitCategory
           : activity !== "OUTROS"
             ? activity
-            : dominantCategory || detectCategoria(file.name);
+            : dominantCategory ||
+              (options.allowFilenameFallback === false ? "OUTROS" : detectCategoria(file.name));
       const terminoSLARaw = pick(r, "TERMINO SLA", "TÉRMINO SLA", "TERMINO_SLA", "DATA LIMITE");
       const tSLA = parseDate(
         terminoSLARaw,
@@ -398,6 +414,7 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
   for (const r of rows) porCategoria[r.categoria]++;
 
   return {
+    rejectedRows,
     rows,
     discartadasSite,
     discartadasVazias,
