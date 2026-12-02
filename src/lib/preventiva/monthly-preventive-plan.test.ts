@@ -41,6 +41,29 @@ const files = () => [
   file("Elétrica.xlsx", [["E", "Inspeção elétrica", "A160"]]),
 ];
 describe("Regra única usada pela tela Programação", () => {
+  it("reconcilia cópias completas de arquivos sem contar as mesmas OS como preventivas perdidas", async () => {
+    const input = files(),
+      repeated = new File([input[2]], "Civil repetida.xlsx");
+    const plan = await prepareMonthlyPreventivePlan({
+      files: [...input, repeated],
+      startDate: new Date(2026, 11, 1),
+    });
+    expect(plan.audit).toMatchObject({
+      imported: 56,
+      unique: 49,
+      duplicates: 7,
+      priority: 7,
+      scheduled: 42,
+      pending: 0,
+      excluded: 0,
+    });
+    expect(plan.audit.duplicateFiles).toEqual([
+      { first: "Elétrica.xlsx", duplicate: "Civil repetida.xlsx", count: 7 },
+    ]);
+    expect(
+      plan.audit.byTeam.reduce((sum, row) => sum + row.priority + row.scheduled + row.pending, 0),
+    ).toBe(49);
+  });
   it("separa até o dia 15 e distribui TODAS as demais OS nas cinco semanas das sete equipes", async () => {
     const plan = await prepareMonthlyPreventivePlan({
       files: files(),

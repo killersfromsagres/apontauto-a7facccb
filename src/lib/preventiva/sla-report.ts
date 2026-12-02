@@ -57,7 +57,7 @@ export async function generateSlaDeadlineReport(
   summary.getCell("A1").alignment = { vertical: "middle", wrapText: true };
   summary.mergeCells("A3:D3");
   summary.getCell("A3").value =
-    `Mês: ${referenceDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} • ${partition.priority.length} OS únicas, retiradas da programação semanal.`;
+    `Mês: ${referenceDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} • ${partition.priority.length} OS únicas com SLA até dia 15 (inclui vencidas), retiradas da programação semanal.`;
   summary.getCell("A3").alignment = { wrapText: true };
   summary.getRow(3).height = 32;
   summary.addRow([]);
@@ -94,7 +94,7 @@ export async function generateSlaDeadlineReport(
     sheet.getCell("A1").alignment = { vertical: "middle" };
     sheet.mergeCells("A3:K3");
     sheet.getCell("A3").value =
-      `${rows.length} OS • SLA de 01 a 15 • Estas preventivas não aparecem na programação semanal. O arquivo não registra conclusão automaticamente.`;
+      `${rows.length} OS • SLA até dia 15 do mês escolhido, incluindo vencidas • Estas preventivas não aparecem na programação semanal. O arquivo não registra conclusão automaticamente.`;
     sheet.getCell("A3").alignment = { wrapText: true };
     sheet.getRow(3).height = 30;
     sheet.addRow([]);

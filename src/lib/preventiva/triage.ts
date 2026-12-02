@@ -51,6 +51,11 @@ const HIDRAULICA_KEYWORDS = [
   "ralos",
   "boca de lobo",
   "bocas de lobo",
+  "caixa d'água",
+  "caixas d'água",
+  "caixa de água",
+  "caixa de gordura",
+  "caixas de gordura",
 ];
 
 export const REFRIG_1 = ["A160", "A170", "ADC", "AMBULATÓRIO", "AMBULATORIO", "B203"];

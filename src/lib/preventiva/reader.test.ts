@@ -11,6 +11,53 @@ function file(sheets: Record<string, unknown[][]>, date1904 = false) {
   return new File([XLSX.write(wb, { type: "array", bookType: "xlsx" })], "mensal.xlsx");
 }
 describe("Leitura mensal de preventivas", () => {
+  it("lê datas americanas e mantém a convenção nos valores ambíguos da mesma aba", async () => {
+    const read = await readPreventivaFiles([
+      file({
+        Dados: [
+          ["OS", "Nome OS", "Termino SLA"],
+          [1, "Inspeção elétrica", "12/28/2026 6:00"],
+          [2, "Inspeção elétrica", "12/11/2026 6:00"],
+          [3, "Inspeção elétrica", 46338.25],
+        ],
+      }),
+    ]);
+    expect(read.rows.map((row) => row.terminoSLA)).toEqual([
+      "2026-12-28",
+      "2026-12-11",
+      "2026-11-12",
+    ]);
+    expect(read.warnings).toHaveLength(0);
+  });
+  it("classifica serviços civis/hidráulicos pelo conteúdo mesmo em arquivo nomeado Refrigeração", async () => {
+    const source = file({
+      Dados: [
+        ["OS", "Nome OS", "Termino SLA"],
+        ...Array.from({ length: 10 }, (_, i) => [
+          i + 1,
+          "ROTINA DE INSPEÇÃO HIDRÁULICA",
+          "12/28/2026 6:00",
+        ]),
+        [11, "ROTINA DE INSPEÇÃO DE RESTAURANTE", "12/28/2026 6:00"],
+        [12, "ROTINA DE INSPEÇÃO CIVIL DE CABINE ELÉTRICA", "12/28/2026 6:00"],
+      ],
+    });
+    const read = await readPreventivaFiles([new File([source], "REFRIGERACAO.xlsx")]);
+    expect(read.porCategoria.CIVIL).toBe(12);
+    expect(triage(read.rows).find((row) => row.os === "12")!.equipe).toBe("CIVIL");
+    expect(read.alerts[0].real).toBe("CIVIL");
+  });
+  it("mantém iluminação de ruas com Elétrica, mesmo que o local mencione vias civis", async () => {
+    const read = await readPreventivaFiles([
+      file({
+        Dados: [
+          ["OS", "Nome OS"],
+          [1, "ROTINA DE INSPEÇÃO VISUAL EM ILUMINAÇÕES EM RUAS E PÁTIOS"],
+        ],
+      }),
+    ]);
+    expect(read.rows[0].categoria).toBe("ELÉTRICA");
+  });
   it("reconhece o modelo sem Categoria e não deixa cópias em Civil absorverem as OS elétricas", async () => {
     const source = file({
       Sheet1: [

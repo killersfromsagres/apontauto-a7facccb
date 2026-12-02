@@ -10,6 +10,20 @@ import { preventive } from "./__tests__/fixtures";
 
 describe("Separação exclusiva SLA 01 a 15", () => {
   const month = new Date(2026, 11, 1);
+  it("inclui SLAs vencidos de meses anteriores sem alterar suas datas nem puxar vencimentos futuros", () => {
+    const result = partitionPreventives(
+      [
+        preventive("ATRASADA", "2026-11-28"),
+        preventive("D15", "2026-12-15"),
+        preventive("D16", "2026-12-16"),
+        preventive("FUTURA", "2027-01-05"),
+      ],
+      month,
+    );
+    expect(result.priority.map((row) => row.os)).toEqual(["ATRASADA", "D15"]);
+    expect(result.priority[0].terminoSLA).toBe("2026-11-28");
+    expect(result.regular.map((row) => row.os)).toEqual(["D16", "FUTURA"]);
+  });
   it("impede que a ordem dos arquivos escolha silenciosamente uma equipe conflitante", () => {
     const partition = partitionPreventives(
       [

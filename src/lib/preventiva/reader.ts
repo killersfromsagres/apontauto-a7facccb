@@ -137,15 +137,28 @@ function guessCategoriaFromFilename(name: string): Categoria | null {
 }
 
 function activityCategory(name: string, description: string, equipment: string): Categoria {
+  const service = norm(`${name} ${description}`);
+  if (/\b(CIVIL|HIDRAULICA|CALHAS?)\b/.test(service)) return "CIVIL";
   const text = norm(`${name} ${description} ${equipment}`);
   if (/CLIMAT|REFRIG|AR[ -]CONDIC|FAN[ -]?COIL|SPLIT|CHILLER/.test(text))
     return "CLIMATIZAÇÃO E REFRIGERAÇÃO";
   if (/ELETR|SUBEST|LUMINARI|ILUMIN|INTERFON|BOTOEIR|VENTILADOR/.test(text)) return "ELÉTRICA";
+  if (
+    /\b(CIVIL|HIDRAULICA|CALHAS?|CANALETAS?|TUBULACOES|TUBULACAO|GUARDA CORPO|CALCADAS?|LAJES?|ALAMBRADOS?|MUROS?|PERIMETRAIS|VIAS|FAIXAS|RUAS|PINTURA|PLUVIAIS|ELFUENTES|EFLUENTES|RALOS?|GRELHAS?)\b/.test(
+      service,
+    ) ||
+    /CAIXAS? (?:D['’ ]?AGUA|DE AGUA|DE GORDURA)/.test(service)
+  )
+    return "CIVIL";
   return "OUTROS";
 }
 
-function parseDate(v: unknown, date1904 = false): { iso: string; ts: number } {
-  const date = maintenanceDate(v, date1904);
+function parseDate(
+  v: unknown,
+  date1904 = false,
+  dateOrder: "DMY" | "MDY" = "DMY",
+): { iso: string; ts: number } {
+  const date = maintenanceDate(v, date1904, dateOrder);
   return date
     ? { iso: maintenanceIsoDate(date), ts: date.getTime() }
     : { iso: String(v ?? "").trim(), ts: Number.MAX_SAFE_INTEGER };
@@ -230,6 +243,36 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
 
     const fileRows: RawRow[] = [];
     const catCount = new Map<Categoria, number>();
+    const validRows = raw.filter((row) => normalizeOsKey(pick(row, ...OS_HEADERS)));
+    const activityCounts = new Map<Categoria, number>();
+    for (const row of validRows) {
+      const category = activityCategory(
+        pick(row, ...NAME_HEADERS),
+        pick(row, "DESCRIÇÃO OS", "DESCRIÇÃO"),
+        pick(row, "EQUIPAMENTO", "EQUIP"),
+      );
+      if (category !== "OUTROS")
+        activityCounts.set(category, (activityCounts.get(category) || 0) + 1);
+    }
+    const dominant = [...activityCounts].sort((a, b) => b[1] - a[1])[0];
+    const dominantCategory = dominant && dominant[1] >= validRows.length * 0.9 ? dominant[0] : null;
+    const dateOrders = new Map<string, "DMY" | "MDY">();
+    for (const sheet of new Set(validRows.map((row) => String(row.__sourceSheet)))) {
+      let american = false,
+        brazilian = false;
+      for (const row of validRows.filter((row) => String(row.__sourceSheet) === sheet)) {
+        const match = pick(row, "TERMINO SLA", "DATA LIMITE").match(
+          /^(\d{1,2})[/-](\d{1,2})[/-]\d{2,4}(?:$|\s)/,
+        );
+        if (match && Number(match[1]) <= 12 && Number(match[2]) > 12) american = true;
+        if (match && Number(match[1]) > 12 && Number(match[2]) <= 12) brazilian = true;
+      }
+      dateOrders.set(sheet, american && !brazilian ? "MDY" : "DMY");
+      if (american && brazilian)
+        warnings.push(
+          `${file.name} • ${sheet}: datas brasileiras e americanas misturadas. Datas ambíguas seguem dia/mês; confira a coluna Término SLA.`,
+        );
+    }
 
     for (const r of raw) {
       // Mantém compatibilidade com a planilha mensal usada em campo, na qual
@@ -256,9 +299,13 @@ export async function readPreventivaFiles(files: File[]): Promise<ReadResult> {
           ? explicitCategory
           : activity !== "OUTROS"
             ? activity
-            : detectCategoria(file.name);
+            : dominantCategory || detectCategoria(file.name);
       const terminoSLARaw = pick(r, "TERMINO SLA", "TÉRMINO SLA", "TERMINO_SLA", "DATA LIMITE");
-      const tSLA = parseDate(terminoSLARaw, Boolean(wb.Workbook?.WBProps?.date1904));
+      const tSLA = parseDate(
+        terminoSLARaw,
+        Boolean(wb.Workbook?.WBProps?.date1904),
+        dateOrders.get(String(r.__sourceSheet)),
+      );
       if (terminoSLARaw && tSLA.ts === Number.MAX_SAFE_INTEGER)
         warnings.push(
           `${file.name} • OS ${os}: Término SLA inválido (${terminoSLARaw}); mantida na programação sem antecipação automática.`,

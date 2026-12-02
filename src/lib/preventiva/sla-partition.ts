@@ -21,12 +21,19 @@ export function preventiveSlaDate(item: TriagedOS): Date | null {
 }
 export function isFirstHalfSla(item: TriagedOS, referenceDate?: Date): boolean {
   const date = preventiveSlaDate(item);
-  if (!date || date.getDate() > SLA_PRIORITY_LAST_DAY) return false;
-  return (
-    !referenceDate ||
-    (date.getFullYear() === referenceDate.getFullYear() &&
-      date.getMonth() === referenceDate.getMonth())
+  if (!date) return false;
+  if (!referenceDate) return date.getDate() <= SLA_PRIORITY_LAST_DAY;
+  // Vencimentos anteriores ao mês também precisam de apontamento prioritário.
+  const cutoff = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    SLA_PRIORITY_LAST_DAY,
+    23,
+    59,
+    59,
+    999,
   );
+  return date <= cutoff;
 }
 
 /** Uma única partição alimenta a programação e o arquivo de apontamento. */

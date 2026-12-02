@@ -272,6 +272,9 @@ function ProgramacaoPage() {
   const importSync = useRef(createImportSyncGuard());
   const [importError, setImportError] = useState<string | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
+  const [preventiveAudit, setPreventiveAudit] = useState<
+    Awaited<ReturnType<typeof prepareMonthlyPreventivePlan>>["audit"] | null
+  >(null);
   const [processing, setProcessing] = useState(false);
   const [slaProcessing, setSlaProcessing] = useState(false);
   const [slaGenerated, setSlaGenerated] = useState<Awaited<
@@ -326,6 +329,7 @@ function ProgramacaoPage() {
     setSlaGenerated(null);
     setGenerated([]);
     setGenerationError(null);
+    setPreventiveAudit(null);
   }, [slotFiles, startDate, tempoPorEquipe]);
 
   const reloadHistorico = useCallback(async () => {
@@ -671,6 +675,7 @@ function ProgramacaoPage() {
         minutes: tempoPorEquipe,
       });
       const { read, items: triagedItems, unsupported, partition, weeks } = plan;
+      setPreventiveAudit(plan.audit);
       const slaReport = await generateSlaDeadlineReport(triagedItems, startDate, tempoPorEquipe);
       const correctiveRows = (await getLatestCorretivas()) as unknown as CorrectiveSourceRow[];
       pruneCorrectiveProgramReservations(correctiveRows);
@@ -681,6 +686,10 @@ function ProgramacaoPage() {
       const allCorrectiveProgrammingEntries: CorrectiveProgrammingEntry[] = [];
       const allAlerts: FileAlert[] = [...read.alerts];
       const messages: string[] = [
+        ...plan.audit.duplicateFiles.map(
+          (pair) =>
+            `ATENÇÃO • ${pair.first} e ${pair.duplicate} contêm as mesmas ${pair.count} OS. Foram contabilizadas uma única vez.`,
+        ),
         "Regra fixa: SLA de 01 a 15 em arquivo separado. As demais preventivas são distribuídas por todas as semanas úteis, sem antecipação por D-1.",
         ...[...new Set(read.rows.map((row) => row.arquivo))].map((arquivo) => {
           const items = triagedItems.filter((row) => row.arquivo === arquivo);
@@ -1271,11 +1280,68 @@ function ProgramacaoPage() {
           </GlassCard>
         )}
 
+        {preventiveAudit && (
+          <GlassCard>
+            <div className="space-y-4 p-4">
+              <h3 className="font-semibold">Conferência das preventivas importadas</h3>
+              <p className="text-sm text-muted-foreground">
+                {preventiveAudit.imported} linhas lidas · {preventiveAudit.unique} OS únicas ·{" "}
+                {preventiveAudit.duplicates} cópias removidas.
+              </p>
+              {preventiveAudit.duplicateFiles.map((pair) => (
+                <p key={pair.duplicate} className="text-sm text-amber-700 dark:text-amber-300">
+                  {pair.first} e {pair.duplicate}: mesmas {pair.count} OS, contabilizadas uma única
+                  vez.
+                </p>
+              ))}
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left">
+                      <th className="py-2">Equipe pelo serviço</th>
+                      <th>Até dia 15*</th>
+                      <th>Programadas</th>
+                      <th>Pendências</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preventiveAudit.byTeam.map((row) => (
+                      <tr key={row.team} className="border-b border-border/50">
+                        <td className="py-2 pr-3">{row.team}</td>
+                        <td>{row.priority}</td>
+                        <td>{row.scheduled}</td>
+                        <td>{row.pending}</td>
+                        <td>{row.priority + row.scheduled + row.pending}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="font-semibold">
+                      <td className="pt-3">Total de OS únicas</td>
+                      <td>{preventiveAudit.priority}</td>
+                      <td>{preventiveAudit.scheduled}</td>
+                      <td>{preventiveAudit.pending}</td>
+                      <td>{preventiveAudit.unique}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                * Inclui SLAs já vencidos de meses anteriores, preservando as datas originais. As
+                pendências de capacidade ficam na última planilha semanal.{" "}
+                {preventiveAudit.excluded > 0
+                  ? `${preventiveAudit.excluded} linha(s) concluída(s), corretiva(s) ou sem equipe reconhecida foram excluídas da programação preventiva.`
+                  : "Todas as OS únicas foram contabilizadas entre lista prioritária, programação e pendências."}
+              </p>
+            </div>
+          </GlassCard>
+        )}
         {slaGenerated && (
           <GlassCard>
             <div className="flex flex-wrap items-center justify-between gap-4 p-4">
               <div>
-                <h3 className="font-semibold">Preventivas prioritárias · SLA 01 a 15</h3>
+                <h3 className="font-semibold">Preventivas prioritárias · SLA até dia 15</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {slaGenerated.total} OS únicas em arquivo separado, retiradas da programação
                   semanal do mês selecionado.

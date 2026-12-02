@@ -1,5 +1,9 @@
 /** Datas de calendário do Excel/Prisma, sem interpretar dd/mm como mm/dd. */
-export function maintenanceDate(value: unknown, date1904 = false): Date | null {
+export function maintenanceDate(
+  value: unknown,
+  date1904 = false,
+  dateOrder: "DMY" | "MDY" = "DMY",
+): Date | null {
   if (value instanceof Date)
     return Number.isNaN(value.getTime())
       ? null
@@ -14,12 +18,16 @@ export function maintenanceDate(value: unknown, date1904 = false): Date | null {
   const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
   if (iso) return calendarDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   const br = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})(?:$|\s)/);
-  if (br)
+  if (br) {
+    const first = Number(br[1]),
+      second = Number(br[2]);
+    const american = second > 12 || (first <= 12 && dateOrder === "MDY");
     return calendarDate(
       Number(br[3]) + (br[3].length === 2 ? 2000 : 0),
-      Number(br[2]),
-      Number(br[1]),
+      american ? first : second,
+      american ? second : first,
     );
+  }
   return null;
 }
 

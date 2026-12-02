@@ -54,5 +54,66 @@ export async function prepareMonthlyPreventivePlan(options: {
     throw new Error(
       "Falha na conferência das preventivas: uma OS seria perdida ou duplicada. Nenhuma programação foi confirmada.",
     );
-  return { read, items, unsupported, partition, schedules, weeks, until };
+  const sources = options.files.map((file) => {
+    const rows = read.rows.filter((row) => row.arquivo === file.name);
+    const signatures = new Map(
+      rows.map((row) => [
+        row.os,
+        JSON.stringify([
+          row.nomeOS,
+          row.categoria,
+          row.predio,
+          row.andar,
+          row.local,
+          row.ativo,
+          row.equipamento,
+          row.terminoSLA,
+        ]),
+      ]),
+    );
+    return { filename: file.name, rows: rows.length, signatures };
+  });
+  const duplicateFiles: Array<{ first: string; duplicate: string; count: number }> = [];
+  sources.forEach((source, index) => {
+    const previous = sources
+      .slice(0, index)
+      .find(
+        (other) =>
+          source.signatures.size > 0 &&
+          other.signatures.size === source.signatures.size &&
+          [...source.signatures].every(([os, value]) => other.signatures.get(os) === value),
+      );
+    if (previous)
+      duplicateFiles.push({
+        first: previous.filename,
+        duplicate: source.filename,
+        count: source.signatures.size,
+      });
+  });
+  const byTeam = [...schedules].map(([team, schedule]) => ({
+    team,
+    priority: partition.priority.filter((item) => item.equipe === team).length,
+    scheduled: schedule.scheduledPreventivas,
+    pending: schedule.overflowPreventivas.length,
+  }));
+  const audit = {
+    imported: read.rows.length,
+    unique: partition.uniqueCount,
+    duplicates: partition.duplicatesRemoved,
+    priority: partition.priority.length,
+    scheduled: byTeam.reduce((sum, row) => sum + row.scheduled, 0),
+    pending: byTeam.reduce((sum, row) => sum + row.pending, 0),
+    excluded: partition.closed.length + partition.importedCorrectives.length + unsupported.length,
+    sources: sources.map(({ filename, rows }) => ({ filename, rows })),
+    duplicateFiles,
+    byTeam,
+  };
+  if (
+    audit.imported !==
+    audit.duplicates + audit.priority + audit.scheduled + audit.pending + audit.excluded
+  )
+    throw new Error(
+      "A conferência de entrada e saída das OS não fechou. Nenhum chamado foi reservado.",
+    );
+  return { read, items, unsupported, partition, schedules, weeks, until, audit };
 }
