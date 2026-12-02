@@ -8,11 +8,15 @@ As demais preventivas seguem na programação semanal, respeitando capacidade di
 
 ### Distribuição por semana
 
-A opção padrão **Equilibrar todas as semanas** calcula a cota de cada semana pela proporção dos seus dias úteis no período, respeitando feriados, semanas parciais, duração das OS e reserva de corretivas. Com volume suficiente, cada semana útil recebe ao menos uma preventiva por equipe. Com menos OS do que semanas, elas são espaçadas pelo período, sem duplicação. Semanas sem nenhum dia útil dentro do período não geram arquivo.
+Há uma regra fixa, sem seletor de modos: SLA 01–15 separado, demais preventivas nas semanas úteis da equipe. A função `prepareMonthlyPreventivePlan`, chamada diretamente pela tela, realiza importação, classificação, partição, distribuição e conferência de conservação em um único fluxo testado.
 
-O algoritmo tenta atender aos prazos por trocas de atividades entre semanas, preservando as cotas. Quando o prazo é incompatível com essa cobertura, a OS permanece na semana e aparece como **REVISAR** na aba `SLA APONTAMENTO`, com execução programada, limite D-1 útil e SLA original. O relatório da tela também sinaliza essas ocorrências e informa as quantidades por semana/equipe. Os prazos originais não são alterados; os itens sinalizados exigem revisão antes da execução.
+A cota de cada semana é proporcional aos seus dias úteis no período, respeitando feriados, semanas parciais, duração das OS e reserva de corretivas. Com volume suficiente, cada semana útil recebe ao menos uma preventiva por equipe. Com menos OS do que semanas, elas são espaçadas pelo período, sem duplicação. Semanas sem nenhum dia útil dentro do período não geram arquivo.
 
-A opção **Priorizar prazos de SLA** permite deslocar tarefas para semanas anteriores, mantendo o comportamento de antecipação; nesse modo semanas posteriores podem ficar sem preventivas. Essa escolha não altera a separação exclusiva do SLA 01 a 15.
+O D-1 não participa da distribuição mensal e não desloca as demais OS para semanas anteriores. A aba `SLA APONTAMENTO` mostra o SLA original, a execução programada e o destino da OS como referência. A lista exclusiva de SLA 01–15 continua no arquivo separado.
+
+### Versão das planilhas importadas
+
+Cada download usa `updated_at` como `cacheNonce` e `cache: no-store`. Os uploads usam `cacheControl: 0`. O tamanho recebido é comparado ao tamanho registrado antes da leitura. Assim, substituir o mesmo caminho compartilhado não reaproveita os bytes de uma versão anterior. Uma guarda de revisão descarta respostas antigas e impede que uma sincronização concorrente substitua o arquivo recém-enviado. Falhas de importação ou geração aparecem em aviso persistente na tela.
 
 ## Causas corrigidas
 

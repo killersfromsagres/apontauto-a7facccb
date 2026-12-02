@@ -233,6 +233,8 @@ export interface WeeklyExportInput {
   cargasPorEquipe?: Map<Equipe, DailyTeamLoad[]>;
   minutosPorEquipe?: Partial<Record<Equipe, 30 | 60>>;
   overflowPreventivas?: TriagedOS[];
+  /** Na programação mensal, SLA serve apenas para separar os dias 01–15. */
+  slaSeparationOnly?: boolean;
 }
 
 function styleProgramSheet(ws: import("exceljs").Worksheet, input: WeeklyExportInput) {
@@ -618,6 +620,7 @@ function addSlaReferenceSheet(
   const sheet = workbook.addWorksheet("SLA APONTAMENTO", {
     views: [{ state: "frozen", ySplit: 4, showGridLines: false }],
   });
+  const separationOnly = !!input.slaSeparationOnly;
   sheet.columns = [18, 18, 34, 20, 20, 38].map((width) => ({ width }));
   sheet.mergeCells("A1:F1");
   const title = sheet.getCell("A1");
@@ -634,8 +637,9 @@ function addSlaReferenceSheet(
 
   sheet.mergeCells("A2:F2");
   const note = sheet.getCell("A2");
-  note.value =
-    "Compare a execução programada ao limite D-1 útil. Itens marcados REVISAR exigem ajuste da distribuição ou do prazo antes da execução. O SLA original não é alterado.";
+  note.value = separationOnly
+    ? "SLA de 01 a 15 fica exclusivamente no arquivo separado. As demais OS seguem na programação semanal. O SLA original é preservado como referência."
+    : "Compare a execução programada ao limite D-1 útil. Itens marcados REVISAR exigem ajuste da distribuição ou do prazo antes da execução. O SLA original não é alterado.";
   note.fill = {
     type: "pattern",
     pattern: "solid",
@@ -655,8 +659,8 @@ function addSlaReferenceSheet(
     "Término SLA",
     "Equipe",
     "Execução programada",
-    "Limite D-1 útil",
-    "Conferência",
+    separationOnly ? "Separação" : "Limite D-1 útil",
+    separationOnly ? "Destino" : "Conferência",
   ];
   const header = sheet.getRow(4);
   headers.forEach((label, index) => {
@@ -708,20 +712,22 @@ function addSlaReferenceSheet(
       const teamHex = EQUIPE_COLOR[item.equipe];
       const scheduledDate = String(item.raw?.programacaoDataAgendada || "");
       const limit = String(item.raw?.programacaoSLAD1 || "");
-      const atRisk = Boolean(item.raw?.programacaoSLARisco);
-      const status = isCorrective(item)
-        ? "Corretiva"
-        : scheduledDate && limit
-          ? atRisk
-            ? "REVISAR: execução após D-1"
-            : "Até D-1 útil"
-          : "Não avaliado";
+      const atRisk = !separationOnly && Boolean(item.raw?.programacaoSLARisco);
+      const status = separationOnly
+        ? "Programação semanal"
+        : isCorrective(item)
+          ? "Corretiva"
+          : scheduledDate && limit
+            ? atRisk
+              ? "REVISAR: execução após D-1"
+              : "Até D-1 útil"
+            : "Não avaliado";
       const values = [
         item.os,
         formatSLA(item.terminoSLA),
         item.equipe,
         formatSLA(scheduledDate),
-        formatSLA(limit),
+        separationOnly ? "Corte: dia 15" : formatSLA(limit),
         status,
       ];
       values.forEach((value, columnIndex) => {
