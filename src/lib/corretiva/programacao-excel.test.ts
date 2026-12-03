@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProgramacaoExportRow } from "./programacao-excel-workbook";
-import { generateProgramacaoExcel } from "./programacao-excel";
+import { generateProgramacaoExcel, prepareProgramacaoExcel } from "./programacao-excel";
 import { downloadBlob } from "@/lib/download";
 vi.mock("@/lib/download", () => ({ downloadBlob: vi.fn() }));
 class FakeWorker {
@@ -74,4 +74,29 @@ describe("Exportação em segundo plano", () => {
     await rejection;
     expect(FakeWorker.current.terminate).toHaveBeenCalledOnce();
   });
+});
+
+it("prepara um blob reutilizável para o botão de download, sem iniciar uma transferência escondida", async () => {
+  const promise = prepareProgramacaoExcel([], "Todas as Equipes", "corretiva");
+  FakeWorker.current.emit({
+    type: "success",
+    buffer: new Uint8Array([1, 2, 3]).buffer,
+    filename: "nova.xlsx",
+    exported: 582,
+    excludedCompleted: 0,
+  });
+  const result = await promise;
+  expect(result.exported).toBe(582);
+  expect(result.filename).toBe("nova.xlsx");
+  expect([...new Uint8Array(await result.blob.arrayBuffer())]).toEqual([1, 2, 3]);
+  expect(downloadBlob).not.toHaveBeenCalled();
+});
+it("cancela a montagem imediatamente e encerra o worker", async () => {
+  const controller = new AbortController();
+  const promise = prepareProgramacaoExcel([], "Todas", "corretiva", { signal: controller.signal });
+  const rejection = expect(promise).rejects.toMatchObject({ name: "AbortError" });
+  controller.abort();
+  await rejection;
+  expect(FakeWorker.current.terminate).toHaveBeenCalledOnce();
+  expect(downloadBlob).not.toHaveBeenCalled();
 });

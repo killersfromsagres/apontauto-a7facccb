@@ -6,5 +6,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // O navegador pode consumir o blob depois que click() retorna, especialmente
+  // em aparelhos móveis. Não invalidar o endereço antes de iniciar a transferência.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

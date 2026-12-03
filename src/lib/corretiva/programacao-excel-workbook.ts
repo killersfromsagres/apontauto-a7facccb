@@ -621,7 +621,9 @@ export async function createProgramacaoExcelFile(
   if (aba === "backorder") await applyBackorderBranding(workbook);
 
   onProgress("Compactando o arquivo Excel…");
-  const buffer = await workbook.xlsx.writeBuffer();
+  const buffer = await workbook.xlsx.writeBuffer({
+    zip: { compression: "DEFLATE", compressionOptions: { level: 1 } },
+  });
 
   const slug = equipeFiltro
     .toLowerCase()
@@ -632,7 +634,7 @@ export async function createProgramacaoExcelFile(
 
   return {
     buffer: new Uint8Array(buffer).buffer,
-    filename: `${aba === "backorder" ? "backorders" : aba === "operacional" ? "corretivas_pendentes_programadas_backorder" : `programacao_${aba}`}_${slug || "todas_equipes"}_${generatedAt.toISOString().slice(0, 10)}.xlsx`,
+    filename: `${aba === "backorder" ? "backorders" : aba === "operacional" ? "corretivas_pendentes_programadas_backorder" : `programacao_${aba}`}_${slug || "todas_equipes"}_${generatedAt.toISOString().replace(/[:.]/g, "-")}.xlsx`,
     exported: openItems.length,
     excludedCompleted: osList.length - openItems.length,
   };

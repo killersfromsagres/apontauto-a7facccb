@@ -1,18 +1,29 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 /** Todas as páginas autorizadas pela sessão/RLS, em ordem determinística. */
-export async function listCorrectiveOrders(client: SupabaseClient) {
+export async function listCorrectiveOrders(
+  client: SupabaseClient,
+  options: {
+    includeMonthlyBackorders?: boolean;
+    signal?: AbortSignal;
+    onProgress?: (loaded: number) => void;
+  } = {},
+) {
   const rows: any[] = [],
     pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client
-      .from("corretiva_os")
-      .select("*")
-      .or("tipo_importacao.is.null,tipo_importacao.neq.backorder_mensal")
+    if (options.signal?.aborted) throw new DOMException("Exportação cancelada.", "AbortError");
+    let query = client.from("corretiva_os").select("*");
+    if (!options.includeMonthlyBackorders)
+      query = query.or("tipo_importacao.is.null,tipo_importacao.neq.backorder_mensal");
+    query = query
       .order("data_criacao", { ascending: false, nullsFirst: false })
       .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);
+    if (options.signal) query = query.abortSignal(options.signal);
+    const { data, error } = await query;
     if (error) throw error;
     rows.push(...(data || []));
+    options.onProgress?.(rows.length);
     if (!data || data.length < pageSize) return rows;
   }
 }

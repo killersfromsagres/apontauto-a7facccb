@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listCorrectiveOrders, loadRequestedPartOsIds } from "./list-orders";
+import { fetchAllTeamOrdersForExport } from "./order-tab";
 function client(rows: Record<string, unknown>[], failurePage = -1) {
   let calls = 0;
   const query = {
@@ -8,6 +9,7 @@ function client(rows: Record<string, unknown>[], failurePage = -1) {
     or: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
+    abortSignal: vi.fn().mockReturnThis(),
     range: vi.fn(async (from: number, to: number) => ({
       data: rows.slice(from, to + 1),
       error: calls++ === failurePage ? new Error("Conexão interrompida") : null,
@@ -47,4 +49,29 @@ describe("Leitura completa para busca e exportação", () => {
       ...(await loadRequestedPartOsIds(fixture.client, [{ id: "os1" }, { id: "os2" }])),
     ]).toEqual(["os1", "os2"]);
   });
+});
+
+it("Excel Todas as Equipes inclui novos registros da consulta seguinte, sem filtro por tipo exato ou limite de mil", async () => {
+  const rows = Array.from({ length: 1207 }, (_, i) => ({
+    id: String(i),
+    tipo: i % 3 === 0 ? null : i % 3 === 1 ? "Corretiva" : "corretiva",
+    equipe: i % 2 ? "Elétrica" : "Civil",
+  }));
+  const fixture = client(rows);
+  const first = await fetchAllTeamOrdersForExport(fixture.client, "corretiva");
+  expect(first.rows).toHaveLength(1207);
+  rows.push({ id: "novo", tipo: "corretiva", equipe: "Refrigeração" });
+  const second = await fetchAllTeamOrdersForExport(fixture.client, "corretiva");
+  expect(second.rows).toHaveLength(1208);
+  expect(second.rows.at(-1)?.id).toBe("novo");
+  expect(fixture.query.or).not.toHaveBeenCalled();
+});
+it("permite cancelar a consulta antes de iniciá-la", async () => {
+  const fixture = client([]),
+    controller = new AbortController();
+  controller.abort();
+  await expect(
+    listCorrectiveOrders(fixture.client, { signal: controller.signal }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(fixture.query.range).not.toHaveBeenCalled();
 });
