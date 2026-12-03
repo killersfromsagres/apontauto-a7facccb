@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMyAccess } from "@/hooks/use-my-access";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -42,15 +42,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { PreventivaImportDialog } from "@/components/corretiva/preventiva-import-dialog";
 import { OsDetailsDialog } from "@/components/corretiva/os-details-dialog";
-import {
-  equipeStyles,
-  matchEquipe,
-  type EquipeFiltro,
-} from "@/lib/corretiva/equipe";
+import { equipeStyles, matchEquipe, type EquipeFiltro } from "@/lib/corretiva/equipe";
 import { getBackorderInfo } from "@/lib/corretiva/backorder-classifier";
 import { generateProgramacaoExcel } from "@/lib/corretiva/programacao-excel";
 import { generateProgramacaoPDF } from "@/lib/corretiva/programacao-pdf";
 import { cn } from "@/lib/utils";
+import {
+  CORRECTIVE_SEARCH_FIELDS,
+  compileCorrectiveSearch,
+  indexCorrectiveSearch,
+  type CorrectiveSearchField,
+} from "@/lib/corretiva/search";
+import {
+  findProgramReservation,
+  indexProgramReservations,
+} from "@/lib/corretiva/reservation-index";
+import { listCorrectiveOrders, loadRequestedPartOsIds } from "@/lib/corretiva/list-orders";
+import { paginateCorrectives } from "@/lib/corretiva/pagination";
 import { designateAllCorrectiveOrders } from "@/lib/corretiva/ai-reclassifier.functions";
 import {
   isPendingReprogramming,
@@ -70,12 +78,16 @@ export const Route = createFileRoute("/_authenticated/corretiva-novo")({
 });
 
 function isCompletedStatus(status: unknown) {
-  const normalized = String(status ?? "").trim().toLowerCase();
+  const normalized = String(status ?? "")
+    .trim()
+    .toLowerCase();
   return normalized === "concluida" || normalized === "concluido";
 }
 
 function isClosedExportStatus(status: unknown) {
-  const normalized = String(status ?? "").trim().toLowerCase();
+  const normalized = String(status ?? "")
+    .trim()
+    .toLowerCase();
   return isCompletedStatus(normalized) || normalized === "cancelada" || normalized === "cancelado";
 }
 
@@ -94,58 +106,6 @@ function dedupeCorrectiveRows(rows: any[]) {
   return [...unique.values()];
 }
 
-function findProgramReservation(
-  os: any,
-  reservations: CorrectiveProgramReservation[],
-): CorrectiveProgramReservation | undefined {
-  const osStatus = String(os?.status ?? "").trim().toLowerCase();
-  if (
-    isCompletedStatus(osStatus) ||
-    osStatus === "cancelada" ||
-    osStatus === "cancelado"
-  ) {
-    return undefined;
-  }
-
-  const persistedStatus = String(os?.programacao_status ?? "").trim();
-
-  // O banco prevalece sobre qualquer reserva antiga do navegador. Isso evita
-  // que outra estação continue vendo "Em programação" depois de um não realizado.
-  if (persistedStatus === "reprogramacao_pendente") return undefined;
-  if (
-    persistedStatus === "disponivel" &&
-    Number(os?.programacao_tentativas ?? 0) > 0
-  ) {
-    return undefined;
-  }
-
-  if (persistedStatus === "em_programacao") {
-    const rawDay = Number(os?.programacao_dia_indice);
-    return {
-      id: String(os?.id ?? os?.numero_os ?? "").trim(),
-      numeroOs: String(os?.numero_os ?? os?.id ?? "").trim(),
-      equipe: String(os?.programacao_equipe || os?.equipe || "CORRETIVA") as CorrectiveProgramReservation["equipe"],
-      periodStart: String(os?.programacao_periodo_inicio ?? ""),
-      periodEnd: String(os?.programacao_periodo_fim ?? ""),
-      reservedAt: String(os?.programacao_reservada_em ?? os?.updated_at ?? ""),
-      source: "programacao",
-      dayIndex: Number.isFinite(rawDay) && rawDay >= 0 ? rawDay : undefined,
-    };
-  }
-
-  const keys = new Set(
-    [String(os?.id ?? "").trim(), String(os?.numero_os ?? "").trim()]
-      .filter(Boolean)
-      .map((value) => value.toUpperCase()),
-  );
-  if (keys.size === 0) return undefined;
-  return reservations.find((reservation) =>
-    [reservation.id, reservation.numeroOs]
-      .map((value) => String(value ?? "").trim().toUpperCase())
-      .some((key) => keys.has(key)),
-  );
-}
-
 function formatReservationPeriod(reservation: CorrectiveProgramReservation) {
   const formatDate = (value: string) => {
     if (!value) return "";
@@ -160,59 +120,6 @@ function formatReservationPeriod(reservation: CorrectiveProgramReservation) {
   return `${start} a ${end}`;
 }
 
-async function loadRequestedPartOsIds(rows: any[]) {
-  const ids = [...new Set(rows.map((row) => String(row?.id ?? "").trim()).filter(Boolean))];
-  const requested = new Set<string>();
-  const chunkSize = 300;
-
-  for (let index = 0; index < ids.length; index += chunkSize) {
-    const chunk = ids.slice(index, index + chunkSize);
-    const { data, error } = await supabase
-      .from("corretiva_pecas")
-      .select("os_id")
-      .in("os_id", chunk);
-    if (error) throw error;
-    (data ?? []).forEach((piece: any) => {
-      const osId = String(piece?.os_id ?? "").trim();
-      if (osId) requested.add(osId);
-    });
-  }
-
-  return requested;
-}
-
-function normalizeSearchValue(value: unknown) {
-  return String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("pt-BR")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function matchesCorrectiveSearch(os: any, rawQuery: string) {
-  const query = normalizeSearchValue(rawQuery);
-  if (!query) return true;
-
-  const searchableText = [
-    os.numero_os,
-    os.solicitante,
-    os.nome_os,
-    os.ativo,
-    os.patrimonio,
-    os.local,
-    os.predio,
-    os.andar,
-    os.equipe,
-    os.status,
-  ]
-    .map(normalizeSearchValue)
-    .filter(Boolean)
-    .join(" ");
-
-  return query.split(" ").every((term) => searchableText.includes(term));
-}
-
 function CorretivaNovoPage() {
   const { isAdmin } = useIsAdmin();
   const { access } = useMyAccess();
@@ -220,21 +127,30 @@ function CorretivaNovoPage() {
   const [osList, setOsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const [searchField, setSearchField] = useState<CorrectiveSearchField>("todos");
+  const [page, setPage] = useState(1);
   const [equipe, setEquipe] = useState<EquipeFiltro>("todas");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [selectedOs, setSelectedOs] = useState<any | null>(null);
   const [sortOrder, setSortOrder] = useState<"recent" | "oldest">("recent");
   const [isDesignating, setIsDesignating] = useState(false);
   const [reopeningId, setReopeningId] = useState<string | null>(null);
-  const [programReservations, setProgramReservations] = useState<
-    CorrectiveProgramReservation[]
-  >([]);
+  const [programReservations, setProgramReservations] = useState<CorrectiveProgramReservation[]>(
+    [],
+  );
   const [onlyProgrammed, setOnlyProgrammed] = useState(false);
   const [onlyBackorder, setOnlyBackorder] = useState(false);
   const [onlyReprogramming, setOnlyReprogramming] = useState(false);
   const [onlyCompleted, setOnlyCompleted] = useState(false);
   const [reprogrammingId, setReprogrammingId] = useState<string | null>(null);
-  const [isExportingOperational, setIsExportingOperational] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const exportLock = useRef(false);
+  const loadRevision = useRef(0);
+  const reservationIndex = useMemo(
+    () => indexProgramReservations(programReservations),
+    [programReservations],
+  );
 
   const applyLoadedList = async (list: any[], cache = false) => {
     setOsList(list);
@@ -243,26 +159,29 @@ function CorretivaNovoPage() {
 
     if (cache && list.length > 0) {
       const { cacheOsList } = await import("@/lib/corretiva/db");
-      cacheOsList(list).catch((err) =>
-        console.error("[CorretivaNovo] Erro ao cachear:", err),
-      );
+      cacheOsList(list).catch((err) => console.error("[CorretivaNovo] Erro ao cachear:", err));
     }
   };
 
   const loadData = async () => {
+    const version = ++loadRevision.current;
     setLoading(true);
     console.log("[CorretivaNovo] Iniciando loadData...");
     try {
-      const { data, error } = await supabase
-        .from("corretiva_os")
-        .select("*")
-        .neq("tipo_importacao", "backorder_mensal")
-        .order("data_criacao", { ascending: false });
+      let data: any[] | null = null,
+        error: unknown = null;
+      try {
+        data = await listCorrectiveOrders(supabase);
+      } catch (cause) {
+        error = cause;
+      }
+      if (version !== loadRevision.current) return;
 
       if (error) {
         console.error("[CorretivaNovo] Erro Supabase:", error);
         const { getCachedOsList } = await import("@/lib/corretiva/db");
         const cached = await getCachedOsList();
+        if (version !== loadRevision.current) return;
         if (cached && cached.length > 0) {
           await applyLoadedList(cached);
           toast.info("Visualizando dados em modo offline.");
@@ -276,21 +195,21 @@ function CorretivaNovoPage() {
       }
     } catch (error: any) {
       console.error("[CorretivaNovo] Erro fatal no loadData:", error);
-      toast.error(
-        `Não foi possível carregar as OS: ${error.message || "Erro de conexão"}`,
-      );
+      toast.error(`Não foi possível carregar as OS: ${error.message || "Erro de conexão"}`);
     } finally {
-      setLoading(false);
+      if (version === loadRevision.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     void loadData();
+    return () => {
+      loadRevision.current++;
+    };
   }, []);
 
   useEffect(() => {
-    const syncReservations = () =>
-      setProgramReservations(listCorrectiveProgramReservations());
+    const syncReservations = () => setProgramReservations(listCorrectiveProgramReservations());
     syncReservations();
     return subscribeCorrectiveProgramReservations(syncReservations);
   }, []);
@@ -298,96 +217,112 @@ function CorretivaNovoPage() {
   const backorderMap = useMemo(() => {
     const reference = new Date();
     return new Map(
-      osList.map((os) => [
-        String(os.id ?? os.numero_os ?? ""),
-        getBackorderInfo(os, reference),
-      ]),
+      osList.map((os) => [String(os.id ?? os.numero_os ?? ""), getBackorderInfo(os, reference)]),
     );
   }, [osList]);
 
   const backorderFor = (os: any) =>
     backorderMap.get(String(os.id ?? os.numero_os ?? "")) ?? getBackorderInfo(os);
 
-  const exportBaseRows = useMemo(
-    () => dedupeCorrectiveRows(osList),
-    [osList],
-  );
+  const exportBaseRows = useMemo(() => dedupeCorrectiveRows(osList), [osList]);
 
   const availableExportRows = useMemo(
     () =>
       exportBaseRows.filter(
-        (os) =>
-          !isClosedExportStatus(os.status) &&
-          !findProgramReservation(os, programReservations),
+        (os) => !isClosedExportStatus(os.status) && !findProgramReservation(os, reservationIndex),
       ),
-    [exportBaseRows, programReservations],
+    [exportBaseRows, reservationIndex],
   );
 
   const programmedExportRows = useMemo(
     () =>
       exportBaseRows.flatMap((os) => {
-        const reservation = findProgramReservation(os, programReservations);
+        const reservation = findProgramReservation(os, reservationIndex);
         if (!reservation) return [];
         return [
           {
             ...os,
             programacao_status: "EM PROGRAMAÇÃO",
-            programacao_dia:
-              reservationDayLabel(reservation.dayIndex) || "Semana programada",
+            programacao_dia: reservationDayLabel(reservation.dayIndex) || "Semana programada",
             programacao_periodo: formatReservationPeriod(reservation),
             programacao_equipe: reservation.equipe,
           },
         ];
       }),
-    [exportBaseRows, programReservations],
+    [exportBaseRows, reservationIndex],
   );
 
-  const filtered = useMemo(() => {
-    return osList
-      .filter((o) => {
-        const completed = isCompletedStatus(o.status);
-        const matchesCompletionView = onlyCompleted ? completed : !completed;
-        const matchesSearch = matchesCorrectiveSearch(o, search);
-        const matchesEquipe = matchEquipe(o.equipe, equipe);
-        const matchesProgram =
-          !onlyProgrammed || Boolean(findProgramReservation(o, programReservations));
-        const backorder =
-          backorderMap.get(String(o.id ?? o.numero_os ?? "")) ?? getBackorderInfo(o);
-        const matchesBackorder =
-          !onlyBackorder || (backorder.isBackorder && !completed);
-        const matchesReprogramming =
-          !onlyReprogramming || isPendingReprogramming(o);
-
+  const searchIndex = useMemo(
+    () => new Map(osList.map((os) => [os, indexCorrectiveSearch(os)])),
+    [osList],
+  );
+  const matchesSearch = useMemo(
+    () => compileCorrectiveSearch(deferredSearch, searchField),
+    [deferredSearch, searchField],
+  );
+  const sortedRows = useMemo(
+    () =>
+      [...osList].sort((a, b) => {
+        const pending = Number(isPendingReprogramming(b)) - Number(isPendingReprogramming(a));
+        if (pending) return pending;
+        const date = (value: unknown) => {
+          const time = new Date(String(value || "")).getTime();
+          return Number.isFinite(time) ? time : 0;
+        };
+        const order = date(b.data_criacao) - date(a.data_criacao);
         return (
-          matchesCompletionView &&
-          matchesSearch &&
-          matchesEquipe &&
-          matchesProgram &&
-          matchesBackorder &&
-          matchesReprogramming
+          (sortOrder === "recent" ? order : -order) || String(a.id).localeCompare(String(b.id))
         );
-      })
-      .sort((a, b) => {
-        const reprogramOrder =
-          Number(isPendingReprogramming(b)) - Number(isPendingReprogramming(a));
-        if (reprogramOrder !== 0) return reprogramOrder;
+      }),
+    [osList, sortOrder],
+  );
+  const filtered = useMemo(() => {
+    return sortedRows.filter((o) => {
+      const completed = isCompletedStatus(o.status);
+      const matchesCompletionView = onlyCompleted ? completed : !completed;
+      const searchMatches = matchesSearch(searchIndex.get(o)!);
+      const matchesEquipe = matchEquipe(o.equipe, equipe);
+      const matchesProgram =
+        !onlyProgrammed || Boolean(findProgramReservation(o, reservationIndex));
+      const backorder = backorderMap.get(String(o.id ?? o.numero_os ?? "")) ?? getBackorderInfo(o);
+      const matchesBackorder = !onlyBackorder || (backorder.isBackorder && !completed);
+      const matchesReprogramming = !onlyReprogramming || isPendingReprogramming(o);
 
-        const dateA = new Date(a.data_criacao || 0).getTime();
-        const dateB = new Date(b.data_criacao || 0).getTime();
-        return sortOrder === "recent" ? dateB - dateA : dateA - dateB;
-      });
+      return (
+        matchesCompletionView &&
+        searchMatches &&
+        matchesEquipe &&
+        matchesProgram &&
+        matchesBackorder &&
+        matchesReprogramming
+      );
+    });
   }, [
-    osList,
-    search,
+    sortedRows,
+    matchesSearch,
+    searchIndex,
+    equipe,
+    onlyProgrammed,
+    onlyBackorder,
+    onlyReprogramming,
+    onlyCompleted,
+    reservationIndex,
+    backorderMap,
+  ]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [
+    deferredSearch,
+    searchField,
     equipe,
     sortOrder,
     onlyProgrammed,
     onlyBackorder,
     onlyReprogramming,
     onlyCompleted,
-    programReservations,
-    backorderMap,
   ]);
+  const visible = paginateCorrectives(filtered, page);
 
   const programmedVisibleCount = programmedExportRows.length;
   const completedVisibleCount = useMemo(
@@ -402,8 +337,7 @@ function CorretivaNovoPage() {
   const backorderExportRows = useMemo(
     () =>
       exportBaseRows.filter((os) => {
-        const info =
-          backorderMap.get(String(os.id ?? os.numero_os ?? "")) ?? getBackorderInfo(os);
+        const info = backorderMap.get(String(os.id ?? os.numero_os ?? "")) ?? getBackorderInfo(os);
         return info.isBackorder && !isClosedExportStatus(os.status);
       }),
     [exportBaseRows, backorderMap],
@@ -417,16 +351,17 @@ function CorretivaNovoPage() {
   );
 
   const enrichExportRows = async (rows: any[]) => {
-    const requestedPartOsIds = await loadRequestedPartOsIds(rows);
+    const requestedPartOsIds = await loadRequestedPartOsIds(supabase, rows);
 
     return rows.map((os) => {
-      const reservation = findProgramReservation(os, programReservations);
-      const info =
-        backorderMap.get(String(os.id ?? os.numero_os ?? "")) ?? getBackorderInfo(os);
+      const reservation = findProgramReservation(os, reservationIndex);
+      const info = backorderMap.get(String(os.id ?? os.numero_os ?? "")) ?? getBackorderInfo(os);
       const programmed = Boolean(reservation);
       const hasPieceRequest =
         requestedPartOsIds.has(String(os.id ?? "")) ||
-        String(os.material_status ?? "").trim().toLowerCase() === "solicitado" ||
+        String(os.material_status ?? "")
+          .trim()
+          .toLowerCase() === "solicitado" ||
         Boolean(String(os.pecas_solicitadas ?? "").trim());
 
       return {
@@ -448,9 +383,7 @@ function CorretivaNovoPage() {
     });
   };
 
-  const selectedIndex = selectedOs
-    ? filtered.findIndex((item) => item.id === selectedOs.id)
-    : -1;
+  const selectedIndex = selectedOs ? filtered.findIndex((item) => item.id === selectedOs.id) : -1;
   const hasPreviousOs = selectedIndex > 0;
   const hasNextOs = selectedIndex >= 0 && selectedIndex < filtered.length - 1;
 
@@ -471,9 +404,7 @@ function CorretivaNovoPage() {
     if (!selectedId) return;
 
     setOsList((current) =>
-      current.map((item) =>
-        item.id === selectedId ? { ...item, ...patch } : item,
-      ),
+      current.map((item) => (item.id === selectedId ? { ...item, ...patch } : item)),
     );
     setSelectedOs((current: any) =>
       current?.id === selectedId ? { ...current, ...patch } : current,
@@ -497,12 +428,8 @@ function CorretivaNovoPage() {
 
       releaseCorrectiveProgramReservation(os.id, os.numero_os);
       setProgramReservations(listCorrectiveProgramReservations());
-      setOsList((current) =>
-        current.map((item) => (item.id === os.id ? next : item)),
-      );
-      setSelectedOs((current: any) =>
-        current?.id === os.id ? { ...current, ...next } : current,
-      );
+      setOsList((current) => current.map((item) => (item.id === os.id ? next : item)));
+      setSelectedOs((current: any) => (current?.id === os.id ? { ...current, ...next } : current));
 
       void import("@/lib/corretiva/db")
         .then(async ({ getCachedOsList, cacheOsList }) => {
@@ -570,10 +497,7 @@ function CorretivaNovoPage() {
         );
         await cacheOsList(updated);
       } catch (cacheError) {
-        console.warn(
-          "[CorretivaReopen] Não foi possível atualizar o cache local:",
-          cacheError,
-        );
+        console.warn("[CorretivaReopen] Não foi possível atualizar o cache local:", cacheError);
       }
 
       releaseCorrectiveProgramReservation(os.id, os.numero_os);
@@ -621,121 +545,88 @@ function CorretivaNovoPage() {
     }
   };
 
-  const exportOperationalExcel = async () => {
-    if (!operationalExportRows.length || isExportingOperational) {
-      if (!operationalExportRows.length) {
-        toast.error("Não há chamados pendentes, programados ou Backorders para exportar.");
-      }
-      return;
-    }
-
-    setIsExportingOperational(true);
-    const loadingToast = toast.loading("Conferindo peças e programação antes de gerar o Excel...");
+  const runExport = async (action: (progress: (message: string) => void) => Promise<string>) => {
+    if (exportLock.current || loading) return;
+    exportLock.current = true;
+    setIsExporting(true);
+    const id = toast.loading("Conferindo peças e programação…");
     try {
-      const rows = await enrichExportRows(operationalExportRows);
-      const pending = rows.filter((row) => row.situacao_exportacao === "PENDENTE").length;
-      const programmed = rows.filter((row) => row.situacao_exportacao === "PROGRAMADO").length;
-      const backorders = rows.filter((row) => row.situacao_exportacao === "BACKORDER").length;
-      await generateProgramacaoExcel(rows, "Todas as equipes", "operacional");
-      toast.success(
-        `Excel operacional gerado: ${pending} pendente(s), ${programmed} programado(s) e ${backorders} Backorder(s).`,
-        { id: loadingToast },
-      );
+      const success = await action((message) => {
+        toast.loading(message, { id });
+      });
+      toast.success(success, { id });
     } catch (error: any) {
-      console.error("[CorretivaNovo] Erro no Excel operacional:", error);
-      toast.error(
-        error?.message || "Não foi possível conferir peças e gerar a planilha operacional.",
-        { id: loadingToast },
-      );
+      console.error("[CorretivaNovo] Erro na exportação:", error);
+      toast.error(error?.message || "Não foi possível gerar o arquivo. Tente novamente.", { id });
     } finally {
-      setIsExportingOperational(false);
+      exportLock.current = false;
+      setIsExporting(false);
     }
   };
-
-  const exportAvailableExcel = async () => {
-    if (!availableExportRows.length) {
-      return toast.error(
-        "Não há chamados disponíveis para exportar. Verifique se todos já estão EM PROGRAMAÇÃO.",
-      );
-    }
-    try {
-      await generateProgramacaoExcel(
+  const exportOperationalExcel = () => {
+    if (!operationalExportRows.length)
+      return toast.error("Não há chamados pendentes, programados ou Backorders para exportar.");
+    return runExport(async (onProgress) => {
+      const rows = await enrichExportRows(operationalExportRows);
+      const result = await generateProgramacaoExcel(rows, "Todas as equipes", "operacional", {
+        onProgress,
+      });
+      return `Excel completo gerado com ${result.exported} chamados de todas as equipes.`;
+    });
+  };
+  const exportAvailableExcel = () => {
+    if (!availableExportRows.length)
+      return toast.error("Não há chamados disponíveis para exportar.");
+    return runExport(async (onProgress) => {
+      const result = await generateProgramacaoExcel(
         await enrichExportRows(availableExportRows),
         "Todas as equipes · Disponíveis",
         "corretiva",
+        { onProgress },
       );
-      toast.success(
-        `Excel gerado com ${availableExportRows.length} chamado(s) de todas as equipes. Os filtros da tela foram ignorados.`,
-      );
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao gerar Excel dos chamados disponíveis.");
-    }
+      return `Excel gerado com ${result.exported} chamados disponíveis de todas as equipes.`;
+    });
   };
-
-  const exportBackorderExcel = async () => {
-    if (!backorderExportRows.length) {
+  const exportBackorderExcel = () => {
+    if (!backorderExportRows.length)
       return toast.error("Nenhum Backorder aberto foi identificado para exportação.");
-    }
-    try {
-      await generateProgramacaoExcel(
+    return runExport(async (onProgress) => {
+      const result = await generateProgramacaoExcel(
         await enrichExportRows(backorderExportRows),
         "Todas as equipes",
         "backorder",
+        { onProgress },
       );
-      toast.success(
-        `Planilha de Backorders gerada com ${backorderExportRows.length} chamado(s).`,
-      );
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao gerar a planilha de Backorders.");
-    }
+      return `Planilha de Backorders gerada com ${result.exported} chamados.`;
+    });
   };
-
-  const exportProgrammedExcel = async () => {
-    if (!programmedExportRows.length) {
+  const exportProgrammedExcel = () => {
+    if (!programmedExportRows.length)
       return toast.error("Nenhum chamado está EM PROGRAMAÇÃO no momento.");
-    }
-    try {
-      await generateProgramacaoExcel(
+    return runExport(async (onProgress) => {
+      const result = await generateProgramacaoExcel(
         await enrichExportRows(programmedExportRows),
         "EM PROGRAMAÇÃO · Controle de campo",
         "corretiva",
+        { onProgress },
       );
-      toast.success(
-        `Planilha de campo gerada com ${programmedExportRows.length} chamado(s) EM PROGRAMAÇÃO.`,
-      );
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao gerar planilha dos chamados EM PROGRAMAÇÃO.");
-    }
+      return `Planilha de campo gerada com ${result.exported} chamados EM PROGRAMAÇÃO.`;
+    });
   };
-
-  const exportAvailablePDF = async () => {
-    if (!availableExportRows.length) {
-      return toast.error("Não há chamados disponíveis para imprimir.");
-    }
-    try {
-      await generateProgramacaoPDF(
-        availableExportRows,
-        "Todas_as_Equipes_Disponiveis",
-      );
-      toast.success(
-        `PDF preparado com ${availableExportRows.length} chamado(s) de todas as equipes.`,
-      );
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao gerar PDF.");
-    }
+  const exportAvailablePDF = () => {
+    if (!availableExportRows.length)
+      return toast.error("Nenhum chamado disponível para impressão.");
+    return runExport(async () => {
+      await generateProgramacaoPDF(availableExportRows, "Todas_as_Equipes_Disponiveis");
+      return `PDF preparado com ${availableExportRows.length} chamados de todas as equipes.`;
+    });
   };
 
   const handleDesignate = async () => {
     if (!isAdmin) return;
 
     setIsDesignating(true);
-    const id = toast.loading(
-      "Analisando o contexto dos chamados e designando equipes...",
-    );
+    const id = toast.loading("Analisando o contexto dos chamados e designando equipes...");
 
     try {
       const result = await designateAllCorrectiveOrders();
@@ -795,7 +686,7 @@ function CorretivaNovoPage() {
             variant="outline"
             size="sm"
             onClick={exportBackorderExcel}
-            disabled={!backorderExportRows.length}
+            disabled={!backorderExportRows.length || isExporting || loading}
             className="gap-2 border-red-500/30 bg-red-500/[0.08] text-red-100 shadow-[0_8px_26px_rgba(127,29,29,0.10)] hover:border-red-400/45 hover:bg-red-500/[0.14] hover:text-white disabled:opacity-45"
             title="Baixar planilha exclusiva dos Backorders abertos"
           >
@@ -807,29 +698,39 @@ function CorretivaNovoPage() {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="glass" size="sm" className="gap-2">
-                <FileSpreadsheet className="h-4 w-4" />
-                Exportar / Imprimir
+              <Button variant="glass" size="sm" className="gap-2" disabled={isExporting || loading}>
+                {isExporting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="h-4 w-4" />
+                )}
+                {isExporting ? "Gerando arquivo…" : "Exportar / Imprimir"}
                 <ChevronDown className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[290px]">
               <DropdownMenuItem
                 onClick={exportOperationalExcel}
-                disabled={!operationalExportRows.length || isExportingOperational}
+                disabled={!operationalExportRows.length || isExporting || loading}
                 className="gap-2"
               >
-                {isExportingOperational ? (
+                {isExporting ? (
                   <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
                 ) : (
                   <FileSpreadsheet className="h-4 w-4 text-emerald-500" />
                 )}
-                <span className="flex-1 font-semibold">Excel completo · Pendentes + Programados + Backorders</span>
+                <span className="flex-1 font-semibold">
+                  Excel completo · Pendentes + Programados + Backorders
+                </span>
                 <span className="text-[10px] text-muted-foreground">
                   {operationalExportRows.length}
                 </span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={exportAvailableExcel} className="gap-2">
+              <DropdownMenuItem
+                onClick={exportAvailableExcel}
+                disabled={isExporting || loading}
+                className="gap-2"
+              >
                 <FileSpreadsheet className="h-4 w-4 text-emerald-500" />
                 <span className="flex-1">Baixar somente pendentes</span>
                 <span className="text-[10px] text-muted-foreground">
@@ -838,7 +739,7 @@ function CorretivaNovoPage() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={exportProgrammedExcel}
-                disabled={!programmedExportRows.length}
+                disabled={!programmedExportRows.length || isExporting || loading}
                 className="gap-2"
               >
                 <CalendarCheck2 className="h-4 w-4 text-sky-400" />
@@ -847,7 +748,11 @@ function CorretivaNovoPage() {
                   {programmedExportRows.length}
                 </span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={exportAvailablePDF} className="gap-2">
+              <DropdownMenuItem
+                onClick={exportAvailablePDF}
+                disabled={isExporting || loading}
+                className="gap-2"
+              >
                 <Printer className="h-4 w-4 text-primary" />
                 Imprimir todos disponíveis (PDF)
               </DropdownMenuItem>
@@ -861,13 +766,19 @@ function CorretivaNovoPage() {
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-white/[0.025] [&::-webkit-details-marker]:hidden sm:px-6">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold tracking-tight text-foreground">Montador de Backorders</span>
-                <Badge variant="outline" className="border-amber-300/30 bg-[linear-gradient(145deg,rgba(251,191,36,0.14),rgba(245,158,11,0.055))] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_-20px_rgba(245,158,11,0.8)]">
+                <span className="text-sm font-semibold tracking-tight text-foreground">
+                  Montador de Backorders
+                </span>
+                <Badge
+                  variant="outline"
+                  className="border-amber-300/30 bg-[linear-gradient(145deg,rgba(251,191,36,0.14),rgba(245,158,11,0.055))] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_-20px_rgba(245,158,11,0.8)]"
+                >
                   Área exclusiva
                 </Badge>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Importe uma planilha de Backorder, classifique automaticamente os chamados por equipe e gere o Excel pronto para impressão.
+                Importe uma planilha de Backorder, classifique automaticamente os chamados por
+                equipe e gere o Excel pronto para impressão.
               </p>
             </div>
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
@@ -882,13 +793,32 @@ function CorretivaNovoPage() {
             <div className="relative w-full xl:w-[320px] xl:flex-none">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Buscar OS, solicitante, ativo, local..."
+                placeholder={
+                  searchField === "predio"
+                    ? "Ex.: A160, A 160 ou 160"
+                    : searchField === "solicitante"
+                      ? "Nome do solicitante"
+                      : "Buscar OS, solicitante, prédio, local…"
+                }
+                aria-label="Buscar chamados"
                 className="h-11 rounded-xl border-white/10 bg-white/5 pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
 
+            <select
+              aria-label="Campo da busca"
+              value={searchField}
+              onChange={(e) => setSearchField(e.target.value as CorrectiveSearchField)}
+              className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm xl:w-auto"
+            >
+              {Object.entries(CORRECTIVE_SEARCH_FIELDS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
             <div className="flex flex-1 flex-wrap items-center gap-2 xl:justify-end">
               <Button
                 type="button"
@@ -1044,10 +974,7 @@ function CorretivaNovoPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="glass"
-                    className="h-11 gap-2 rounded-xl border-white/10 px-5"
-                  >
+                  <Button variant="glass" className="h-11 gap-2 rounded-xl border-white/10 px-5">
                     <ArrowUpDown className="h-4 w-4" />
                     <span className="font-medium">
                       {sortOrder === "recent" ? "Mais recentes" : "Mais antigos"}
@@ -1110,6 +1037,24 @@ function CorretivaNovoPage() {
           </div>
         </GlassCard>
 
+        {!loading && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 text-sm"
+            aria-live="polite"
+            aria-busy={search !== deferredSearch}
+          >
+            <p className="text-muted-foreground">
+              {search !== deferredSearch
+                ? "Atualizando busca…"
+                : `${filtered.length} chamados encontrados · ${visible.start}–${visible.end} na tela`}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              O Excel completo inclui todos os chamados abertos de todas as equipes, além desta
+              página.
+            </p>
+          </div>
+        )}
+
         {loading ? (
           <BrandedLoadingState
             label="Carregando corretivas"
@@ -1122,9 +1067,7 @@ function CorretivaNovoPage() {
               <Search className="h-6 w-6 text-muted-foreground" />
             </div>
             <div>
-              <p className="font-medium text-white">
-                Nenhuma Ordem de Serviço encontrada
-              </p>
+              <p className="font-medium text-white">Nenhuma Ordem de Serviço encontrada</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Importe uma planilha ou aguarde a sincronização.
               </p>
@@ -1151,13 +1094,10 @@ function CorretivaNovoPage() {
                 : "flex flex-col gap-3",
             )}
           >
-            {filtered.map((os) => {
+            {visible.rows.map((os) => {
               const completed = isCompletedStatus(os.status);
               const isReopening = reopeningId === String(os.id);
-              const programReservation = findProgramReservation(
-                os,
-                programReservations,
-              );
+              const programReservation = findProgramReservation(os, reservationIndex);
               const backorder = backorderFor(os);
               const pendingReprogramming = isPendingReprogramming(os);
 
@@ -1166,8 +1106,7 @@ function CorretivaNovoPage() {
                   key={os.id}
                   className={cn(
                     "group cursor-pointer border-white/[0.08] bg-background/45 p-0 transition-all duration-300 hover:border-white/15 hover:bg-white/[0.05]",
-                    completed &&
-                      "border-emerald-400/20 shadow-[0_0_0_1px_rgba(52,211,153,0.05)]",
+                    completed && "border-emerald-400/20 shadow-[0_0_0_1px_rgba(52,211,153,0.05)]",
                     programReservation &&
                       "border-sky-400/25 shadow-[0_0_0_1px_rgba(56,189,248,0.07)]",
                     pendingReprogramming &&
@@ -1247,8 +1186,8 @@ function CorretivaNovoPage() {
                             </Badge>
                             <span className="text-[9px] text-sky-100/70">
                               {reservationDayLabel(programReservation.dayIndex) ||
-                                "Semana programada"} ·{" "}
-                              {formatReservationPeriod(programReservation)} ·{" "}
+                                "Semana programada"}{" "}
+                              · {formatReservationPeriod(programReservation)} ·{" "}
                               {programReservation.equipe}
                             </span>
                           </div>
@@ -1262,9 +1201,7 @@ function CorretivaNovoPage() {
                         <h3
                           className={cn(
                             "text-[15px] font-semibold leading-6 text-white/95 transition-colors group-hover:text-white md:text-base",
-                            viewMode === "list"
-                              ? "line-clamp-3"
-                              : "line-clamp-4 min-h-[6rem]",
+                            viewMode === "list" ? "line-clamp-3" : "line-clamp-4 min-h-[6rem]",
                           )}
                         >
                           {os.nome_os || "Sem descrição informada"}
@@ -1347,10 +1284,7 @@ function CorretivaNovoPage() {
                             onPointerDown={(event) => event.stopPropagation()}
                             onClick={(event) => {
                               event.stopPropagation();
-                              void handleReturnToProgrammingQueue(
-                                os,
-                                programReservation,
-                              );
+                              void handleReturnToProgrammingQueue(os, programReservation);
                             }}
                             title="Devolver imediatamente este chamado para a lista de corretivas"
                           >
@@ -1369,7 +1303,8 @@ function CorretivaNovoPage() {
                       {completed && (
                         <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-3">
                           <p className="text-center text-[9px] leading-4 text-emerald-200/70">
-                            Abra o chamado para conferir a conclusão no Histórico e eliminar tentativas repetidas.
+                            Abra o chamado para conferir a conclusão no Histórico e eliminar
+                            tentativas repetidas.
                           </p>
                           <Button
                             type="button"
@@ -1395,6 +1330,34 @@ function CorretivaNovoPage() {
               );
             })}
           </div>
+        )}
+        {!loading && filtered.length > 0 && (
+          <nav
+            aria-label="Páginas dos chamados"
+            className="flex flex-wrap items-center justify-center gap-3 border-t border-border pt-4"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={visible.page === 1}
+              onClick={() => setPage(visible.page - 1)}
+            >
+              <ChevronLeft className="mr-1 h-4 w-4" />
+              Anterior
+            </Button>
+            <span className="text-sm tabular-nums">
+              Página {visible.page} de {visible.pages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={visible.page === visible.pages}
+              onClick={() => setPage(visible.page + 1)}
+            >
+              Próxima
+              <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
+          </nav>
         )}
       </div>
 
