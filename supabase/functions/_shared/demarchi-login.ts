@@ -26,10 +26,11 @@ export function clientAuthIdentity(value: string) {
 }
 
 export const CLIENT_TEMPORARY_PASSWORD = "123456";
-export const CLIENT_NEW_PASSWORD_MIN_LENGTH = 8;
+export const CLIENT_NEW_PASSWORD_MIN_LENGTH = 6;
 export function isValidClientNewPassword(value: string) {
-  return value !== CLIENT_TEMPORARY_PASSWORD &&
-    value.length >= CLIENT_NEW_PASSWORD_MIN_LENGTH &&
-    new TextEncoder().encode(value).length <= 72 &&
-    /[\p{L}]/u.test(value) && /[0-9]/.test(value);
+  // Validate the exact submitted password: do not silently trim or normalize it.
+  return value.trim() !== CLIENT_TEMPORARY_PASSWORD &&
+    value.trim().length > 0 &&
+    Array.from(value).length >= CLIENT_NEW_PASSWORD_MIN_LENGTH &&
+    new TextEncoder().encode(value).length <= 72;
 }

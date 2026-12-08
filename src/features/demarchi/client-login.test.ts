@@ -42,14 +42,20 @@ describe("Sherwin client authentication", () => {
 });
 
 describe("first access password", () => {
-  it("rejects the shared temporary password, short and numeric-only replacements", () => {
-    expect(isValidClientNewPassword("123456")).toBe(false);
-    expect(isValidClientNewPassword("abc123")).toBe(false);
-    expect(isValidClientNewPassword("12345678")).toBe(false);
-    expect(isValidClientNewPassword("abcdefgh")).toBe(false);
-  });
-  it("accepts personal replacements and rejects bcrypt overflow", () => {
-    expect(isValidClientNewPassword("Manutencao42")).toBe(true);
+  it.each(["123456", " 123456 ", "12345", "abc", "      ", ""])(
+    "rejects temporary, short or empty passwords: %s",
+    (password) => expect(isValidClientNewPassword(password)).toBe(false),
+  );
+  it.each(["654321", "abcdef", "@@@###", "abc@12", "Manutencao42", "  abc123  "])(
+    "accepts numeric, alphabetic, symbol or mixed passwords: %s",
+    (password) => expect(isValidClientNewPassword(password)).toBe(true),
+  );
+  it("respects the bcrypt byte limit and counts Unicode characters", () => {
+    expect(isValidClientNewPassword("a".repeat(72))).toBe(true);
+    expect(isValidClientNewPassword("a".repeat(73))).toBe(false);
+    expect(isValidClientNewPassword("é".repeat(36))).toBe(true);
     expect(isValidClientNewPassword("é".repeat(36) + "1")).toBe(false);
+    expect(isValidClientNewPassword("😀😀😀")).toBe(false);
+    expect(isValidClientNewPassword("😀😀😀😀😀😀")).toBe(true);
   });
 });
