@@ -7,7 +7,7 @@ export function PulsarPulseLogo({ className = "" }: { className?: string }) {
   const clipId = `pulsar-pulse-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const pulse = "M 20 180 L 212 179 L 242 92 L 284 236 L 308 179 L 448 178";
   return (
-    <span className={`pulsar-pulse-logo ${className}`}>
+    <div className={`pulsar-pulse-logo ${className}`}>
       <img
         src="/pulsar-one-oficial.png"
         alt="Pulsar One"
@@ -23,10 +23,10 @@ export function PulsarPulseLogo({ className = "" }: { className?: string }) {
           </clipPath>
         </defs>
         <g clipPath={`url(#${clipId})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path className="pulsar-pulse-beam pulsar-pulse-halo" d={pulse} pathLength={100} stroke="#7deaff" strokeWidth={15} />
-          <path className="pulsar-pulse-beam pulsar-pulse-core" d={pulse} pathLength={100} stroke="#ffffff" strokeWidth={6} />
+          <path className="pulsar-pulse-beam pulsar-pulse-halo" d={pulse} pathLength={100} stroke="#7deaff" strokeWidth={22} />
+          <path className="pulsar-pulse-beam pulsar-pulse-core" d={pulse} pathLength={100} stroke="#ffffff" strokeWidth={9} />
         </g>
       </svg>
-    </span>
+    </div>
   );
 }
