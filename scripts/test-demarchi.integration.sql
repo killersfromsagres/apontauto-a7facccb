@@ -63,7 +63,7 @@ do $$ declare t public.dem_tickets; person uuid; plan uuid; n integer; begin
   update public.dem_tickets set priority='alta',status='programado',scheduled_for=current_date,assigned_to=person
     where id=(select id from dem_test_tickets where label='client1') returning * into t;
   if t.deadline-t.created_at<>interval '7 days' or t.version<>2 then raise exception '7-day SLA or version failed'; end if;
-  begin update public.dem_tickets set status='concluido',resolution='Reparo executado.' where id=t.id; raise exception 'UNEXPECTED completion without time entry';
+  begin update public.dem_tickets set status='concluido',resolution='' where id=t.id; raise exception 'UNEXPECTED completion without resolution';
   exception when others then if sqlerrm like 'UNEXPECTED%' then raise; end if; end;
   insert into public.dem_worklogs(ticket_id,person_id,minutes,description) values(t.id,person,60,'Reparo executado.');
   update public.dem_tickets set status='concluido',resolution='Reparo executado.' where id=t.id;
@@ -75,7 +75,9 @@ do $$ declare t public.dem_tickets; person uuid; plan uuid; n integer; begin
   n:=public.dem_generate_preventives(current_date);
   if n<>0 then raise exception 'Preventive duplicate generated'; end if;
   if (select next_due from public.dem_preventive_plans where id=plan)<>(current_date+interval '1 month')::date then raise exception 'Monthly calendar recurrence failed'; end if;
-  select * into t from public.dem_tickets where id=(select id from dem_test_tickets where label='client2');
+  update public.dem_tickets set status='concluido',assigned_to=null,resolution='Reparo executado sem apontamento individual.' where id=(select id from dem_test_tickets where label='client2') returning * into t;
+  if not found or t.status<>'concluido' or t.assigned_to is not null or t.completed_at is null or exists(select 1 from public.dem_worklogs where ticket_id=t.id) then raise exception 'Optional collaborator completion failed'; end if;
+  insert into dem_test_results values('completion without collaborator or time entry',true);
   begin perform public.dem_archive_ticket(t.id,t.version+1,'Teste versão incorreta'); raise exception 'UNEXPECTED stale archive'; exception when others then if sqlerrm like 'UNEXPECTED%' then raise; end if; end;
   perform public.dem_archive_ticket(t.id,t.version,'Teste de arquivamento');
   if exists(select 1 from public.dem_tickets where id=t.id) then raise exception 'Archived request visible'; end if;

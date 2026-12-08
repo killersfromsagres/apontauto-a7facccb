@@ -6,15 +6,17 @@ import {
   AnimatePresence,
   motion,
   useMotionValue,
+  useReducedMotion,
   useSpring,
   useTransform,
 } from "framer-motion";
-import { MapPin } from "lucide-react";
+import { MapPin, ArrowUpRight } from "lucide-react";
 
 interface LocationMapProps {
   location?: string;
   coordinates?: string;
   className?: string;
+  mapsHref?: string;
 }
 
 const horizontalStreets = [20, 50, 80];
@@ -24,7 +26,9 @@ export function LocationMap({
   location = "Maria Servidei Demarchi, 123 · Demarchi · São Bernardo do Campo - SP",
   coordinates = "Demarchi · São Bernardo do Campo, SP",
   className,
+  mapsHref,
 }: LocationMapProps) {
+  const reducedMotion = useReducedMotion();
   const [isHovered, setIsHovered] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -37,7 +41,7 @@ export function LocationMap({
   const springRotateY = useSpring(rotateY, { stiffness: 300, damping: 30 });
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || reducedMotion || window.matchMedia("(pointer: coarse)").matches) return;
     const rect = containerRef.current.getBoundingClientRect();
     mouseX.set(event.clientX - (rect.left + rect.width / 2));
     mouseY.set(event.clientY - (rect.top + rect.height / 2));
@@ -61,29 +65,29 @@ export function LocationMap({
   return (
     <motion.div
       ref={containerRef}
-      role="button"
-      tabIndex={0}
-      aria-expanded={isExpanded}
-      aria-label={`${isExpanded ? "Recolher" : "Expandir"} mapa de ${location}`}
+      role={mapsHref ? undefined : "button"}
+      tabIndex={mapsHref ? undefined : 0}
+      aria-expanded={mapsHref ? undefined : isExpanded}
+      aria-label={mapsHref ? undefined : `${isExpanded ? "Recolher" : "Expandir"} mapa de ${location}`}
       className={`relative cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#6ea8ff]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#07111f] ${className ?? ""}`}
       style={{ perspective: 1000 }}
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={handleMouseLeave}
-      onClick={toggleExpanded}
-      onKeyDown={handleKeyDown}
+      onClick={mapsHref ? undefined : toggleExpanded}
+      onKeyDown={mapsHref ? undefined : handleKeyDown}
     >
       <motion.div
         className="relative overflow-hidden rounded-2xl border border-[#78aef7]/20 bg-[#06152b] shadow-[0_18px_45px_rgba(0,20,50,0.38)]"
         style={{
-          rotateX: springRotateX,
-          rotateY: springRotateY,
+          rotateX: reducedMotion ? 0 : springRotateX,
+          rotateY: reducedMotion ? 0 : springRotateY,
           transformStyle: "preserve-3d",
         }}
         animate={{
-          width: isExpanded ? 360 : 260,
-          height: isExpanded ? 280 : 156,
-          y: isHovered ? -2 : 0,
+          width: mapsHref ? "100%" : isExpanded ? 360 : 260,
+          height: mapsHref ? 170 : isExpanded ? 280 : 156,
+          y: !reducedMotion && isHovered ? -2 : 0,
         }}
         transition={{ type: "spring", stiffness: 400, damping: 35 }}
       >
@@ -194,7 +198,7 @@ export function LocationMap({
 
         <motion.div
           className="absolute left-[53%] top-[44%] z-20 -translate-x-1/2 -translate-y-1/2"
-          animate={{ y: isHovered ? -5 : 0, scale: isExpanded ? 1.05 : 1 }}
+          animate={{ y: !reducedMotion && isHovered ? -5 : 0, scale: !reducedMotion && isExpanded ? 1.05 : 1 }}
           transition={{ type: "spring", stiffness: 320, damping: 22 }}
         >
           <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#3b82f6]/20 blur-md" />
@@ -203,8 +207,8 @@ export function LocationMap({
           </span>
           <motion.span
             className="absolute left-1/2 top-1/2 -z-10 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#7dd3fc]/50"
-            animate={{ scale: [1, 1.8], opacity: [0.7, 0] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
+            animate={reducedMotion ? { scale: 1, opacity: 0.35 } : { scale: [1, 1.8], opacity: [0.7, 0] }}
+            transition={{ duration: 2, repeat: reducedMotion ? 0 : Infinity, ease: "easeOut" }}
           />
         </motion.div>
 
@@ -232,9 +236,12 @@ export function LocationMap({
         </div>
 
         <div className="absolute right-3 top-3 z-20 rounded-full border border-[#8fc3ff]/20 bg-[#04111f]/65 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#b8d8ff]/70 backdrop-blur-md">
-          {isExpanded ? "Clique para recolher" : "Ver localização"}
+          {mapsHref ? <span className="inline-flex items-center gap-1">Google Maps <ArrowUpRight size={11} aria-hidden /></span> : isExpanded ? "Clique para recolher" : "Ver localização"}
         </div>
       </motion.div>
+      {mapsHref && (
+        <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="pulsar-map-direct-link absolute inset-0 z-30 rounded-2xl" aria-label={`Abrir ${location} no Google Maps em nova aba`} />
+      )}
     </motion.div>
   );
 }

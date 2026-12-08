@@ -277,6 +277,12 @@ function AuthPage() {
 
   return (
     <div className="auth-bg pulsar-auth-shell pulsar-auth-refined relative flex min-h-dvh flex-col items-center px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <header className="pulsar-auth-topbar relative z-20 w-full">
+        <a href="/cliente" className="pulsar-auth-top-portal" aria-label="Portal do cliente — abrir e acompanhar chamados">
+          <LogIn size={19} strokeWidth={1.8} aria-hidden />
+          <span>Portal do cliente</span>
+        </a>
+      </header>
       <main className="pulsar-auth-main relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
           <PulsarPulseLogo className="pulsar-auth-brand mb-6 w-full" />
@@ -498,13 +504,6 @@ function AuthPage() {
                   )}
                 </button>
               </form>
-
-              <div className="pulsar-auth-client-area">
-                <a href="/cliente" className="pulsar-auth-portal-discreet" aria-label="Portal do cliente — abrir e acompanhar chamados">
-                  <LogIn size={17} strokeWidth={1.8} aria-hidden />
-                  <span>Portal do cliente</span>
-                </a>
-              </div>
 
               <p className="mt-6 text-center text-[10px] uppercase tracking-[0.16em] text-slate-500">
                 Sistema verificado · Acesso auditado

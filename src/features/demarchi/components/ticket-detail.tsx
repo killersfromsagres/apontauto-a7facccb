@@ -169,7 +169,7 @@ export function TicketDetail({
                 {Object.entries(TEAMS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </Field>
-            <Field label="Colaborador responsável">
+            <Field label="Colaborador responsável (opcional)">
               <select value={assigned} onChange={(e) => setAssigned(e.target.value)}>
                 <option value="">Não atribuído</option>
                 {technicians.map((p) => (
@@ -195,7 +195,7 @@ export function TicketDetail({
               minLength={status === "concluido" ? 5 : undefined}
               required={status === "concluido"}
               onChange={(e) => setResolution(e.target.value)}
-              placeholder="Descreva a solução e registre o apontamento abaixo antes de concluir."
+              placeholder="Descreva a solução realizada para concluir o chamado."
             />
           </Field>
           <button className="dem-btn" disabled={busy}>
@@ -220,7 +220,8 @@ export function TicketDetail({
             }, "Apontamento registrado.");
           }}
         >
-          <h3>Apontar atividade realizada</h3>
+          <h3>Apontar atividade realizada (opcional)</h3>
+          <p>Registre as horas de um colaborador quando necessário. O apontamento não é exigido para concluir o chamado.</p>
           <div className="dem-form-grid">
             <Field label="Colaborador">
               <select required value={person} onChange={(e) => setPerson(e.target.value)}>

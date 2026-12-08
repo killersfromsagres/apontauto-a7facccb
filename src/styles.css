@@ -2503,3 +2503,15 @@ main:focus:not(:focus-visible) {
 @media(max-width:1023px) { .pulsar-auth-refined .pulsar-auth-main { padding:12px 0 0; } .pulsar-auth-refined .pulsar-auth-location-mobile { display:flex; } }
 @media(min-width:1024px) { .pulsar-auth-refined .pulsar-auth-location-mobile { display:none; } }
 @media(prefers-reduced-motion:reduce) { .pulsar-auth-refined .pulsar-auth-card { transform:none!important; transition:none; } .pulsar-auth-portal-discreet { transition:none; } }
+
+/* Unframed client access and original animated operation map. */
+.pulsar-auth-refined .pulsar-auth-topbar { display:flex; justify-content:flex-end; max-width:none; padding:0 clamp(4px,2vw,28px); flex:0 0 auto; }
+.pulsar-auth-top-portal { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:0 4px; border:0; border-radius:0; box-shadow:none; background:transparent; color:#fff; font-size:14px; font-weight:550; text-decoration:none; transition:color .18s ease; }
+.pulsar-auth-top-portal:hover { color:#b4e4ff; background:transparent; }
+.pulsar-auth-top-portal:focus-visible,.pulsar-map-direct-link:focus-visible { outline:2px solid #9edfff; outline-offset:4px; }
+.pulsar-auth-operation-map { width:min(100%,320px); margin-top:22px; }
+.pulsar-auth-operation-label { font-size:11px; font-weight:600; letter-spacing:.10em; text-transform:uppercase; color:#c4d9eb; margin-bottom:10px; }
+.pulsar-auth-refined .pulsar-auth-location-mobile { width:min(100%,320px); margin-top:0; padding:0; }
+@media(max-width:1023px) { .pulsar-auth-refined .pulsar-auth-location-mobile { display:block; } .pulsar-auth-refined .pulsar-auth-main { padding-top:0; } }
+@media(min-width:1024px) { .pulsar-auth-refined .pulsar-auth-location-mobile { display:none; } }
+@media(prefers-reduced-motion:reduce) { .pulsar-auth-top-portal { transition:none; } }
