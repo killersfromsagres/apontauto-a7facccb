@@ -7,6 +7,7 @@ import {
   locationText,
   productivity,
   protocol,
+  ticketUpdateValues,
   type DemAsset,
   type DemTicket,
 } from "./domain";
@@ -137,5 +138,19 @@ describe("Demarchi service desk", () => {
   });
   it("creates legible sequential protocols", () => {
     expect(protocol(12)).toBe("DEM-OS-000012");
+  });
+});
+
+describe("Ticket update compatibility", () => {
+  it("closes a legacy ticket without sending the missing team column", () => {
+    expect(ticketUpdateValues(ticket(), { status: "concluido", team: null, resolution: "Reparo realizado" })).toEqual({ status: "concluido", resolution: "Reparo realizado" });
+  });
+  it("keeps an explicit new or changed team in the update", () => {
+    expect(ticketUpdateValues(ticket(), { team: "eletrica" })).toEqual({ team: "eletrica" });
+    expect(ticketUpdateValues(ticket({ team: "civil" }), { team: "hidraulica" })).toEqual({ team: "hidraulica" });
+  });
+  it("omits an unchanged team but preserves an explicit removal", () => {
+    expect(ticketUpdateValues(ticket({ team: "civil" }), { team: "civil", status: "programado" })).toEqual({ status: "programado" });
+    expect(ticketUpdateValues(ticket({ team: "civil" }), { team: null })).toEqual({ team: null });
   });
 });

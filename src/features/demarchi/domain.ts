@@ -47,6 +47,13 @@ export interface DemTicket {
   preventive_plan_id: string | null;
   version: number;
 }
+// Do not send unchanged optional columns to older database installations.
+// Explicit team assignments must still be persisted; never silently drop them.
+export function ticketUpdateValues(ticket: DemTicket, input: Partial<DemTicket>): Partial<DemTicket> {
+  const values = { ...input };
+  if (values.team === undefined || (values.team ?? null) === (ticket.team ?? null)) delete values.team;
+  return values;
+}
 export interface DemPlan {
   id: string;
   source_key: string | null;

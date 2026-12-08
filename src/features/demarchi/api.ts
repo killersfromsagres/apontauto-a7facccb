@@ -1,11 +1,17 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { DemAsset, DemEvent, DemPerson, DemPlan, DemTicket, DemWorklog, Team } from "./domain";
+import { ticketUpdateValues, type DemAsset, type DemEvent, type DemPerson, type DemPlan, type DemTicket, type DemWorklog, type Team } from "./domain";
 
 // The additive migration is versioned separately from the legacy generated types.
 const db = supabase as any;
 export const DEM_QUERY_KEY = ["demarchi"];
 export function dbError(error: any): never {
-  if (/42P01|PGRST20[245]/.test(error?.code ?? ""))
+  const code = String(error?.code ?? "");
+  const detail = String(error?.message ?? "");
+  if ((code === "PGRST204" || code === "42703") && /\bteam\b/i.test(detail))
+    throw new Error("A atualização de equipes da Central Demarchi ainda não está disponível no banco. O chamado não foi salvo. Solicite a aplicação da migração 20261208120000 e tente novamente.");
+  if (code === "PGRST202" && /dem_archive_ticket/i.test(detail))
+    throw new Error("O arquivamento depende da atualização 20261208120000 do banco. Nenhum chamado foi excluído.");
+  if (/^(42P01|PGRST20[245]|42703)$/.test(code))
     throw new Error(
       "A ativação do banco da Central Demarchi está pendente. Peça ao administrador para aplicar a migração de instalação.",
     );
@@ -76,7 +82,7 @@ export async function archiveTicket(ticket: DemTicket, reason: string) {
 export async function updateTicket(ticket: DemTicket, input: Partial<DemTicket>) {
   const { data, error } = await db
     .from("dem_tickets")
-    .update(input)
+    .update(ticketUpdateValues(ticket, input))
     .eq("id", ticket.id)
     .eq("version", ticket.version)
     .select()
