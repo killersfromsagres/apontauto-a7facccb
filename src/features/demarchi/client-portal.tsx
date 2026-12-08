@@ -406,7 +406,7 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
           <div>
             <h2>Chamado enviado. Pode deixar com a gente.</h2>
             <p>
-              <strong>{protocol(success.number)}</strong> · Prazo até{" "}
+              <strong>OS {protocol(success.number)}</strong> · Prazo até{" "}
               {dateLabel(success.deadline, true)}
             </p>
             <p>Você acompanha as atualizações nesta página.</p>
@@ -478,7 +478,7 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
               {currentTickets.slice(0, visibleCount).map((t) => (
                 <button type="button" className="dem-client-ticket" data-status={t.status} key={t.id} onClick={() => setSelected(t.id)}>
                   <div>
-                    <small>{protocol(t.number)}</small>
+                    <small className="dem-client-os"><span>OS</span><strong>{protocol(t.number)}</strong></small>
                     <StatusBadge ticket={t} />
                   </div>
                   <h3>{t.title}</h3>

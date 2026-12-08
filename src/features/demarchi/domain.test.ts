@@ -8,6 +8,8 @@ import {
   locationText,
   productivity,
   protocol,
+  osLabel,
+  matchesOsNumber,
   ticketUpdateValues,
   type DemAsset,
   type DemTicket,
@@ -137,8 +139,15 @@ describe("Demarchi service desk", () => {
       completed: 1,
     });
   });
-  it("creates legible sequential protocols", () => {
-    expect(protocol(12)).toBe("DEM-OS-000012");
+  it("formats a numeric OS without changing its sequence", () => {
+    expect(protocol(12)).toBe("000012");
+    expect(protocol(1234567)).toBe("1234567");
+    expect(osLabel(12)).toBe("OS 000012");
+  });
+  it("finds numeric OS identifiers with or without leading zeroes and legacy labels", () => {
+    for (const q of ["12", "000012", "OS 000012", "DEM-OS-000012"]) expect(matchesOsNumber(12, q)).toBe(true);
+    expect(matchesOsNumber(12, "OS 000013")).toBe(false);
+    expect(matchesOsNumber(12, "OS")).toBe(false);
   });
 });
 

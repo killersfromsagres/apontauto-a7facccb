@@ -2,7 +2,6 @@ import { downloadBlob } from "@/lib/download";
 import {
   locationText,
   PRIORITIES,
-  protocol,
   STATUSES,
   TEAMS,
   teamLabel,
@@ -12,7 +11,7 @@ import {
   type DemWorklog,
 } from "./domain";
 
-/** A dated snapshot of the current filtered queue, with stable protocol links. */
+/** A dated snapshot of the current filtered queue, with stable OS numbers. */
 export async function exportTickets(
   tickets: DemTicket[],
   assets: DemAsset[],
@@ -26,7 +25,7 @@ export async function exportTickets(
   function addQueueSheet(name: string, selection: DemTicket[]) {
   const sheet = book.addWorksheet(name, { views: [{ state: "frozen", ySplit: 5 }] });
   const headers = [
-    "Protocolo",
+    "OS",
     "Solicitante",
     "E-mail",
     "Chamado",
@@ -87,7 +86,7 @@ export async function exportTickets(
       );
     };
     const row = sheet.addRow([
-      protocol(ticket.number),
+      ticket.number,
       ticket.requester_name,
       ticket.requester_email,
       ticket.title,
@@ -112,6 +111,7 @@ export async function exportTickets(
       if (row.number % 2 === 0)
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F6FA" } };
     });
+    row.getCell(1).numFmt = "000000";
     [10, 11].forEach((n) => (row.getCell(n).numFmt = "dd/mm/yyyy hh:mm"));
     row.getCell(13).numFmt = "dd/mm/yyyy";
     row.getCell(15).numFmt = "0.00";

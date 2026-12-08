@@ -122,7 +122,13 @@ export function groupClientTickets<T extends Pick<DemTicket, "status">>(tickets:
   }
   return groups;
 }
-export const protocol = (number: number) => `DEM-OS-${String(number).padStart(6, "0")}`;
+// The public OS number is numeric; the database sequence and IDs remain unchanged.
+export const protocol = (number: number) => String(number).padStart(6, "0");
+export const osLabel = (number: number) => `OS ${protocol(number)}`;
+export function matchesOsNumber(number: number, query: string) {
+  const match = query.trim().match(/^(?:(?:DEM-OS|OS)\s*[-:º#]?\s*)?(\d+)$/i);
+  return !!match && Number(match[1]) === number;
+}
 export function dueState(ticket: Pick<DemTicket, "deadline" | "status">, now = Date.now()) {
   if (isClosed(ticket.status)) return "encerrado";
   const ms = new Date(ticket.deadline).getTime() - now;

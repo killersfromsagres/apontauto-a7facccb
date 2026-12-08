@@ -39,7 +39,8 @@ import {
   locationText,
   locationIndex,
   productivity,
-  protocol,
+  osLabel,
+  matchesOsNumber,
   PRIORITIES,
   STATUSES,
   TEAMS,
@@ -117,9 +118,9 @@ function AdminWorkspace() {
           if (status === "pendentes" && isClosed(t.status)) return false;
           if (status && status !== "pendentes" && t.status !== status) return false;
           if (building && !assetPath(t.asset_id, assets).some((a) => a.id === building)) return false;
-          return `${protocol(t.number)} ${t.title} ${t.requester_name} ${locations.get(t.asset_id)}`
+          return matchesOsNumber(t.number, search) || `${osLabel(t.number)} ${t.title} ${t.requester_name} ${locations.get(t.asset_id)}`
             .toLowerCase()
-            .includes(search.toLowerCase());
+            .includes(search.trim().toLowerCase());
         })
         .sort(compareTickets),
     [tickets, priority, status, building, search, locations, tab, teamFilter, assets],
@@ -261,7 +262,7 @@ function AdminWorkspace() {
                       setSearch(v);
                       setPage(0);
                     }}
-                    placeholder="Buscar protocolo, solicitante, problema ou local"
+                    placeholder="Buscar nº da OS, solicitante, problema ou local"
                   />
                   <select
                     aria-label="Filtrar criticidade"
@@ -344,7 +345,7 @@ function AdminWorkspace() {
                             .filter((t) => (t.scheduled_for || "Não programados") === day)
                             .map((t) => (
                               <button key={t.id} onClick={() => setSelected(t)}>
-                                <small>{protocol(t.number)}</small>
+                                <small>{osLabel(t.number)}</small>
                                 <strong>{t.title}</strong>
                                 <p>{locations.get(t.asset_id)}</p>
                                 <footer>
@@ -365,7 +366,7 @@ function AdminWorkspace() {
                       <table className="dem-table">
                         <thead>
                           <tr>
-                            <th>Protocolo / chamado</th>
+                            <th>OS / chamado</th>
                             <th>Solicitante</th>
                             <th>Local</th>
                             <th>Criticidade</th>
@@ -382,7 +383,7 @@ function AdminWorkspace() {
                               className={dueState(t) === "vencido" ? "dem-row-late" : ""}
                             >
                               <td>
-                                <small className="dem-mono">{protocol(t.number)}</small>
+                                <small className="dem-mono">{osLabel(t.number)}</small>
                                 <button className="dem-table-title" onClick={() => setSelected(t)}>
                                   {t.title}
                                 </button>
@@ -427,7 +428,7 @@ function AdminWorkspace() {
                     <div className="dem-mobile-ticket-list">
                       {filtered.slice(page * 50, (page + 1) * 50).map((t) => (
                         <button key={t.id} onClick={() => setSelected(t)}>
-                          <small>{protocol(t.number)}</small>
+                          <small>{osLabel(t.number)}</small>
                           <strong>{t.title}</strong>
                           <p>
                             {t.requester_name} · {teamLabel(t.team)} · {locations.get(t.asset_id)}

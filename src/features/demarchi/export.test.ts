@@ -66,11 +66,13 @@ describe("queue spreadsheet export", () => {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await blob.arrayBuffer());
     const sheet = workbook.getWorksheet("Chamados")!;
-    expect(workbook.getWorksheet("Elétrica")?.getCell("A6").value).toBe("DEM-OS-000012");
+    expect(workbook.getWorksheet("Elétrica")?.getCell("A6").value).toBe(12);
     expect(workbook.getWorksheet("Civil")?.rowCount).toBe(5);
     expect(workbook.getWorksheet("Hidráulica")?.rowCount).toBe(5);
     expect(sheet.getCell("Q6").value).toBe("Elétrica");
-    expect(sheet.getCell("A6").value).toBe("DEM-OS-000012");
+    expect(sheet.getCell("A5").value).toBe("OS");
+    expect(sheet.getCell("A6").value).toBe(12);
+    expect(sheet.getCell("A6").numFmt).toBe("000000");
     expect(sheet.getCell("I6").value).toBe(7);
     expect(sheet.getCell("O6").value).toBe(1.5);
     expect((sheet.getCell("J6").value as Date).toISOString()).toBe("2026-11-17T12:30:00.000Z");

@@ -5,6 +5,7 @@ import { addComment, addWorklog, archiveTicket, ticketEvents, updateTicket } fro
 import {
   locationText,
   protocol,
+  osLabel,
   STATUSES,
   PRIORITIES,
   TEAMS,
@@ -71,7 +72,7 @@ export function TicketDetail({
     }
   }
   return (
-    <Modal title={protocol(ticket.number)} close={close} light={!admin}>
+    <Modal title={osLabel(ticket.number)} close={close} light={!admin}>
       <div className="dem-ticket-heading">
         <PriorityBadge value={ticket.priority} />
         <StatusBadge ticket={ticket} />
@@ -113,7 +114,7 @@ export function TicketDetail({
       {admin && <section className="dem-note">
         {!archiveOpen ? <button type="button" className="dem-btn dem-btn-secondary" disabled={busy} onClick={() => setArchiveOpen(true)}>Excluir da fila (arquivar)</button> : <form className="dem-section-form" onSubmit={(e) => { e.preventDefault(); if (archiveCode.trim() !== protocol(ticket.number) || archiveReason.trim().length < 5) return; void act(async () => { await archiveTicket(ticket, archiveReason.trim()); close(); }, "Chamado arquivado com histórico preservado."); }}>
           <h4>Confirmar exclusão da fila</h4><p>O chamado ficará oculto da operação. O histórico e o motivo serão preservados para auditoria.</p>
-          <Field label={`Digite ${protocol(ticket.number)} para confirmar`}><input required value={archiveCode} onChange={(e) => setArchiveCode(e.target.value)} /></Field>
+          <Field label={`Digite o número da OS (${protocol(ticket.number)}) para confirmar`}><input required inputMode="numeric" autoComplete="off" value={archiveCode} onChange={(e) => setArchiveCode(e.target.value)} /></Field>
           <Field label="Motivo da exclusão"><textarea required minLength={5} maxLength={500} value={archiveReason} onChange={(e) => setArchiveReason(e.target.value)} /></Field>
           <button type="submit" className="dem-btn" disabled={busy || archiveCode.trim() !== protocol(ticket.number) || archiveReason.trim().length < 5}>Confirmar exclusão</button>
           <button type="button" className="dem-btn dem-btn-secondary" disabled={busy} onClick={() => setArchiveOpen(false)}>Manter chamado</button>
