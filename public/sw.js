@@ -1,5 +1,5 @@
-/* Apont Auto — production offline service worker */
-const VERSION = "apontauto-offline-v1-20260916";
+/* Pulsar One — production offline service worker */
+const VERSION = "apontauto-offline-v2-20261208";
 const STATIC_CACHE = `${VERSION}:static`;
 const PAGE_CACHE = `${VERSION}:pages`;
 
@@ -8,9 +8,10 @@ const PRECACHE = [
   "/auth",
   "/corretiva-novo",
   "/manifest.webmanifest",
-  "/apontauto-logo.png",
-  "/pwa-192.png",
-  "/pwa-512.png",
+  "/pulsar-one-logo.svg",
+  "/pulsar-one-mark.svg",
+  "/pulsar-one-192.png",
+  "/pulsar-one-512.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -74,7 +75,7 @@ async function networkFirstNavigation(request) {
     if (root) return root;
 
     return new Response(
-      "<!doctype html><html lang=\"pt-BR\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Apont Auto offline</title><body style=\"font-family:system-ui;background:#07101c;color:#fff;padding:32px\"><h1>Apont Auto</h1><p>Sem conexão e esta tela ainda não foi preparada neste aparelho. Conecte-se uma vez e abra Corretiva Novo para habilitar o uso offline.</p></body></html>",
+      "<!doctype html><html lang=\"pt-BR\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Pulsar One offline</title><body style=\"font-family:system-ui;background:#07101c;color:#fff;padding:32px\"><h1>Pulsar One</h1><p>Sem conexão e esta tela ainda não foi preparada neste aparelho. Conecte-se uma vez e abra Corretiva Novo para habilitar o uso offline.</p></body></html>",
       { headers: { "Content-Type": "text/html; charset=utf-8" }, status: 503 },
     );
   }
