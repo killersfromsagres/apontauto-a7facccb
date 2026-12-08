@@ -4,16 +4,16 @@ import { LegalLayout } from "@/components/legal-layout";
 export const Route = createFileRoute("/privacidade")({
   head: () => ({
     meta: [
-      { title: "Política de Privacidade — Apont Auto" },
+      { title: "Política de Privacidade — Pulsar One" },
       {
         name: "description",
         content:
-          "Entenda como o Apont Auto trata dados de acesso, registros operacionais, anexos e informações necessárias ao funcionamento da plataforma.",
+          "Entenda como o Pulsar One trata dados de acesso, registros operacionais, anexos e informações necessárias ao funcionamento da plataforma.",
       },
-      { property: "og:title", content: "Política de Privacidade — Apont Auto" },
+      { property: "og:title", content: "Política de Privacidade — Pulsar One" },
       {
         property: "og:description",
-        content: "Política de tratamento e proteção de dados do Apont Auto.",
+        content: "Política de tratamento e proteção de dados do Pulsar One.",
       },
       { property: "og:url", content: "https://apontauto.online/privacidade" },
     ],
@@ -26,11 +26,11 @@ function PrivacidadePage() {
   return (
     <LegalLayout
       title="Política de Privacidade"
-      description="Esta política apresenta, de forma objetiva, como dados pessoais e informações operacionais podem ser tratados durante o uso do Apont Auto."
+      description="Esta política apresenta, de forma objetiva, como dados pessoais e informações operacionais podem ser tratados durante o uso do Pulsar One."
       updatedAt="08/12/2026"
     >
       <p className="text-base sm:text-[17px]">
-        O <strong>Apont Auto</strong> é uma plataforma de uso corporativo e restrito. O tratamento de
+        O <strong>Pulsar One</strong> é uma plataforma de uso corporativo e restrito. O tratamento de
         informações ocorre para viabilizar autenticação, controle de acesso, operação dos módulos,
         segurança, suporte, rastreabilidade e geração de registros necessários às atividades
         realizadas na plataforma.
@@ -144,13 +144,13 @@ function PrivacidadePage() {
         próprias obrigações de segurança e privacidade.
       </p>
       <p>
-        Partes do Apont Auto utilizam infraestrutura Supabase para recursos como autenticação,
+        Partes do Pulsar One utilizam infraestrutura Supabase para recursos como autenticação,
         persistência e armazenamento, de acordo com a arquitetura vigente de cada módulo.
       </p>
 
       <h2>6. Compartilhamento e acesso por terceiros</h2>
       <p>
-        O Apont Auto não tem como finalidade comercializar dados pessoais para publicidade. As
+        O Pulsar One não tem como finalidade comercializar dados pessoais para publicidade. As
         informações podem ser acessadas por usuários autorizados da organização, por fornecedores
         técnicos necessários ao funcionamento da plataforma ou quando houver obrigação legal,
         regulatória ou ordem de autoridade competente.

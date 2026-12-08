@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
-const logo = { url: "/apontauto-logo.png" };
+const logo = { url: "/pulsar-one-mark.svg" };
 
 const institutionalLinks = [
   { to: "/sobre" as const, label: "Sobre" },
@@ -29,7 +29,7 @@ export function LegalLayout({
           <Link
             to="/"
             className="flex min-w-0 items-center gap-3.5"
-            aria-label="Voltar ao Apont Auto"
+            aria-label="Voltar ao Pulsar One"
           >
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.025]">
               <img
@@ -44,7 +44,7 @@ export function LegalLayout({
             </div>
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-semibold tracking-[-0.01em] text-white">
-                Apont Auto
+                Pulsar One
               </p>
               <p className="mt-0.5 truncate text-[10px] font-medium uppercase tracking-[0.2em] text-slate-600">
                 Institucional
@@ -80,7 +80,7 @@ export function LegalLayout({
         <div className="mx-auto max-w-4xl">
           <header className="max-w-3xl pb-12 sm:pb-16">
             <p className="mb-6 text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-600">
-              Apont Auto / Institucional
+              Pulsar One / Institucional
             </p>
             <h1 className="font-display text-3xl font-semibold leading-[1.18] tracking-[-0.035em] text-white sm:text-4xl lg:text-[2.9rem] lg:leading-[1.14]">
               {title}
@@ -122,7 +122,7 @@ export function LegalLayout({
           </nav>
 
           <div className="mt-7 flex flex-col items-center justify-between gap-3 border-t border-white/[0.05] pt-7 text-center text-[11px] leading-5 text-slate-600 lg:mt-0 lg:flex-row lg:border-0 lg:pt-0 lg:text-left">
-            <p>© {new Date().getFullYear()} Apont Auto. Uso corporativo autorizado.</p>
+            <p>© {new Date().getFullYear()} Pulsar One. Uso corporativo autorizado.</p>
             <p>Gestão operacional, manutenção, ativos, conformidade e serviços.</p>
           </div>
         </div>

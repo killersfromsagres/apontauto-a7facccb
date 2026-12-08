@@ -9,13 +9,13 @@ const whatsappUrl =
 export const Route = createFileRoute("/sobre")({
   head: () => ({
     meta: [
-      { title: "Sobre — Apont Auto" },
+      { title: "Sobre — Pulsar One" },
       {
         name: "description",
         content:
-          "Conheça o Apont Auto, plataforma corporativa para planejamento, execução, ativos, manutenção, conformidade, frota, materiais e serviços operacionais.",
+          "Conheça o Pulsar One, plataforma corporativa para planejamento, execução, ativos, manutenção, conformidade, frota, materiais e serviços operacionais.",
       },
-      { property: "og:title", content: "Sobre — Apont Auto" },
+      { property: "og:title", content: "Sobre — Pulsar One" },
       {
         property: "og:description",
         content:
@@ -82,11 +82,11 @@ const areas = [
 function SobrePage() {
   return (
     <LegalLayout
-      title="Sobre o Apont Auto"
+      title="Sobre o Pulsar One"
       description="Uma plataforma corporativa desenvolvida para organizar informações operacionais, reduzir controles paralelos e dar mais rastreabilidade ao trabalho de manutenção e serviços."
     >
       <p className="text-base sm:text-[17px]">
-        O <strong>Apont Auto</strong> reúne em um único ambiente processos que normalmente ficam
+        O <strong>Pulsar One</strong> reúne em um único ambiente processos que normalmente ficam
         distribuídos entre planilhas, mensagens, arquivos e controles independentes. A plataforma foi
         estruturada para apoiar o trabalho de planejadores, técnicos, encarregados, gestores e demais
         usuários autorizados, mantendo cada informação vinculada ao contexto operacional em que foi
@@ -117,7 +117,7 @@ function SobrePage() {
 
       <h2>Informação organizada para a rotina real</h2>
       <p>
-        O Apont Auto busca manter os registros próximos da execução real do trabalho. Isso significa
+        O Pulsar One busca manter os registros próximos da execução real do trabalho. Isso significa
         associar informações como OS, local, ativo, responsável, materiais, datas, evidências,
         abastecimentos, inspeções e históricos ao processo correspondente, facilitando consultas e
         reduzindo a dependência de controles externos.
@@ -162,7 +162,7 @@ function SobrePage() {
             href={whatsappUrl}
             target="_blank"
             rel="noreferrer"
-            aria-label="Falar sobre o Apont Auto pelo WhatsApp"
+            aria-label="Falar sobre o Pulsar One pelo WhatsApp"
             className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#20C45A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080B10]"
           >
             <WhatsAppMark className="h-5 w-5 text-white" />

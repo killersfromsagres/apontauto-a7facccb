@@ -4,16 +4,16 @@ import { LegalLayout } from "@/components/legal-layout";
 export const Route = createFileRoute("/termos")({
   head: () => ({
     meta: [
-      { title: "Termos de Uso — Apont Auto" },
+      { title: "Termos de Uso — Pulsar One" },
       {
         name: "description",
         content:
-          "Termos de uso do Apont Auto para acesso, registros, responsabilidades, segurança e utilização dos módulos da plataforma.",
+          "Termos de uso do Pulsar One para acesso, registros, responsabilidades, segurança e utilização dos módulos da plataforma.",
       },
-      { property: "og:title", content: "Termos de Uso — Apont Auto" },
+      { property: "og:title", content: "Termos de Uso — Pulsar One" },
       {
         property: "og:description",
-        content: "Condições de acesso e utilização da plataforma Apont Auto.",
+        content: "Condições de acesso e utilização da plataforma Pulsar One.",
       },
       { property: "og:url", content: "https://apontauto.online/termos" },
     ],
@@ -26,12 +26,12 @@ function TermosPage() {
   return (
     <LegalLayout
       title="Termos de Uso"
-      description="Condições para acesso e utilização do Apont Auto, incluindo responsabilidades sobre credenciais, registros operacionais, anexos, segurança e uso adequado da plataforma."
+      description="Condições para acesso e utilização do Pulsar One, incluindo responsabilidades sobre credenciais, registros operacionais, anexos, segurança e uso adequado da plataforma."
       updatedAt="08/12/2026"
     >
       <p className="text-base sm:text-[17px]">
         Estes Termos de Uso estabelecem as condições para acesso e utilização do{" "}
-        <strong>Apont Auto</strong>. Ao utilizar a plataforma, o usuário declara estar autorizado
+        <strong>Pulsar One</strong>. Ao utilizar a plataforma, o usuário declara estar autorizado
         pela organização responsável e compromete-se a utilizar os recursos de forma compatível com
         suas atribuições, permissões e procedimentos internos.
       </p>
@@ -65,7 +65,7 @@ function TermosPage() {
 
       <h2>1. Finalidade da plataforma</h2>
       <p>
-        O Apont Auto é uma plataforma corporativa de apoio à gestão operacional, manutenção e
+        O Pulsar One é uma plataforma corporativa de apoio à gestão operacional, manutenção e
         serviços. Seus módulos podem abranger planejamento PCM, ordens de serviço, preventivas,
         corretivas, backlog, execução de campo, ativos, confiabilidade, materiais, logística interna,
         segurança, conformidade, rondas, frota, abastecimentos, comunicação, históricos, indicadores,
@@ -160,7 +160,7 @@ function TermosPage() {
 
       <h2>10. Propriedade intelectual</h2>
       <p>
-        A identidade visual, o código, os componentes próprios e demais elementos do Apont Auto são
+        A identidade visual, o código, os componentes próprios e demais elementos do Pulsar One são
         protegidos pela legislação aplicável, ressalvados componentes, bibliotecas e serviços de
         terceiros sujeitos às suas próprias licenças e termos.
       </p>
@@ -174,7 +174,7 @@ function TermosPage() {
 
       <h2>12. Limitação de responsabilidade</h2>
       <p>
-        O Apont Auto é uma ferramenta de apoio à organização da operação. A plataforma não substitui
+        O Pulsar One é uma ferramenta de apoio à organização da operação. A plataforma não substitui
         inspeções obrigatórias, procedimentos de segurança, validações legais, análises técnicas ou
         responsabilidades profissionais exigidas para cada atividade. Informações imprecisas ou uso
         inadequado podem comprometer resultados, relatórios e decisões baseadas nos registros.

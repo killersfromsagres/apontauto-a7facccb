@@ -9,16 +9,16 @@ const whatsappUrl =
 export const Route = createFileRoute("/contato")({
   head: () => ({
     meta: [
-      { title: "Contato — Apont Auto" },
+      { title: "Contato — Pulsar One" },
       {
         name: "description",
         content:
-          "Canais oficiais do Apont Auto para suporte, acesso, dúvidas operacionais e assuntos de privacidade.",
+          "Canais oficiais do Pulsar One para suporte, acesso, dúvidas operacionais e assuntos de privacidade.",
       },
-      { property: "og:title", content: "Contato — Apont Auto" },
+      { property: "og:title", content: "Contato — Pulsar One" },
       {
         property: "og:description",
-        content: "Entre em contato com o suporte do Apont Auto.",
+        content: "Entre em contato com o suporte do Pulsar One.",
       },
       { property: "og:url", content: "https://apontauto.online/contato" },
     ],
@@ -43,7 +43,7 @@ function ContatoPage() {
               Fale pelo WhatsApp
             </h2>
             <p className="mt-3 text-sm leading-7 text-slate-400">
-              Canal recomendado para suporte sobre o Apont Auto, dúvidas sobre módulos, permissões,
+              Canal recomendado para suporte sobre o Pulsar One, dúvidas sobre módulos, permissões,
               funcionamento da plataforma e solicitações que precisem de acompanhamento direto.
             </p>
           </div>
@@ -52,7 +52,7 @@ function ContatoPage() {
             href={whatsappUrl}
             target="_blank"
             rel="noreferrer"
-            aria-label="Falar com o suporte do Apont Auto pelo WhatsApp"
+            aria-label="Falar com o suporte do Pulsar One pelo WhatsApp"
             className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(0,0,0,0.22)] transition-colors hover:bg-[#20C45A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080B10]"
           >
             <WhatsAppMark className="h-5 w-5 text-white" />
@@ -114,7 +114,7 @@ function ContatoPage() {
 
       <h2>Responsável pelo sistema</h2>
       <p>
-        O Apont Auto é desenvolvido e mantido por <strong>Gabriel Vitor</strong>, responsável técnico
+        O Pulsar One é desenvolvido e mantido por <strong>Gabriel Vitor</strong>, responsável técnico
         pela evolução da plataforma e pelo suporte dos recursos disponibilizados.
       </p>
     </LegalLayout>

@@ -35,7 +35,7 @@ const SECTIONS: Section[] = [
     },
     body: (
       <p>
-        O <strong>Apont Auto</strong> é um sistema corporativo de apontamento e planejamento de
+        O <strong>Pulsar One</strong> é um sistema corporativo de apontamento e planejamento de
         manutenção industrial, <strong>desenvolvido por Gabriel Vitor</strong> e disponibilizado
         exclusivamente aos colaboradores previamente cadastrados pelo administrador.
       </p>
@@ -140,7 +140,7 @@ const SECTIONS: Section[] = [
     body: (
       <p>
         Ao confirmar abaixo, você declara que <strong>leu, compreendeu e concorda</strong> com os
-        Termos de Uso e com a Política de Privacidade do Apont Auto. O aceite fica registrado com
+        Termos de Uso e com a Política de Privacidade do Pulsar One. O aceite fica registrado com
         data, hora e versão para fins de auditoria interna.
       </p>
     ),
@@ -302,7 +302,7 @@ export function TermsAcceptDialog({
               <ShieldCheck className="h-4 w-4 text-cyan-200" />
             </span>
             Termos de Uso
-            <span className="ml-1 text-[13px] font-normal text-white/50">· Apont Auto</span>
+            <span className="ml-1 text-[13px] font-normal text-white/50">· Pulsar One</span>
           </DialogTitle>
           <DialogDescription className="mt-1.5 text-[12px] leading-relaxed tracking-[-0.01em] text-white/55">
             Leia todas as seções — os ícones se acendem conforme você avança.
@@ -494,7 +494,7 @@ export function TermsAcceptDialog({
             </span>
             <span className="text-[12.5px] leading-relaxed tracking-[-0.01em] text-white/80">
               Declaro que <strong className="text-white">li, compreendi e concordo</strong> com os
-              Termos de Uso e com a Política de Privacidade do Apont Auto.
+              Termos de Uso e com a Política de Privacidade do Pulsar One.
               {!allRead && (
                 <span className="mt-1 block text-[10px] text-white/40">
                   Leia todas as seções para habilitar esta opção.
