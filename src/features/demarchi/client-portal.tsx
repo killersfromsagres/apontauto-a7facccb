@@ -44,11 +44,13 @@ import { useDemarchi } from "./use-demarchi";
 import { AssetPicker, dateLabel, Field, PriorityBadge, StatusBadge } from "./components/shared";
 import { TicketDetail } from "./components/ticket-detail";
 import { ClientPasswordGate } from "./components/client-password-gate";
+import { InactiveAccessNotice } from "./components/inactive-access-notice";
 import "./demarchi.css";
 import "./demarchi-premium.css";
 
 export function ClientPortal() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [inactiveLogin, setInactiveLogin] = useState(false);
   const [loginId, setLoginId] = useState(""),
     [password, setPassword] = useState(""),
     [logging, setLogging] = useState(false),
@@ -63,6 +65,7 @@ export function ClientPortal() {
     e.preventDefault();
     if (logging) return;
     setLoginError("");
+    setInactiveLogin(false);
     setLogging(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
@@ -72,9 +75,15 @@ export function ClientPortal() {
       if (error) throw error;
       setPassword("");
     } catch (e: any) {
-      const message = /banned|user_banned/i.test(`${e.message} ${e.code || ""}`)
-        ? "Este acesso está inativo. Fale com a administração."
-        : /invalid login/i.test(e.message)
+      // Only an explicit Auth ban gets the inactive-access presentation.
+      // Invalid credentials and connectivity errors keep the existing login messages.
+      if (/banned|user_banned/i.test(`${e.message} ${e.code || ""}`)) {
+        setPassword("");
+        setShowPassword(false);
+        setInactiveLogin(true);
+        return;
+      }
+      const message = /invalid login/i.test(e.message)
           ? "ID ou senha inválidos. Confira os dados e tente novamente."
           : /Informe um ID/.test(e.message)
             ? e.message
@@ -117,6 +126,23 @@ export function ClientPortal() {
         </div>
       </main>
     );
+  if (!session && inactiveLogin) return (
+    <main className="dem-app dem-client dem-client-signed-in dem-client-inactive-view">
+      <header className="dem-client-header">
+        <div className="dem-brand">
+          <div className="dem-facilities-brand-name">
+            <PulsarPulseLogo className="dem-facilities-wordmark" />
+            <small className="dem-operation-location"><MapPin size={13} strokeWidth={1.8} aria-hidden="true" /><span>Sherwin Williams - Demarchi</span></small>
+          </div>
+        </div>
+      </header>
+      <InactiveAccessNotice onReturn={() => {
+        setInactiveLogin(false);
+        setLoginError("");
+        setPassword("");
+      }} />
+    </main>
+  );
   return (
     <main className={`dem-app dem-client${!session ? " dem-client-auth" : " dem-client-signed-in"}`}>
       {session ? (
@@ -265,7 +291,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <ClientWorkspace data={data} />
+      <ClientWorkspace data={data} onLeave={leave} leaving={leaving} />
     </>
   );
 }
@@ -277,7 +303,7 @@ const CLIENT_TICKET_SECTIONS = [
   { key: "canceled", label: "Cancelados", Icon: XCircle, empty: "Nenhum chamado cancelado.", detail: "Chamados cancelados ficam separados do atendimento ativo." },
 ] as const;
 
-function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
+function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof useDemarchi>; onLeave: () => Promise<void>; leaving: boolean }) {
   const [category, setCategory] = useState<ClientTicketGroup>("open");
   const [visibleCount, setVisibleCount] = useState(CLIENT_TICKET_PAGE_SIZE);
   const [view, setView] = useState<"list" | "new">("list"),
@@ -379,14 +405,7 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
       </div>
     );
   if (!me.active || me.removed_at)
-    return (
-      <div className="dem-client-container">
-        <div className="dem-error">
-          <h2>Acesso inativo</h2>
-          <p>Fale com a administração para reativar seu cadastro.</p>
-        </div>
-      </div>
-    );
+    return <InactiveAccessNotice onReturn={() => void onLeave()} busy={leaving} />;
   return (
     <div className="dem-client-container">
       <div className="dem-client-intro">

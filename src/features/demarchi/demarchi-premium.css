@@ -674,3 +674,105 @@ main.dem-client .dem-client-os > span {
 main.dem-client .dem-client-os > strong {
   font-size:14px; font-weight:650; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
 }
+
+/* Restricted access — a cinematic, corporate security panel, isolated from other portal states. */
+main.dem-client.dem-client-signed-in .dem-inactive-container {
+  max-width: 1160px;
+  margin-top: clamp(42px, 6vw, 86px);
+}
+main.dem-client .dem-inactive-panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: clamp(72px, 10vw, 120px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(20px, 3.1vw, 40px);
+  padding: clamp(24px, 3.5vw, 44px);
+  min-height: 186px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 0% 100%, #5d141c6e, transparent 43%) padding-box,
+    radial-gradient(ellipse at 100% 0%, #8c233529, transparent 45%) padding-box,
+    linear-gradient(118deg, #241b26f5 0%, #101b29fa 42%, #151922fa 76%, #321820f7) padding-box,
+    linear-gradient(112deg, #f9878b 0%, #77252e 18%, #8696a8 39%, #475569 57%, #b83e48 83%, #ff858a) border-box;
+  box-shadow: 0 22px 65px #03091466, 0 0 30px #d92e391b, inset 0 1px #ffffff12;
+}
+.dem-inactive-panel::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(132deg, transparent 0 73%, #c9435218 73% 80%, transparent 80% 82%, #a02a3c18 82% 89%, transparent 89%);
+}
+.dem-inactive-panel::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, #f0606c, #d43a4955 34%, #692b3555 64%, #f46c76);
+  pointer-events: none;
+}
+.dem-inactive-light {
+  position: absolute; z-index: 1; bottom: 0; left: 0;
+  width: 26%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ff808a 42%, #fff1f2 52%, #f96775 64%, transparent);
+  box-shadow: 0 0 12px #fc4d5c55;
+  animation: dem-inactive-sweep 7s ease-in-out infinite;
+}
+@keyframes dem-inactive-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  12%, 78% { opacity: .85; }
+  92%, 100% { transform: translateX(390%); opacity: 0; }
+}
+.dem-inactive-emblem {
+  width: 100%; max-width: 112px; margin: 0 auto;
+  filter: drop-shadow(0 5px 12px #c62e3e30);
+}
+.dem-inactive-emblem svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dem-inactive-shield-shadow { fill: #9f26352b; }
+.dem-inactive-shield-outer { stroke: #fc929c; stroke-width: 2.7; stroke-linejoin: round; }
+.dem-inactive-shield-inner { stroke: #d34756; stroke-width: 1.2; stroke-linejoin: round; fill: #661c2b4d; }
+.dem-inactive-lock { stroke: #ffd2d7; stroke-width: 3.4; stroke-linecap: round; }
+.dem-inactive-lock-body { fill: #a72c3b; stroke: #ffb2bb; stroke-width: 2.1; }
+main.dem-client .dem-inactive-copy {
+  min-width: 0; padding-left: clamp(20px, 3vw, 36px); border-left: 1px solid #f1778370;
+  text-align: left;
+}
+.dem-inactive-kicker {
+  display: flex; align-items: center; gap: 7px;
+  margin-bottom: 9px; color: #ffb6bf;
+  font-size: 10px; font-weight: 650; line-height: 1.5; letter-spacing: .15em; text-transform: uppercase;
+}
+.dem-inactive-kicker > span { width: 6px; height: 6px; flex-shrink: 0; background: #ff8996; border-radius: 50%; box-shadow: 0 0 8px #ff697780; }
+main.dem-client .dem-inactive-copy h2 {
+  font-size: clamp(27px, 3.4vw, 40px); letter-spacing: -.035em; line-height: 1.15; font-weight: 700; color: #fff7f8;
+}
+.dem-inactive-rule {
+  display: block; margin: 13px 0; width: min(100%, 420px); height: 1px;
+  background: linear-gradient(90deg, #ed6578, #a045534d 65%, transparent);
+}
+main.dem-client .dem-inactive-copy p {
+  font-size: clamp(13px, 1.45vw, 16px); line-height: 1.6; color: #e5dce4; text-wrap: pretty;
+}
+main.dem-client .dem-inactive-return {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 11px 15px; color: #f8e5e8; white-space: nowrap;
+  border: 1px solid #cb879344; border-radius: 10px;
+  background: #ffffff09; font-size: 12px; font-weight: 550;
+  transition: background .18s, border-color .18s;
+}
+main.dem-client .dem-inactive-return:hover { background: #ce54651c; border-color: #ee94a2a0; }
+main.dem-client .dem-inactive-return:focus-visible { outline-color: #ffb6c0; }
+@media (max-width: 850px) {
+  main.dem-client .dem-inactive-panel { grid-template-columns: 76px minmax(0, 1fr); gap: 20px; }
+  main.dem-client .dem-inactive-return { grid-column: 2; justify-self: start; margin-left: 20px; }
+}
+@media (max-width: 480px) {
+  main.dem-client.dem-client-signed-in .dem-inactive-container { margin-top: 36px; }
+  main.dem-client .dem-inactive-panel { grid-template-columns: 1fr; text-align: center; padding: 26px 20px; gap: 16px; border-radius: 17px; }
+  .dem-inactive-emblem { width: 72px; }
+  main.dem-client .dem-inactive-copy { border-left: 0; padding: 0; text-align: center; }
+  .dem-inactive-kicker { justify-content: center; margin-bottom: 8px; }
+  .dem-inactive-rule { margin: 12px auto; width: 84%; background: linear-gradient(90deg, transparent, #ed6578, transparent); }
+  main.dem-client .dem-inactive-return { grid-column: 1; margin: 2px 0 0; justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dem-inactive-light { animation: none !important; transform: translateX(160%); opacity: .55; }
+}
