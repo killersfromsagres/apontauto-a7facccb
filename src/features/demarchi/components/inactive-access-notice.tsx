@@ -50,10 +50,16 @@ function RubySecurityEmblem() {
             <stop offset="1" stopColor="#e33e55" stopOpacity=".43" />
           </linearGradient>
           <linearGradient id={id("lock")} x1="30" y1="47" x2="70" y2="81" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#ff899a" stopOpacity=".94" />
-            <stop offset=".35" stopColor="#db3851" stopOpacity=".90" />
-            <stop offset=".8" stopColor="#950e30" stopOpacity=".95" />
-            <stop offset="1" stopColor="#e64a61" stopOpacity=".88" />
+            <stop stopColor="#ff4a4a" />
+            <stop offset=".30" stopColor="#f10c26" />
+            <stop offset=".72" stopColor="#b00018" />
+            <stop offset="1" stopColor="#f52b39" />
+          </linearGradient>
+          <linearGradient id={id("lockRim")} x1="30" y1="25" x2="70" y2="81" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#ffb5b8" />
+            <stop offset=".28" stopColor="#ff535e" />
+            <stop offset=".60" stopColor="#da001d" />
+            <stop offset="1" stopColor="#ff686e" />
           </linearGradient>
           <linearGradient id={id("shine")}>
             <stop stopColor="#fff" stopOpacity="0" />
@@ -74,14 +80,15 @@ function RubySecurityEmblem() {
         <g clipPath={paint("clip")}>
           <path d="M2 9H98V38C77 28 44 47 2 53Z" fill={paint("bevel")} />
           <path d="M11 81Q49 107 90 80L94 111H6Z" fill="#fa5873" opacity=".12" />
-          <path d={SHACKLE} stroke="#6e142d" strokeWidth="7" strokeLinecap="round" />
-          <path d={SHACKLE} stroke={paint("rim")} strokeWidth="4.2" strokeLinecap="round" />
-          <rect x="29" y="47" width="42" height="34" rx="7" fill={paint("lock")} stroke={paint("rim")} strokeWidth="1.5" />
-          <path d="M33 52Q50 47 67 52" stroke="#ffe1e6" strokeOpacity=".68" strokeWidth="1.2" strokeLinecap="round" />
-          <path d="M50 57a4.5 4.5 0 0 0-2 8.5l-1.5 6h7l-1.5-6A4.5 4.5 0 0 0 50 57Z" fill="#4f1025" stroke="#ffa4b3" strokeWidth=".7" />
+          <path d={SHACKLE} stroke="#760018" strokeWidth="7" strokeLinecap="round" />
+          <path d={SHACKLE} stroke={paint("lockRim")} strokeWidth="4.5" strokeLinecap="round" />
+          <rect x="29" y="49" width="42" height="34" rx="7" fill="#590014" opacity=".45" />
+          <rect x="29" y="47" width="42" height="34" rx="7" fill={paint("lock")} stroke={paint("lockRim")} strokeWidth="1.6" />
+          <path d="M33 52Q50 47 67 52" stroke="#ffc4c5" strokeOpacity=".85" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M50 57a4.5 4.5 0 0 0-2 8.5l-1.5 6h7l-1.5-6A4.5 4.5 0 0 0 50 57Z" fill="#590014" stroke="#ff7479" strokeWidth=".7" />
           <g className="dem-ruby-icon-beam">
-            <path d="M-32 -5H-4L-55 117H-83Z" fill={paint("shine")} />
-            <path d="M-17 -5L-68 117" stroke="#fff4f7" strokeOpacity=".7" strokeWidth="1.1" />
+            <path d="M-32 -5H8L-43 117H-83Z" fill={paint("shine")} />
+            <path d="M-12 -5L-63 117" stroke="#fff4f4" strokeOpacity=".8" strokeWidth="1.5" />
           </g>
         </g>
         <path className="dem-ruby-icon-trace" d={SHIELD} pathLength="100" stroke="#fff0f3" strokeWidth="2.6" strokeLinecap="round" />
