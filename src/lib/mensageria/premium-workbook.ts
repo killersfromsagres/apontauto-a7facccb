@@ -75,7 +75,7 @@ function configureWorksheet(sheet: ExcelJS.Worksheet, tabColor: string) {
     paperSize: 9,
     margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
   };
-  sheet.headerFooter.oddFooter = "&LApontAuto — Mensageria&CBackup profissional&R&P / &N";
+  sheet.headerFooter.oddFooter = "&LPulsar One — Mensageria&CBackup profissional&R&P / &N";
 }
 
 function addSheetHeader(sheet: ExcelJS.Worksheet, title: string, subtitle: string, lastColumn: string) {

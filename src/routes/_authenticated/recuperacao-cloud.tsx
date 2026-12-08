@@ -298,7 +298,7 @@ function RecuperacaoCloudPage() {
             <div className="space-y-1 text-sm">
               <p className="font-semibold text-foreground">Modo somente leitura</p>
               <p className="text-muted-foreground">
-                Esta ferramenta não troca o backend do Apont Auto e não grava nada no Cloud antigo. Ela apenas tenta localizar e exportar os dados para um arquivo de recuperação.
+                Esta ferramenta não troca o backend do Pulsar One e não grava nada no Cloud antigo. Ela apenas tenta localizar e exportar os dados para um arquivo de recuperação.
               </p>
             </div>
           </div>

@@ -57,13 +57,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/notificacoes-admin")({
   head: () => ({
     meta: [
-      { title: "Administração de Avisos | Apont Auto PCM" },
+      { title: "Administração de Avisos | Pulsar One PCM" },
       {
         name: "description",
         content:
           "Crie, agende, publique e acompanhe avisos operacionais do PCM com métricas de entrega, leitura e confirmação de ciência.",
       },
-      { property: "og:title", content: "Administração de Avisos | Apont Auto PCM" },
+      { property: "og:title", content: "Administração de Avisos | Pulsar One PCM" },
       {
         property: "og:description",
         content: "Composição, agendamento e métricas de avisos operacionais do PCM.",

@@ -101,7 +101,7 @@ function OrganogramaPage() {
   return (
     <PageShell 
       title="Estrutura Organizacional"
-      description="Hierarquia e cargos da equipe Apont Auto"
+      description="Hierarquia e cargos da equipe Pulsar One"
     >
       <div className="flex flex-col items-center justify-center py-10">
         <motion.div

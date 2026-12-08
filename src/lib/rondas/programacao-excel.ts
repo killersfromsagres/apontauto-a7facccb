@@ -229,7 +229,7 @@ export async function generateRondasProgramacaoExcel(rondas: RondaCalha[]) {
   const lastRow = sheet.rowCount;
   sheet.autoFilter = { from: `A${HEADER_ROW}`, to: `J${lastRow}` };
   sheet.pageSetup.printArea = `A1:J${lastRow}`;
-  sheet.headerFooter.oddFooter = "&LApontAuto • Rondas de Calhas&C&P de &N&RDocumento operacional";
+  sheet.headerFooter.oddFooter = "&LPulsar One • Rondas de Calhas&C&P de &N&RDocumento operacional";
 
   const summarySheet = workbook.addWorksheet("Resumo por Prédio", {
     views: [{ state: "frozen", ySplit: 4 }],

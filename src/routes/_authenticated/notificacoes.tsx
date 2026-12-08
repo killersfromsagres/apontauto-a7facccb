@@ -34,13 +34,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/notificacoes")({
   head: () => ({
     meta: [
-      { title: "Central de Notificações | Apont Auto PCM" },
+      { title: "Central de Notificações | Pulsar One PCM" },
       {
         name: "description",
         content:
           "Central operacional de avisos do PCM com leitura, confirmação de ciência, preferências e atualização em tempo real.",
       },
-      { property: "og:title", content: "Central de Notificações | Apont Auto PCM" },
+      { property: "og:title", content: "Central de Notificações | Pulsar One PCM" },
       {
         property: "og:description",
         content: "Central operacional de avisos com leitura, ciência e organização por prioridade.",
