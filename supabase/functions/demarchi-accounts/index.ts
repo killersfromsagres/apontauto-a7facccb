@@ -37,7 +37,8 @@ Deno.serve(async (request: Request) => {
   } catch {
     return reply({ error: "Formulário inválido." }, 400);
   }
-  if (input.action === "reset_technician_password") {
+  if (input.action === "reset_technician_password" || input.action === "reset_client_password") {
+    const expectedKind = input.action === "reset_client_password" ? "solicitante" : "tecnico";
     if (typeof input.personId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.personId))
       return reply({ error: "Colaborador inválido." }, 400);
     const { data: person, error: personError } = await admin
@@ -45,23 +46,24 @@ Deno.serve(async (request: Request) => {
       .select("id,user_id,kind,active,removed_at")
       .eq("id", input.personId)
       .maybeSingle();
-    if (personError || !person || person.kind !== "tecnico" || !person.active || person.removed_at || !person.user_id)
-      return reply({ error: "Colaborador ativo com acesso individual não encontrado." }, 404);
+    if (personError || !person || person.kind !== expectedKind || !person.active || person.removed_at || !person.user_id)
+      return reply({ error: "Cadastro ativo com acesso individual não encontrado." }, 404);
     if (person.user_id === auth.user.id) return reply({ error: "Não é permitido redefinir seu próprio acesso nesta seção." }, 403);
     const { data: targetRoles, error: targetRoleError } = await admin
       .from("user_roles").select("role").eq("user_id", person.user_id).eq("role", "admin");
     if (targetRoleError || targetRoles?.length)
       return reply({ error: "Contas administrativas não podem ser redefinidas por esta seção." }, 403);
     const { data: target, error: targetError } = await admin.auth.admin.getUserById(person.user_id);
-    if (targetError || !target.user || target.user.app_metadata?.demarchi_portal !== true)
-      return reply({ error: "Este acesso não é gerenciado pelo portal de colaboradores." }, 403);
+    if (targetError || !target.user || target.user.app_metadata?.demarchi_portal !== true ||
+        (expectedKind === "solicitante" && !/^sherwin[0-9]{1,33}@cliente\.demarchi\.local$/i.test(target.user.email || "")))
+      return reply({ error: "Este acesso não é gerenciado pelo portal correspondente." }, 403);
     // Supabase Auth updates the credential; the database trigger records the mandatory
     // change in the same password update, and blocks sessions older than the reset.
     const { error: resetError } = await admin.auth.admin.updateUserById(person.user_id, {
       password: CLIENT_TEMPORARY_PASSWORD,
     });
     if (resetError) {
-      console.error("demarchi technician password reset failed", resetError.code);
+      console.error("demarchi portal password reset failed", resetError.code);
       return reply({ error: "Não foi possível redefinir a senha. Tente novamente." }, 500);
     }
     return reply({ ok: true, requiresPasswordChange: true });

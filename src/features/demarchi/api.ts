@@ -152,6 +152,9 @@ export async function createAccount(input: {
 }) {
   return accountRequest(input);
 }
+export async function resetClientPassword(personId: string) {
+  return accountRequest({ action: "reset_client_password", personId });
+}
 export async function resetTechnicianPassword(personId: string) {
   return accountRequest({ action: "reset_technician_password", personId });
 }
