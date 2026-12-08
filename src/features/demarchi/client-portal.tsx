@@ -12,12 +12,16 @@ import {
   Send,
   Eye,
   EyeOff,
-  KeyRound,
+  UserRound,
+  Wrench,
+  CalendarDays,
+  Layers3,
   LockKeyhole,
   Loader2,
   ShieldCheck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { clientAuthIdentity } from "../../../supabase/functions/_shared/demarchi-login";
 import { createTicket } from "./api";
 import {
@@ -75,6 +79,18 @@ export function ClientPortal() {
       setLogging(false);
     }
   }
+  async function logout() {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setLoginId("");
+      setPassword("");
+      setShowPassword(false);
+      setLoginError("");
+    } catch {
+      toast.error("Não foi possível sair. Tente novamente.");
+    }
+  }
   if (session === undefined)
     return (
       <main className="dem-app dem-client dem-client-auth">
@@ -88,18 +104,21 @@ export function ClientPortal() {
       {session && (
         <header className="dem-client-header">
           <a href="/cliente" className="dem-brand">
-            <img src="/apontauto-logo.png" alt="Apont Auto" />
+            <img src="/facilities-apontauto-mark.svg" alt="" width="44" height="44" />
+            <span className="dem-facilities-brand-name">Apont Auto<small>Sherwin Williams - Demarchi</small></span>
           </a>
-          <button
-            className="dem-btn dem-btn-ghost"
-            onClick={() =>
-              void supabase.auth
-                .signOut()
-                .catch(() => toast.error("Não foi possível sair. Tente novamente."))
-            }
-          >
-            <LogOut size={17} /> Sair
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="dem-profile-trigger" aria-label="Menu do usuário" title="Menu do usuário">
+                <UserRound size={22} aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={12} className="dem-profile-menu">
+              <DropdownMenuItem onSelect={() => void logout()} className="dem-profile-menu-item">
+                <LogOut size={17} aria-hidden="true" /> Sair da conta
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
       )}
       {session ? (
@@ -109,18 +128,20 @@ export function ClientPortal() {
           <div className="dem-access-card">
             <img
               className="dem-access-logo"
-              src="/apontauto-logo.png"
-              alt="Apont Auto"
-              width="96"
-              height="96"
+              src="/facilities-apontauto-mark.svg"
+              alt=""
+              width="88"
+              height="88"
             />
+            <div className="dem-access-brand">Apont Auto<small>Sherwin Williams - Demarchi</small></div>
             <h1 id="dem-access-title">Bem-vindo de volta.</h1>
-            <p className="dem-access-subtitle">Central de Serviços · Demarchi<br />Solicite manutenção e acompanhe cada atendimento.</p>
+            <p className="dem-access-subtitle"><strong>Central de Serviços e Manutenção.</strong><br />Acesse sua conta para abrir chamados, acompanhar atendimentos e gerenciar as demandas da unidade.</p>
             <form className="dem-access-form" onSubmit={login}>
               <label className="dem-access-field" htmlFor="dem-client-id">
-                <span>ID de acesso</span>
+                <span className="dem-visually-hidden">ID de acesso</span>
                 <div className="dem-access-input">
-                  <KeyRound size={19} aria-hidden="true" />
+                  <UserRound size={22} aria-hidden="true" />
+                  <i className="dem-input-divider" aria-hidden="true" />
                   <input
                     id="dem-client-id"
                     name="username"
@@ -138,16 +159,17 @@ export function ClientPortal() {
                       setLoginId(e.target.value);
                       setLoginError("");
                     }}
-                    placeholder="Ex.: Sherwin001234"
+                    placeholder="ID de acesso"
                     aria-invalid={!!loginError}
                     aria-describedby={loginError ? "dem-login-error" : undefined}
                   />
                 </div>
               </label>
               <label className="dem-access-field" htmlFor="dem-client-password">
-                <span>Senha</span>
+                <span className="dem-visually-hidden">Senha</span>
                 <div className="dem-access-input">
-                  <LockKeyhole size={19} aria-hidden="true" />
+                  <LockKeyhole size={22} aria-hidden="true" />
+                  <i className="dem-input-divider" aria-hidden="true" />
                   <input
                     id="dem-client-password"
                     name="password"
@@ -159,7 +181,7 @@ export function ClientPortal() {
                       setPassword(e.target.value);
                       setLoginError("");
                     }}
-                    placeholder="Digite sua senha"
+                    placeholder="Senha"
                     aria-invalid={!!loginError}
                   />
                   <button
@@ -193,8 +215,8 @@ export function ClientPortal() {
               </button>
             </form>
             <div className="dem-access-legal">
-              <a href="/privacidade">Política de privacidade</a>
-              <a href="/termos">Termos de uso</a>
+              <a href="/privacidade">Política de Privacidade</a>
+              <a href="/termos">Termos de Uso</a>
             </div>
           </div>
         </section>
@@ -307,12 +329,12 @@ function ClientWorkspace() {
     <div className="dem-client-container">
       <div className="dem-client-intro">
         <div>
-          <span className="dem-eyebrow">SEU ESPAÇO</span>
+          <span className="dem-eyebrow">CENTRAL DE SERVIÇOS</span>
           <h1>Olá, {me.name.split(" ")[0]}.</h1>
           <p>
             {me.kind === "tecnico"
               ? "Acompanhe as atividades atribuídas a você e suas solicitações."
-              : "Como podemos ajudar hoje?"}
+              : "Solicite manutenções e acompanhe seus chamados."}
           </p>
         </div>
         <span className={`dem-live ${data.connection === "SUBSCRIBED" ? "" : "dem-live-off"}`}>
@@ -343,28 +365,25 @@ function ClientWorkspace() {
       {view === "list" ? (
         <>
           <div className="dem-client-actions">
-            <button className="dem-new-call" onClick={openNew}>
-              <span>
+            <button type="button" className="dem-new-call" onClick={openNew}>
+              <span className="dem-new-call-icon">
                 <Plus size={26} />
               </span>
               <div>
                 <strong>Abrir um chamado</strong>
                 <small>Informe o local e o problema em poucos passos.</small>
               </div>
-              <ArrowRight size={22} />
+              <span className="dem-new-call-arrow"><ArrowRight size={24} aria-hidden="true" /></span>
             </button>
             <div className="dem-client-count">
+              <span className="dem-count-icon"><Wrench size={26} aria-hidden="true" /></span>
               <strong>{active.length}</strong>
-              <span>
-                chamado(s)
-                <br />
-                em atendimento
-              </span>
+              <span className="dem-count-label">Chamados<br />em andamento</span>
             </div>
           </div>
           <div className="dem-section-title">
             <h2>
-              <ClipboardList size={21} /> Meus chamados
+              <Layers3 size={27} aria-hidden="true" /> Meus chamados
             </h2>
             <span>{tickets.length} no total</span>
           </div>
@@ -377,7 +396,7 @@ function ClientWorkspace() {
           ) : (
             <div className="dem-client-tickets">
               {tickets.map((t) => (
-                <button className="dem-client-ticket" key={t.id} onClick={() => setSelected(t.id)}>
+                <button type="button" className="dem-client-ticket" key={t.id} onClick={() => setSelected(t.id)}>
                   <div>
                     <small>{protocol(t.number)}</small>
                     <StatusBadge ticket={t} />
@@ -387,11 +406,14 @@ function ClientWorkspace() {
                     <MapPin size={15} />
                     {locationText(t.asset_id, assets)}
                   </p>
-                  <footer>
+                  <div className="dem-ticket-meta">
                     <PriorityBadge value={t.priority} />
                     <span>{teamLabel(t.team)}</span>
-                    <span>Prazo: {dateLabel(t.deadline)}</span>
-                    <ArrowRight size={18} />
+                  </div>
+                  <footer>
+                    <CalendarDays size={19} aria-hidden="true" />
+                    <span className="dem-ticket-deadline">Prazo: {dateLabel(t.deadline)}</span>
+                    <span className="dem-ticket-arrow"><ArrowRight size={19} aria-hidden="true" /></span>
                   </footer>
                 </button>
               ))}

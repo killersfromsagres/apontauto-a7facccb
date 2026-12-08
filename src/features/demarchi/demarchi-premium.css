@@ -35,9 +35,9 @@
   border-radius: 15px;
   background: linear-gradient(110deg,#116e91,#0b5b7d);
   box-shadow: 0 12px 28px rgba(0,0,0,.13);
-  transition: transform .18s ease,filter .18s ease;
+  transition: border-color .18s ease,box-shadow .18s ease;
 }
-.dem-new-call:hover { transform: translateY(-2px); filter: brightness(1.09); }
+.dem-new-call:hover { border-color: rgba(132,205,239,.53); }
 .dem-new-call strong { font-size: 19px; }
 .dem-client-count, .dem-client-ticket, .dem-wizard, .dem-client .dem-empty, .dem-client .dem-success {
   background: linear-gradient(145deg,rgba(28,43,60,.96),rgba(19,32,47,.98));
@@ -46,8 +46,8 @@
 }
 .dem-client-count { border-radius: 15px; }
 .dem-client-count strong { color: #8cd8f4; }
-.dem-client-ticket { border-radius: 14px; padding: 22px; transition: transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
-.dem-client-ticket:hover { transform: translateY(-2px); border-color: rgba(132,205,239,.53); box-shadow: 0 14px 34px rgba(0,0,0,.21); }
+.dem-client-ticket { border-radius: 14px; padding: 22px; transition: border-color .18s ease,box-shadow .18s ease; }
+.dem-client-ticket:hover { border-color: rgba(132,205,239,.53); box-shadow: 0 14px 34px rgba(0,0,0,.21); }
 .dem-client-ticket h3, .dem-section-title h2 { color: #f0f6fb; }
 .dem-client-ticket footer { border-color: var(--dem-line); }
 .dem-client .dem-btn { background: #187da5; color: #fff; border: 1px solid rgba(141,215,243,.2); border-radius: 11px; }
@@ -111,8 +111,8 @@
 .dem-client-auth .dem-access-field { margin-bottom: 20px; }
 .dem-client-auth .dem-access-input { border-radius: 13px; background: rgba(9,21,35,.42); border-color: rgba(197,219,238,.23); }
 .dem-client-auth .dem-access-input:focus-within { border-color: #90c9ef; box-shadow: 0 0 0 3px rgba(112,187,237,.15); }
-.dem-client-auth .dem-access-submit { border-radius: 999px; min-height: 55px; background: #f2f6f9; color: #142435; font-weight: 650; transition: transform .18s ease,background .18s ease; }
-.dem-client-auth .dem-access-submit:hover { background: white; transform: translateY(-1px); }
+.dem-client-auth .dem-access-submit { border-radius: 999px; min-height: 55px; background: #f2f6f9; color: #142435; font-weight: 650; transition: background .18s ease; }
+.dem-client-auth .dem-access-submit:hover { background: white; }
 .dem-client-auth .dem-access-legal { opacity: .85; }
 @media (max-width: 700px) {
   .dem-client-header { padding: 16px 20px; }
@@ -147,3 +147,192 @@
 .dem-team-options label small { line-height: 1.5; }
 .dem-client :focus-visible { outline: 2px solid #8bd3ff; outline-offset: 3px; }
 @media (max-width: 480px) { .dem-client-auth .dem-access-card { padding: 28px 20px; } }
+
+/* Facilities Aero — reference-led glass design, isolated to the client portal. */
+main.dem-client {
+  --dem-text: #f3f8fd;
+  --dem-muted: #d3e1ed;
+  --dem-line: rgba(206,231,251,.27);
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: #14283d;
+  color: var(--dem-text);
+  padding: clamp(18px,3.4vw,46px) clamp(14px,4vw,58px) 64px;
+  overflow-x: clip;
+}
+main.dem-client::before {
+  content: "";
+  position: fixed;
+  inset: -42px;
+  z-index: -2;
+  background: url("/facilities-industrial-atmosphere.svg") center / cover no-repeat;
+  filter: blur(15px) saturate(.83);
+  pointer-events: none;
+  transform: none;
+}
+main.dem-client::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg,rgba(7,20,37,.38),rgba(8,22,39,.57) 65%,rgba(6,16,29,.69)),radial-gradient(ellipse at 50% 25%,transparent 10%,rgba(5,15,30,.28) 100%);
+  pointer-events: none;
+}
+main.dem-client.dem-client-auth {
+  --dem-text: #f4f8fd;
+  --dem-muted: #d6e4ef;
+  --dem-line: rgba(207,232,251,.31);
+  padding: 32px 18px;
+  background: #14283d;
+  overflow: clip;
+}
+main.dem-client.dem-client-auth::before { filter: blur(17px) saturate(.78); }
+main.dem-client.dem-client-auth::after { background: linear-gradient(135deg,rgba(9,24,42,.35),rgba(5,15,29,.57)),radial-gradient(ellipse at 50% 40%,transparent 20%,rgba(5,15,29,.27) 100%); }
+main.dem-client .dem-client-header {
+  width: 100%; max-width: 1480px; margin: 0 auto; min-height: 78px;
+  padding: 13px clamp(18px,3vw,38px);
+  border: 1px solid rgba(208,234,255,.35); border-radius: 27px;
+  background: linear-gradient(125deg,rgba(142,186,222,.22),rgba(44,77,109,.37) 58%,rgba(161,197,225,.17));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15),0 12px 40px rgba(2,10,24,.2);
+  backdrop-filter: blur(24px) saturate(118%); -webkit-backdrop-filter: blur(24px) saturate(118%);
+}
+main.dem-client .dem-brand { text-decoration: none; gap: 13px; min-width: 0; }
+main.dem-client .dem-brand img { width: 44px; height: 44px; flex: 0 0 auto; }
+.dem-facilities-brand-name { font-size: clamp(19px,2.2vw,25px); font-weight: 650; letter-spacing: .005em; line-height: 1.2; }
+main.dem-client .dem-facilities-brand-name small { color: #d0e0ec; font-size: 11px; line-height: 1.45; margin-top: 4px; letter-spacing: .035em; }
+.dem-profile-trigger {
+  display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%;
+  border: 1px solid rgba(207,234,255,.35); color: #eaf4ff;
+  background: linear-gradient(145deg,rgba(166,202,235,.28),rgba(88,128,164,.25));
+  box-shadow: inset 0 1px rgba(255,255,255,.12);
+  transition: background .18s ease,border-color .18s ease;
+}
+.dem-profile-trigger:hover { background: rgba(158,203,239,.31); border-color: #afd5f2; }
+.dem-profile-menu { min-width: 174px; padding: 6px; border: 1px solid #7794b1; border-radius: 13px; background: #203a52; color: #f0f7ff; box-shadow: 0 14px 36px #071526a0; }
+.dem-profile-menu-item { display: flex; gap: 10px; cursor: pointer; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+.dem-profile-menu-item:focus { background: #365c7d; color: white; }
+main.dem-client .dem-client-container { max-width: 1480px; margin: clamp(42px,6.2vw,88px) auto 0; padding: 0; }
+main.dem-client .dem-client-intro { margin-bottom: clamp(28px,4vw,48px); padding-inline: clamp(0px,2.5vw,30px); gap: 18px; align-items: flex-end; }
+main.dem-client .dem-client-intro .dem-eyebrow { display: block; color: #c0e1f7; font-size: 12px; font-weight: 600; letter-spacing: .22em; margin-bottom: 12px; }
+main.dem-client .dem-client-intro h1 { font-size: clamp(36px,5vw,64px); line-height: 1.12; font-weight: 700; letter-spacing: -.035em; color: #f8fbff; }
+main.dem-client .dem-client-intro p { font-size: clamp(15px,1.8vw,22px); line-height: 1.5; color: #e0e9f2; margin-top: 8px; }
+main.dem-client .dem-live { flex-shrink: 0; color: #e0ecf5; font-size: 11px; }
+main.dem-client .dem-client-actions { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); gap: clamp(14px,2vw,26px); margin-bottom: clamp(32px,4.5vw,55px); }
+main.dem-client .dem-new-call {
+  position: relative; isolation: isolate; overflow: hidden; min-height: clamp(120px,13vw,166px); padding: clamp(19px,3vw,40px);
+  gap: clamp(14px,2.4vw,28px); border-radius: 25px;
+  border: 1px solid rgba(164,227,255,.75); color: #f6fbff;
+  background: radial-gradient(ellipse at 86% 0%,rgba(107,211,255,.48),transparent 51%),linear-gradient(120deg,#1b4f78,#235e91 49%,#17466f);
+  box-shadow: inset 0 0 22px rgba(103,197,255,.25),inset 0 1px 0 #d6f4ff55,0 12px 30px #03182d4d;
+  transition: border-color .18s ease,box-shadow .18s ease;
+}
+main.dem-client .dem-new-call::before,main.dem-client .dem-new-call::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url("/facilities-aero-wave.svg") center / 155% 155% no-repeat; opacity: .83;
+  animation: dem-aero-drift 14s ease-in-out infinite alternate;
+}
+main.dem-client .dem-new-call::after { opacity: .45; background-size: 190% 170%; animation: dem-aero-drift 20s ease-in-out -8s infinite alternate-reverse; }
+@keyframes dem-aero-drift { 0% { background-position: 16% 54%; } 100% { background-position: 83% 44%; } }
+main.dem-client .dem-new-call:hover { transform: none; border-color: #d0f1ff; box-shadow: inset 0 0 24px rgba(125,210,255,.36),0 12px 30px #03182d4d; }
+main.dem-client .dem-new-call > span { flex: 0 0 auto; display: grid; place-items: center; padding: 0; }
+main.dem-client .dem-new-call-icon { width: clamp(50px,6vw,79px); height: clamp(50px,6vw,79px); border: 1px solid #c1eaff66; border-radius: 20px; background: linear-gradient(145deg,#b3e5ff33,#6fb9f044); box-shadow: inset 0 1px 1px #e4f8ff44; }
+main.dem-client .dem-new-call-icon svg { width: 32px; height: 32px; }
+main.dem-client .dem-new-call-arrow { width: 47px; height: 47px; border-radius: 50%; border: 1px solid #d3eeff23; background: #b9e2ff30; }
+main.dem-client .dem-new-call > div { min-width: 0; }
+main.dem-client .dem-new-call strong { font-size: clamp(20px,2.5vw,31px); line-height: 1.23; font-weight: 650; letter-spacing: -.02em; }
+main.dem-client .dem-new-call small { display: block; font-size: clamp(13px,1.45vw,18px); color: #e2f2ff; margin-top: 5px; line-height: 1.4; }
+main.dem-client :is(.dem-client-count,.dem-client-ticket,.dem-wizard,.dem-empty,.dem-success) {
+  border: 1px solid rgba(202,228,250,.32);
+  background: linear-gradient(145deg,rgba(105,144,179,.27),rgba(51,78,106,.48) 60%,rgba(121,156,180,.20));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(1,13,26,.19);
+  backdrop-filter: blur(20px) saturate(112%); -webkit-backdrop-filter: blur(20px) saturate(112%);
+}
+main.dem-client .dem-client-count { border-radius: 25px; min-height: 110px; padding: 20px clamp(14px,2vw,30px); gap: clamp(12px,2vw,24px); }
+main.dem-client .dem-count-icon { flex: 0 0 auto; width: 58px; height: 58px; border-radius: 16px; background: #c6e2ff18; border: 1px solid #d1eaff35; display: grid; place-items: center; color: #eef7ff; }
+main.dem-client .dem-client-count strong { font-size: clamp(39px,5vw,64px); color: #f8fbff; padding-left: clamp(12px,1.6vw,24px); border-left: 1px solid #cbe1f34d; font-variant-numeric: tabular-nums; }
+main.dem-client .dem-client-count .dem-count-label { font-size: clamp(14px,1.7vw,22px); color: #e2ecf5; line-height: 1.35; }
+main.dem-client .dem-section-title { margin: 0 0 24px; gap: 12px; }
+main.dem-client .dem-section-title h2 { font-size: clamp(24px,2.7vw,32px); letter-spacing: -.025em; line-height: 1.25; }
+main.dem-client .dem-section-title > span { color: #dfeaf2; font-size: clamp(13px,1.5vw,17px); }
+main.dem-client .dem-client-tickets { grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,1.7vw,22px); }
+main.dem-client .dem-client-ticket { display: flex; flex-direction: column; border-radius: 20px; padding: clamp(17px,2.2vw,27px); min-width: 0; text-align: left; transition: border-color .18s ease,box-shadow .18s ease; }
+main.dem-client .dem-client-ticket:hover { transform: none; border-color: #bedbf4a0; box-shadow: inset 0 1px #ffffff18,0 14px 34px rgba(1,13,26,.19); }
+main.dem-client .dem-client-ticket > div:first-child { width: 100%; gap: 8px; }
+main.dem-client .dem-client-ticket > div:first-child > small { font-size: 12px; color: #d9e7f2; font-variant-numeric: tabular-nums; }
+main.dem-client .dem-client-ticket h3 { font-size: clamp(17px,1.8vw,23px); line-height: 1.35; font-weight: 650; overflow-wrap: anywhere; margin-top: 16px; }
+main.dem-client .dem-client-ticket p { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: #dbe8f3; line-height: 1.5; overflow-wrap: anywhere; }
+main.dem-client .dem-client-ticket p svg { flex-shrink: 0; margin-top: 2px; color: #d4e8f8; }
+main.dem-client .dem-client-ticket .dem-ticket-meta { display: flex; justify-content: flex-start; gap: 8px; flex-wrap: wrap; margin: 13px 0 16px; color: #dbeaf6; font-size: 12px; }
+main.dem-client .dem-client-ticket .dem-badge { border-radius: 999px; font-size: 11px; padding: 5px 9px; }
+main.dem-client .dem-client-ticket > div:first-child .dem-badge::before { content:""; width: 7px; height: 7px; border-radius: 50%; background: #62c9ff; flex-shrink: 0; }
+main.dem-client .dem-client-ticket > div:first-child .dem-status-vencido::before { background: #ff9eac; }
+main.dem-client .dem-client-ticket > div:first-child .dem-status-encerrado::before { background: #92ddbc; }
+main.dem-client .dem-client-ticket > div:first-child .dem-badge { color: #eff7ff; background: rgba(157,192,225,.13); }
+main.dem-client .dem-client-ticket footer { width: 100%; margin-top: auto; padding-top: 15px; gap: 9px; color: #e3eff9; }
+main.dem-client .dem-client-ticket footer > .dem-ticket-deadline { font-size: 13px; margin-left: 0; color: #e6f0fa; }
+main.dem-client .dem-ticket-arrow { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; margin-left: auto; background: #b9dfff26; border: 1px solid #c4e4ff20; border-radius: 50%; }
+main.dem-client .dem-wizard { border-radius: 25px; }
+main.dem-client .dem-wizard :is(input:not([type=radio]):not([type=checkbox]),select,textarea) { background: rgba(12,30,49,.76); color: #f2f8ff; border-color: #c5e2fc4d; }
+main.dem-client .dem-wizard :is(input,textarea)::placeholder { color: #b0c2d4; }
+main.dem-client .dem-wizard select option { color: #f2f8ff; background: #182c43; }
+main.dem-client :is(.dem-btn,.dem-access-reveal,.dem-back,.dem-search-results button,.dem-profile-trigger,.dem-new-call,.dem-client-ticket,.dem-access-submit):is(:hover,:active) { transform: none; }
+main.dem-client :is(input,textarea,select):is(:hover,:active,:focus) { transform: none; }
+main.dem-client.dem-client-auth .dem-access-shell { width: 100%; max-width: 632px; }
+main.dem-client.dem-client-auth .dem-access-card {
+  padding: clamp(28px,4.4vw,58px) clamp(22px,5vw,56px) clamp(28px,4vw,46px);
+  border-radius: clamp(25px,4vw,48px); border: 1px solid rgba(215,238,255,.49);
+  background: radial-gradient(ellipse at 12% 0%,rgba(170,211,245,.20),transparent 45%),linear-gradient(145deg,rgba(95,140,177,.30),rgba(20,48,74,.66) 56%,rgba(88,128,160,.27));
+  box-shadow: inset 0 1px 1px rgba(246,252,255,.30),inset 0 -1px 15px rgba(168,218,255,.12),0 28px 80px rgba(1,11,24,.35);
+  backdrop-filter: blur(28px) saturate(125%); -webkit-backdrop-filter: blur(28px) saturate(125%);
+}
+main.dem-client .dem-access-logo { width: 76px; height: 76px; margin: 0 auto 4px; }
+.dem-access-brand { text-align: center; font-size: 24px; font-weight: 650; letter-spacing: .025em; line-height: 1.3; color: #f5faff; margin-bottom: 29px; }
+.dem-access-brand small { display: block; margin-top: 5px; font-size: 12px; color: #d2e2ee; font-weight: 450; letter-spacing: .045em; }
+main.dem-client .dem-access-card h1 { font-size: clamp(28px,3.5vw,43px); font-weight: 650; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 17px; }
+main.dem-client .dem-access-subtitle { color: #e2ecf5; font-size: clamp(14px,1.5vw,17px); line-height: 1.6; letter-spacing: 0; margin-bottom: 31px; }
+main.dem-client .dem-access-subtitle strong { font-size: 1.08em; font-weight: 550; }
+main.dem-client .dem-access-field { margin: 0 0 19px; gap: 0; }
+main.dem-client .dem-access-field .dem-visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+main.dem-client .dem-access-input { min-height: 62px; padding: 0 20px; gap: 14px; color: #d6e9f8; border-radius: 18px; border-color: #c8e5fb59; background: linear-gradient(115deg,rgba(162,198,229,.14),rgba(74,111,145,.18)); box-shadow: inset 0 1px #e4f5ff12; }
+.dem-input-divider { width: 1px; height: 29px; background: #cde7fa35; flex: 0 0 auto; }
+main.dem-client .dem-access-input:focus-within { border-color: #b1ddff; box-shadow: 0 0 0 3px #8bd2ff25; }
+main.dem-client.dem-app .dem-access-input input:not([type="checkbox"]):not([type="radio"]) { font-size: 17px; letter-spacing: .015em; color: #f1f8ff; min-height: 60px; background: transparent; }
+main.dem-client .dem-access-input input::placeholder { color: #d2e2f0; }
+main.dem-client .dem-access-input input:focus-visible { outline: none; }
+main.dem-client .dem-access-reveal { color: #d4e7f7; }
+main.dem-client .dem-access-submit { min-height: 64px; border-radius: 999px; margin-top: 28px; font-size: 20px; font-weight: 700!important; color: #0e2945; background: linear-gradient(160deg,#eff8ff 0%,#b6d5f0 68%,#d8ebfa 100%); border: 1px solid #e5f5ffcc; box-shadow: inset 0 1px 9px #ffffffb0,0 7px 21px #021a3055; transition: background .18s ease,box-shadow .18s ease; }
+main.dem-client .dem-access-submit:hover { background: linear-gradient(160deg,#f8fcff,#cce4f7); transform: none; }
+main.dem-client .dem-access-legal { gap: 0; margin-top: 32px; padding-top: 12px; border-top: 0; opacity: 1; }
+main.dem-client .dem-access-legal a { font-size: 13px; color: #d4e3f1; padding: 0 16px; line-height: 1.4; }
+main.dem-client .dem-access-legal a + a { border-left: 1px solid #c5dcf04d; }
+main.dem-client .dem-access-legal a:hover { color: white; text-decoration: underline; }
+@media(max-width: 1020px) { main.dem-client .dem-client-tickets { grid-template-columns: repeat(2,minmax(0,1fr)); } main.dem-client .dem-count-icon { width: 46px; height: 46px; } }
+@media(max-width: 720px) {
+  main.dem-client { padding: 16px 15px 44px; }
+  main.dem-client .dem-client-header { border-radius: 19px; min-height: 66px; padding: 10px 15px; }
+  main.dem-client .dem-brand img { width: 37px; height: 37px; }
+  main.dem-client .dem-client-container { margin-top: 38px; }
+  main.dem-client .dem-client-intro { align-items: flex-start; gap: 12px; padding: 0 4px; }
+  main.dem-client .dem-client-actions,main.dem-client .dem-client-tickets { grid-template-columns: 1fr; }
+  main.dem-client .dem-client-count { min-height: 96px; justify-content: flex-start; padding: 16px 20px; }
+  main.dem-client .dem-client-count .dem-count-label br { display: initial; }
+  main.dem-client .dem-new-call { border-radius: 20px; min-height: 114px; }
+  main.dem-client .dem-new-call-arrow { width: 37px; height: 37px; }
+  main.dem-client .dem-new-call-icon { border-radius: 14px; }
+  main.dem-client .dem-client-ticket { padding: 21px; }
+  main.dem-client .dem-section-title { flex-direction: row; align-items: center; }
+}
+@media(max-width: 420px) {
+  main.dem-client.dem-client-auth { padding: 22px 12px; }
+  main.dem-client.dem-client-auth .dem-access-card { padding: 28px 20px; }
+  main.dem-client .dem-access-logo { width: 62px; height: 62px; }
+  .dem-access-brand { margin-bottom: 23px; }
+  main.dem-client .dem-access-input { padding-inline: 13px; gap: 10px; }
+  main.dem-client .dem-access-legal a { padding-inline: 9px; font-size: 11px; }
+  main.dem-client .dem-new-call { gap: 10px; padding: 17px; }
+  main.dem-client .dem-new-call strong { font-size: 19px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  main.dem-client .dem-new-call::before,main.dem-client .dem-new-call::after { animation: none; background-position: center; }
+}
