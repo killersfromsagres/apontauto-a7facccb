@@ -675,7 +675,7 @@ main.dem-client .dem-client-os > strong {
   font-size:14px; font-weight:650; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
 }
 
-/* Restricted access — a cinematic, corporate security panel, isolated from other portal states. */
+/* Restricted access — translucent ruby crystal, with restrained moving reflections. */
 main.dem-client.dem-client-signed-in .dem-inactive-container {
   max-width: 1160px;
   margin-top: clamp(42px, 6vw, 86px);
@@ -684,95 +684,126 @@ main.dem-client .dem-inactive-panel {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: clamp(72px, 10vw, 120px) minmax(0, 1fr) auto;
+  grid-template-columns: clamp(78px, 10vw, 118px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(20px, 3.1vw, 40px);
-  padding: clamp(24px, 3.5vw, 44px);
+  gap: clamp(18px, 3vw, 36px);
+  padding: clamp(24px, 3.5vw, 42px);
   min-height: 186px;
   overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 20px;
+  border: 1px solid rgba(255, 149, 165, .58);
+  border-top-color: rgba(255, 224, 230, .78);
+  border-radius: 23px;
   background:
-    radial-gradient(ellipse at 0% 100%, #5d141c6e, transparent 43%) padding-box,
-    radial-gradient(ellipse at 100% 0%, #8c233529, transparent 45%) padding-box,
-    linear-gradient(118deg, #241b26f5 0%, #101b29fa 42%, #151922fa 76%, #321820f7) padding-box,
-    linear-gradient(112deg, #f9878b 0%, #77252e 18%, #8696a8 39%, #475569 57%, #b83e48 83%, #ff858a) border-box;
-  box-shadow: 0 22px 65px #03091466, 0 0 30px #d92e391b, inset 0 1px #ffffff12;
+    radial-gradient(ellipse at 14% 0%, rgba(255, 130, 151, .22), transparent 55%),
+    radial-gradient(ellipse at 82% 110%, rgba(222, 36, 66, .32), transparent 60%),
+    linear-gradient(165deg, rgba(144, 37, 60, .28), rgba(28, 21, 36, .57) 48%, rgba(113, 18, 41, .34));
+  backdrop-filter: blur(12px) saturate(128%);
+  -webkit-backdrop-filter: blur(12px) saturate(128%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 242, .5),
+    inset 0 -2px 0 rgba(255, 79, 110, .38),
+    inset 1px 0 0 rgba(255, 174, 188, .20),
+    inset -1px 0 0 rgba(255, 109, 136, .18),
+    inset 0 -18px 42px -20px rgba(239, 53, 82, .36),
+    0 18px 52px rgba(4, 10, 20, .27),
+    0 0 25px rgba(210, 36, 67, .12);
 }
 .dem-inactive-panel::before {
   content: "";
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(132deg, transparent 0 73%, #c9435218 73% 80%, transparent 80% 82%, #a02a3c18 82% 89%, transparent 89%);
+  position: absolute; z-index: -1; top: 1px; left: 1px; right: 1px; height: 45%;
+  border-radius: 21px 21px 55% 14%;
+  background: linear-gradient(177deg, rgba(255, 232, 238, .17), rgba(255, 153, 176, .045) 64%, transparent);
+  pointer-events: none;
 }
 .dem-inactive-panel::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-  background: linear-gradient(90deg, #f0606c, #d43a4955 34%, #692b3555 64%, #f46c76);
+  content: ""; position: absolute; left: 3%; right: 3%; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, #fa829ca0 24%, #ffb6c5c0 50%, #f46c8880 76%, transparent);
   pointer-events: none;
 }
 .dem-inactive-light {
   position: absolute; z-index: 1; bottom: 0; left: 0;
-  width: 26%; height: 2px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, #ff808a 42%, #fff1f2 52%, #f96775 64%, transparent);
-  box-shadow: 0 0 12px #fc4d5c55;
-  animation: dem-inactive-sweep 7s ease-in-out infinite;
+  width: 23%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ff809a70 36%, #fff0f4 50%, #ff809a70 64%, transparent);
+  box-shadow: 0 0 9px #fc4d7355;
+  animation: dem-inactive-sweep 8s ease-in-out infinite;
 }
 @keyframes dem-inactive-sweep {
-  0% { transform: translateX(-100%); opacity: 0; }
-  12%, 78% { opacity: .85; }
-  92%, 100% { transform: translateX(390%); opacity: 0; }
+  0% { transform: translateX(-110%); opacity: 0; }
+  10%, 74% { opacity: .8; }
+  88%, 100% { transform: translateX(450%); opacity: 0; }
 }
 .dem-inactive-emblem {
-  width: 100%; max-width: 112px; margin: 0 auto;
-  filter: drop-shadow(0 5px 12px #c62e3e30);
+  width: 100%; max-width: 110px; margin: 0 auto;
+  filter: drop-shadow(0 6px 8px #23071470) drop-shadow(0 0 10px #f2426430);
 }
 .dem-inactive-emblem svg { display: block; width: 100%; height: auto; overflow: visible; }
-.dem-inactive-shield-shadow { fill: #9f26352b; }
-.dem-inactive-shield-outer { stroke: #fc929c; stroke-width: 2.7; stroke-linejoin: round; }
-.dem-inactive-shield-inner { stroke: #d34756; stroke-width: 1.2; stroke-linejoin: round; fill: #661c2b4d; }
-.dem-inactive-lock { stroke: #ffd2d7; stroke-width: 3.4; stroke-linecap: round; }
-.dem-inactive-lock-body { fill: #a72c3b; stroke: #ffb2bb; stroke-width: 2.1; }
+.dem-ruby-icon-beam { opacity: 0; animation: dem-ruby-beam 8s ease-in-out infinite; }
+@keyframes dem-ruby-beam {
+  0%, 9% { transform: translateX(0); opacity: 0; }
+  19% { opacity: .8; }
+  60% { opacity: .85; }
+  76%, 100% { transform: translateX(190px); opacity: 0; }
+}
+.dem-ruby-icon-trace {
+  opacity: 0; stroke-dasharray: 13 87; stroke-dashoffset: 13;
+  animation: dem-ruby-trace 8s linear infinite;
+}
+@keyframes dem-ruby-trace {
+  0% { stroke-dashoffset: 13; opacity: 0; }
+  12% { opacity: .72; }
+  79% { stroke-dashoffset: -100; opacity: .72; }
+  90%, 100% { stroke-dashoffset: -113; opacity: 0; }
+}
 main.dem-client .dem-inactive-copy {
-  min-width: 0; padding-left: clamp(20px, 3vw, 36px); border-left: 1px solid #f1778370;
+  min-width: 0; padding-left: clamp(18px, 2.8vw, 32px);
+  border-left: 1px solid rgba(255, 170, 187, .37);
   text-align: left;
 }
 .dem-inactive-kicker {
-  display: flex; align-items: center; gap: 7px;
-  margin-bottom: 9px; color: #ffb6bf;
-  font-size: 10px; font-weight: 650; line-height: 1.5; letter-spacing: .15em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 7px; margin-bottom: 8px;
+  color: #ffc7d3; font-size: 10px; font-weight: 650; line-height: 1.5;
+  letter-spacing: .13em; text-transform: uppercase;
 }
-.dem-inactive-kicker > span { width: 6px; height: 6px; flex-shrink: 0; background: #ff8996; border-radius: 50%; box-shadow: 0 0 8px #ff697780; }
+.dem-inactive-kicker > span { width: 6px; height: 6px; flex-shrink: 0; background: #ff91a8; border-radius: 50%; box-shadow: 0 0 7px #ff697d66; }
 main.dem-client .dem-inactive-copy h2 {
-  font-size: clamp(27px, 3.4vw, 40px); letter-spacing: -.035em; line-height: 1.15; font-weight: 700; color: #fff7f8;
+  font-size: clamp(27px, 3.4vw, 39px); letter-spacing: -.033em; line-height: 1.17; font-weight: 700; color: #fff9fa;
+  text-shadow: 0 1px 7px #160b1770;
 }
-.dem-inactive-rule {
-  display: block; margin: 13px 0; width: min(100%, 420px); height: 1px;
-  background: linear-gradient(90deg, #ed6578, #a045534d 65%, transparent);
-}
-main.dem-client .dem-inactive-copy p {
-  font-size: clamp(13px, 1.45vw, 16px); line-height: 1.6; color: #e5dce4; text-wrap: pretty;
-}
+.dem-inactive-rule { display: block; margin: 12px 0; width: min(100%, 420px); height: 1px; background: linear-gradient(90deg, #ff9cb4b0, #e15b7840 65%, transparent); }
+main.dem-client .dem-inactive-copy p { font-size: clamp(13px, 1.45vw, 16px); line-height: 1.65; color: #fff0f4; text-shadow: 0 1px 4px #170d1760; text-wrap: pretty; }
 main.dem-client .dem-inactive-return {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 11px 15px; color: #f8e5e8; white-space: nowrap;
-  border: 1px solid #cb879344; border-radius: 10px;
-  background: #ffffff09; font-size: 12px; font-weight: 550;
-  transition: background .18s, border-color .18s;
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 44px; padding: 11px 17px; color: #fff5f7; white-space: nowrap;
+  border: 1px solid #ff9cb173; border-top-color: #ffd2deaa; border-radius: 12px;
+  background: linear-gradient(180deg, #f984a135 0%, #d03d643d 49%, #861d414d 50%, #d4406552);
+  box-shadow: inset 0 1px #fff0f34d, inset 0 -1px #ff9db64d, 0 4px 14px #1d071540;
+  font-size: 12px; font-weight: 600;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
-main.dem-client .dem-inactive-return:hover { background: #ce54651c; border-color: #ee94a2a0; }
-main.dem-client .dem-inactive-return:focus-visible { outline-color: #ffb6c0; }
+main.dem-client .dem-inactive-return::before {
+  content: ""; position: absolute; inset: 1px 1px 53%; z-index: -1; border-radius: 10px 10px 45% 45%;
+  background: linear-gradient(180deg, #fff1f438, transparent); pointer-events: none;
+}
+main.dem-client .dem-inactive-return:hover {
+  background: linear-gradient(180deg, #ff9cb34d, #c82f555f);
+  border-color: #ffc4d4;
+  box-shadow: inset 0 1px #fff0f366, 0 5px 18px #c523492e;
+}
+main.dem-client .dem-inactive-return:focus-visible { outline-color: #ffb6cc; }
 @media (max-width: 850px) {
   main.dem-client .dem-inactive-panel { grid-template-columns: 76px minmax(0, 1fr); gap: 20px; }
   main.dem-client .dem-inactive-return { grid-column: 2; justify-self: start; margin-left: 20px; }
 }
 @media (max-width: 480px) {
   main.dem-client.dem-client-signed-in .dem-inactive-container { margin-top: 36px; }
-  main.dem-client .dem-inactive-panel { grid-template-columns: 1fr; text-align: center; padding: 26px 20px; gap: 16px; border-radius: 17px; }
-  .dem-inactive-emblem { width: 72px; }
+  main.dem-client .dem-inactive-panel { grid-template-columns: 1fr; text-align: center; padding: 26px 20px; gap: 16px; border-radius: 19px; }
+  .dem-inactive-emblem { width: 78px; }
   main.dem-client .dem-inactive-copy { border-left: 0; padding: 0; text-align: center; }
   .dem-inactive-kicker { justify-content: center; margin-bottom: 8px; }
-  .dem-inactive-rule { margin: 12px auto; width: 84%; background: linear-gradient(90deg, transparent, #ed6578, transparent); }
+  .dem-inactive-rule { margin: 12px auto; width: 84%; background: linear-gradient(90deg, transparent, #ff9cb4b0, transparent); }
   main.dem-client .dem-inactive-return { grid-column: 1; margin: 2px 0 0; justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dem-inactive-light { animation: none !important; transform: translateX(160%); opacity: .55; }
+  .dem-inactive-light, .dem-ruby-icon-beam, .dem-ruby-icon-trace { animation: none !important; opacity: 0; }
 }
