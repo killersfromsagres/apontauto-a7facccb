@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/refrigeracao-pecas-status"
   component: PecasStatusPage,
   head: () => ({
     meta: [
-      { title: "Status de Peças · Refrigeração — Apont Auto" },
+      { title: "Status de Peças · Refrigeração — Pulsar One" },
       {
         name: "description",
         content:

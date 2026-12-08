@@ -12,7 +12,7 @@ import { recoverAdministrator } from "@/lib/admin-recovery.functions";
 export const Route = createFileRoute("/admin-recovery")({
   head: () => ({
     meta: [
-      { title: "Recuperação administrativa — Apont Auto" },
+      { title: "Recuperação administrativa — Pulsar One" },
       {
         name: "description",
         content: "Recuperação protegida e de uso único da conta administrativa.",

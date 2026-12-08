@@ -65,7 +65,7 @@ export const Route = createFileRoute("/_authenticated/solicitacao-materiais")({
   component: SolicitacaoMateriaisPage,
   head: () => ({
     meta: [
-      { title: "Solicitação de Materiais — Apont Auto" },
+      { title: "Solicitação de Materiais — Pulsar One" },
       {
         name: "description",
         content:
