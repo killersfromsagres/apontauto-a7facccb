@@ -9,6 +9,8 @@ import {
   ShieldCheck,
   ChevronDown,
   ArrowRight,
+  ClipboardPlus,
+  LogIn,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -155,18 +157,6 @@ function AuthPage() {
     }
   }, []);
 
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const handleTilt = (event: React.MouseEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width - 0.5;
-    const py = (event.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: -py * 10, y: px * 10 });
-  };
-  const resetTilt = () => setTilt({ x: 0, y: 0 });
-  const tiltStyle = {
-    transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-  } as React.CSSProperties;
-
   const triggerShake = () => {
     setShake(true);
     window.setTimeout(() => setShake(false), 420);
@@ -267,8 +257,7 @@ function AuthPage() {
   };
 
   return (
-    <div className="auth-bg relative flex min-h-dvh items-center justify-center px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
-      <a href="/cliente" className="absolute right-4 top-5 z-20 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs text-white/80 backdrop-blur-sm hover:bg-white/10">Portal do cliente · Abrir chamado</a>
+    <div className="auth-bg pulsar-auth-shell relative flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
       <main className="relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
           <PulsarPulseLogo className="mb-6 w-full max-w-[300px]" />
@@ -306,28 +295,7 @@ function AuthPage() {
             className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-[#52E5FF]/10 blur-[100px]"
           />
 
-          <div
-            className="auth-card-tilt group relative"
-            style={tiltStyle}
-            onMouseMove={handleTilt}
-            onMouseLeave={resetTilt}
-          >
-            <div aria-hidden className="auth-beams">
-              <span className="auth-beam auth-beam-h auth-beam-top" />
-              <span className="auth-beam auth-beam-h auth-beam-bottom" />
-              <span className="auth-beam auth-beam-v auth-beam-right" />
-              <span className="auth-beam auth-beam-v auth-beam-left" />
-              <span className="auth-corner left-0 top-0" />
-              <span className="auth-corner right-0 top-0" />
-              <span className="auth-corner bottom-0 right-0" />
-              <span className="auth-corner bottom-0 left-0" />
-            </div>
-
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -inset-px rounded-3xl bg-gradient-to-r from-white/5 via-white/15 to-white/5 opacity-0 transition-opacity duration-500 group-hover:opacity-70"
-            />
-
+          <div className="pulsar-auth-card relative">
             <div
               className={`relative z-10 rounded-3xl border border-white/10 bg-[#0D1422]/60 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:p-8 ${shake ? "auth-shake" : ""}`}
             >
@@ -481,7 +449,7 @@ function AuthPage() {
                     <button
                       type="button"
                       onClick={() => setTermsOpen(true)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition-colors hover:text-white"
+                      className="pulsar-auth-text-action"
                     >
                       Ver resumo dos termos
                       <ChevronDown size={14} aria-hidden />
@@ -489,14 +457,14 @@ function AuthPage() {
                     <button
                       type="button"
                       onClick={forgotPassword}
-                      className="text-xs font-medium text-slate-500 transition-colors hover:text-white"
+                      className="pulsar-auth-text-action"
                     >
                       Esqueci a senha
                     </button>
                   </div>
                 </div>
 
-                <button type="submit" className="auth-btn" disabled={loading}>
+                <button type="submit" className="auth-btn pulsar-auth-submit" disabled={loading} aria-busy={loading}>
                   {loading ? (
                     <span className="dots inline-flex items-center justify-center text-white">
                       <span />
@@ -505,14 +473,25 @@ function AuthPage() {
                     </span>
                   ) : (
                     <>
-                      Entrar
-                      <ArrowRight size={18} aria-hidden />
+                      <LogIn size={19} aria-hidden />
+                      <span>Entrar no sistema</span>
+                      <ArrowRight size={18} className="pulsar-auth-submit-arrow" aria-hidden />
                     </>
                   )}
                 </button>
               </form>
 
-              <p className="mt-8 text-center text-[10px] uppercase tracking-[0.2em] text-slate-600">
+              <div className="pulsar-auth-separator"><span>Área de atendimento</span></div>
+              <a href="/cliente" className="pulsar-auth-client-link" aria-label="Portal do cliente — abrir chamado de manutenção">
+                <span className="pulsar-auth-client-icon"><ClipboardPlus size={25} strokeWidth={1.8} aria-hidden /></span>
+                <span className="pulsar-auth-client-copy">
+                  <strong>Portal do cliente</strong>
+                  <small>Abrir e acompanhar chamados</small>
+                </span>
+                <ArrowRight size={19} className="pulsar-auth-client-arrow" aria-hidden />
+              </a>
+
+              <p className="mt-6 text-center text-[10px] uppercase tracking-[0.16em] text-slate-500">
                 Sistema verificado · Acesso auditado
               </p>
             </div>
@@ -520,7 +499,7 @@ function AuthPage() {
         </div>
       </main>
 
-      <footer className="absolute inset-x-0 bottom-4 z-10 px-4 text-center">
+      <footer className="relative z-10 w-full px-4 text-center">
         <p className="text-xs tracking-wide text-white/45">
           Dev by: <span className="shine-text font-semibold">Gabriel Vitor</span>
         </p>

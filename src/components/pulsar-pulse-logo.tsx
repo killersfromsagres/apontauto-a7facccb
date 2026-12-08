@@ -1,30 +1,25 @@
 import { useId } from "react";
 import "./pulsar-pulse-logo.css";
 
-// The coordinates match public/pulsar-one-oficial.png (1806 × 397).
-// The original raster is never changed; only the existing pulse receives light.
+// Contour traced against the supplied logo after trimming its black background.
+// Coordinates use the native 1272 × 270 image; the outline scales with the artwork.
+const PULSE_CONTOUR = "M 12 115 C 42 115 106 112 148 111 L 174 41 L 204 142 L 218 112 C 252 112 291 115 323 117 Q 325 118 323 120 L 225 125 L 203 176 L 174 82 L 156 125 L 12 122 Q 7 119 12 115 Z";
+
 export function PulsarPulseLogo({ className = "" }: { className?: string }) {
   const clipId = `pulsar-pulse-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const pulse = "M 20 180 L 212 179 L 242 92 L 284 236 L 308 179 L 448 178";
   return (
     <div className={`pulsar-pulse-logo ${className}`}>
-      <img
-        src="/pulsar-one-oficial.png"
-        alt="Pulsar One"
-        width={1806}
-        height={397}
-        draggable={false}
-        decoding="async"
-      />
-      <svg className="pulsar-pulse-overlay" viewBox="0 0 1806 397" aria-hidden="true" focusable="false">
+      <img src="/pulsar-one-oficial.png" alt="Pulsar One" width={1272} height={270} draggable={false} decoding="async" />
+      <svg className="pulsar-pulse-overlay" viewBox="0 0 1272 270" aria-hidden="true" focusable="false">
         <defs>
           <clipPath id={clipId}>
-            <path d="M 18 176 L 207 170 L 241 67 Q 244 62 247 73 L 284 211 L 302 170 L 451 175 L 451 182 L 313 188 L 287 258 Q 284 266 281 256 L 242 118 L 218 189 L 18 184 Z" />
+            <path d={PULSE_CONTOUR} stroke="#fff" strokeWidth={8} strokeLinejoin="round" />
           </clipPath>
         </defs>
-        <g clipPath={`url(#${clipId})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path className="pulsar-pulse-beam pulsar-pulse-halo" d={pulse} pathLength={100} stroke="#7deaff" strokeWidth={22} />
-          <path className="pulsar-pulse-beam pulsar-pulse-core" d={pulse} pathLength={100} stroke="#ffffff" strokeWidth={9} />
+        <g clipPath={`url(#${clipId})`} fill="none" strokeLinejoin="round" strokeLinecap="round">
+          <path className="pulsar-pulse-trace pulsar-pulse-glow" d={PULSE_CONTOUR} pathLength={100} stroke="#27dfff" strokeWidth={10} />
+          <path className="pulsar-pulse-trace pulsar-pulse-edge" d={PULSE_CONTOUR} pathLength={100} stroke="#8cf4ff" strokeWidth={5} />
+          <path className="pulsar-pulse-trace pulsar-pulse-core" d={PULSE_CONTOUR} pathLength={100} stroke="#fff" strokeWidth={2.5} />
         </g>
       </svg>
     </div>

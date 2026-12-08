@@ -8,7 +8,7 @@ import {
   ClipboardList,
   LogOut,
   MapPin,
-  Plus,
+  ClipboardPlus,
   Send,
   Eye,
   EyeOff,
@@ -387,7 +387,7 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
           <div className="dem-client-actions">
             <button type="button" className="dem-new-call" onClick={openNew}>
               <span className="dem-new-call-icon">
-                <Plus size={26} />
+                <ClipboardPlus size={28} strokeWidth={1.8} aria-hidden="true" />
               </span>
               <div>
                 <strong>Abrir um chamado</strong>

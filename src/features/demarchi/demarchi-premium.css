@@ -403,3 +403,9 @@ main.dem-client.dem-client-signed-in .dem-client-container { margin-top: clamp(3
   main.dem-client.dem-client-signed-in .dem-profile-trigger { width: 40px; height: 44px; }
   main.dem-client .dem-facilities-brand-name small { font-size: 10px; }
 }
+
+/* Pulsar One — refined client actions. Keep the existing Aero wave and wizard. */
+main.dem-client .dem-new-call-icon { border-radius: 17px; background: linear-gradient(150deg,rgba(211,241,255,.24),rgba(105,176,226,.13)); border-color: rgba(202,237,255,.48); }
+main.dem-client .dem-new-call:focus-visible, main.dem-client .dem-access-submit:focus-visible { outline: 2px solid #a6e9ff; outline-offset: 4px; }
+main.dem-client .dem-access-submit { min-height: 57px; border-radius: 17px; font-size: 16px; letter-spacing: .01em; }
+main.dem-client .dem-access-submit:disabled { opacity: .7; cursor: wait; }
