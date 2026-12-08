@@ -9,10 +9,8 @@ export function InactiveAccessNotice({ onReturn, busy = false }: {
   return (
     <div className="dem-client-container dem-inactive-container">
       <section className="dem-inactive-panel" aria-labelledby="dem-inactive-title">
-        <span className="dem-inactive-light" aria-hidden="true" />
         <RubySecurityEmblem />
         <div className="dem-inactive-copy" role="alert">
-          <span className="dem-inactive-kicker"><span aria-hidden="true" /> Controle de acesso</span>
           <h2 id="dem-inactive-title">Acesso inativo</h2>
           <span className="dem-inactive-rule" aria-hidden="true" />
           <p>Fale com a administração para reativar seu cadastro.</p>
