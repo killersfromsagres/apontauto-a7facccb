@@ -3,6 +3,7 @@ import {
   assetPath,
   compareTickets,
   dueState,
+  groupClientTickets,
   locationIndex,
   locationText,
   productivity,
@@ -152,5 +153,26 @@ describe("Ticket update compatibility", () => {
   it("omits an unchanged team but preserves an explicit removal", () => {
     expect(ticketUpdateValues(ticket({ team: "civil" }), { team: "civil", status: "programado" })).toEqual({ status: "programado" });
     expect(ticketUpdateValues(ticket({ team: "civil" }), { team: null })).toEqual({ team: null });
+  });
+});
+
+describe("Client ticket navigation", () => {
+  it("puts every status in exactly one category without changing order", () => {
+    const list = [
+      ticket({ id: "new", status: "aberto" }),
+      ticket({ id: "done", status: "concluido" }),
+      ticket({ id: "scheduled", status: "programado" }),
+      ticket({ id: "canceled", status: "cancelado" }),
+      ticket({ id: "working", status: "em_execucao" }),
+      ticket({ id: "waiting", status: "aguardando_material" }),
+    ];
+    const groups = groupClientTickets(list);
+    expect(groups.open.map((t) => t.id)).toEqual(["new", "scheduled", "working", "waiting"]);
+    expect(groups.completed.map((t) => t.id)).toEqual(["done"]);
+    expect(groups.canceled.map((t) => t.id)).toEqual(["canceled"]);
+    expect(Object.values(groups).flat()).toHaveLength(list.length);
+  });
+  it("keeps all categories available even when empty", () => {
+    expect(groupClientTickets([])).toEqual({ open: [], completed: [], canceled: [] });
   });
 });

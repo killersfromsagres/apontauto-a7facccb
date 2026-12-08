@@ -621,3 +621,44 @@ main.dem-client .dem-operation-location > span { min-width: 0; overflow-wrap: an
 @keyframes dem-verify-scan { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
 @media(max-width:400px) { .dem-verification-card { padding: 25px 22px 20px; } .dem-verification-logo { width: min(100%,185px); } }
 @media(prefers-reduced-motion:reduce) { .dem-verification-orbit,.dem-verification-track > span { animation: none; } .dem-verification-track > span { width: 100%; background: #a1cfe7; } }
+
+/* Compact client ticket navigation; one category rendered at a time. */
+main.dem-client .dem-client-ticket-nav {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
+  margin:0 0 22px; padding:5px; border:1px solid #d0e8fb24; border-radius:18px;
+  background:rgba(10,25,42,.30);
+}
+main.dem-client .dem-ticket-filter {
+  position:relative; display:flex; align-items:center; justify-content:center; gap:9px;
+  min-width:0; min-height:54px; padding:10px 12px; border:1px solid transparent; border-radius:12px;
+  background:transparent; color:#dce9f5; font-size:13px; font-weight:600;
+  transition:background .18s,border-color .18s,box-shadow .18s; transform:none;
+}
+main.dem-client .dem-ticket-filter > svg { flex:0 0 auto; color:#a7d9fb; }
+main.dem-client .dem-ticket-filter > strong { min-width:24px; text-align:center; padding:3px 6px; border-radius:7px; font-size:12px; font-variant-numeric:tabular-nums; background:#b9dcff19; color:inherit; }
+main.dem-client .dem-ticket-filter:hover { background:#d1e7ff14; }
+main.dem-client .dem-ticket-filter[aria-pressed="true"] { background:#b2d9ff22; border-color:#b1dcff66; box-shadow:inset 0 1px #ffffff16; color:#fff; }
+main.dem-client .dem-ticket-filter[data-category="completed"] { color:#cbf9dd; background:linear-gradient(135deg,#146340,#0d4b32); border-color:#52d88b80; }
+main.dem-client .dem-ticket-filter[data-category="completed"] > svg { color:#8ef5b1; }
+main.dem-client .dem-ticket-filter[data-category="completed"] > strong { color:#e4ffed; background:#7af5aa29; }
+main.dem-client .dem-ticket-filter[data-category="completed"]:hover,
+main.dem-client .dem-ticket-filter[data-category="completed"][aria-pressed="true"] { background:linear-gradient(135deg,#21874e,#11653b); border-color:#8df5b7; box-shadow:inset 0 1px #c7ffdd44,0 0 15px #4ade8030; }
+main.dem-client .dem-ticket-filter[data-category="canceled"] > svg { color:#f5a2ae; }
+main.dem-client .dem-ticket-filter[data-category="canceled"][aria-pressed="true"] { background:#ad4d5e26; border-color:#f0a2b07a; }
+main.dem-client .dem-ticket-filter:focus-visible,main.dem-client .dem-client-more-tickets:focus-visible { outline:2px solid #b6e8ff; outline-offset:3px; }
+main.dem-client .dem-client-filter-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 14px; }
+main.dem-client .dem-client-filter-heading h3 { font-size:15px; font-weight:650; color:#edf5fc; }
+main.dem-client .dem-client-filter-heading > span { color:#bed1e3; font-size:12px; font-variant-numeric:tabular-nums; }
+main.dem-client .dem-client-category-empty { padding:30px 18px; }
+main.dem-client .dem-client-ticket[data-status="concluido"] > div:first-child .dem-status-encerrado { color:#deffea; background:#197848; border-color:#65e79c9c; box-shadow:0 0 12px #4ade8029; font-weight:700; }
+main.dem-client .dem-client-ticket[data-status="concluido"] > div:first-child .dem-status-encerrado::before { background:#a3ffc5; }
+main.dem-client .dem-client-ticket[data-status="cancelado"] > div:first-child .dem-status-encerrado { color:#ffdce0; background:#a13c5140; border-color:#ee8c9c6b; }
+main.dem-client .dem-client-ticket[data-status="cancelado"] > div:first-child .dem-status-encerrado::before { background:#f5a2ae; }
+main.dem-client .dem-client-more-tickets { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; margin:18px auto 0; min-height:44px; padding:10px 16px; border:1px solid #b6d9ef44; border-radius:12px; background:#b6d9ef12; color:#edf7ff; font-size:13px; font-weight:600; }
+main.dem-client .dem-client-more-tickets span { font-weight:400; color:#c1d6e8; }
+@media(max-width:540px) {
+  main.dem-client .dem-client-ticket-nav { gap:5px; padding:4px; border-radius:14px; }
+  main.dem-client .dem-ticket-filter { flex-direction:column; gap:5px; min-height:84px; padding:8px 3px; font-size:11px; border-radius:10px; }
+  main.dem-client .dem-ticket-filter > svg { width:18px; height:18px; }
+  main.dem-client .dem-ticket-filter > strong { font-size:12px; padding:2px 6px; }
+}

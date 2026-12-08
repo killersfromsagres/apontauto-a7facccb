@@ -112,6 +112,16 @@ export const KINDS: Record<AssetKind, string> = {
   equipamento: "Equipamento",
 };
 export const isClosed = (status: TicketStatus) => status === "concluido" || status === "cancelado";
+export type ClientTicketGroup = "open" | "completed" | "canceled";
+
+// Keep every visible status in exactly one category; preserve incoming order.
+export function groupClientTickets<T extends Pick<DemTicket, "status">>(tickets: readonly T[]): Record<ClientTicketGroup, T[]> {
+  const groups: Record<ClientTicketGroup, T[]> = { open: [], completed: [], canceled: [] };
+  for (const ticket of tickets) {
+    groups[ticket.status === "concluido" ? "completed" : ticket.status === "cancelado" ? "canceled" : "open"].push(ticket);
+  }
+  return groups;
+}
 export const protocol = (number: number) => `DEM-OS-${String(number).padStart(6, "0")}`;
 export function dueState(ticket: Pick<DemTicket, "deadline" | "status">, now = Date.now()) {
   if (isClosed(ticket.status)) return "encerrado";

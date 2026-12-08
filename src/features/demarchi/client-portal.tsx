@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  ClipboardList,
+  Clock3,
+  XCircle,
   LogOut,
   MapPin,
   ClipboardPlus,
@@ -31,7 +32,9 @@ import {
   teamLabel,
   type Team,
   compareTickets,
-  isClosed,
+  groupClientTickets,
+  locationIndex,
+  type ClientTicketGroup,
   locationText,
   protocol,
   type Priority,
@@ -263,7 +266,16 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
   );
 }
 
+const CLIENT_TICKET_PAGE_SIZE = 9;
+const CLIENT_TICKET_SECTIONS = [
+  { key: "open", label: "Em aberto", Icon: Clock3, empty: "Nenhum chamado em aberto.", detail: "Novos chamados e atendimentos em andamento aparecem aqui." },
+  { key: "completed", label: "Concluídos", Icon: CheckCircle2, empty: "Nenhum chamado concluído.", detail: "Os serviços finalizados ficam disponíveis para consulta." },
+  { key: "canceled", label: "Cancelados", Icon: XCircle, empty: "Nenhum chamado cancelado.", detail: "Chamados cancelados ficam separados do atendimento ativo." },
+] as const;
+
 function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
+  const [category, setCategory] = useState<ClientTicketGroup>("open");
+  const [visibleCount, setVisibleCount] = useState(CLIENT_TICKET_PAGE_SIZE);
   const [view, setView] = useState<"list" | "new">("list"),
     [step, setStep] = useState(1),
     [asset, setAsset] = useState(""),
@@ -277,9 +289,17 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
     [selected, setSelected] = useState<string | null>(null),
     [success, setSuccess] = useState<DemTicket | null>(null);
   const assets = data.assets.data || [],
-    tickets = (data.tickets.data || []).slice().sort(compareTickets),
     me = data.me.data;
-  const active = tickets.filter((t) => !isClosed(t.status));
+  const tickets = useMemo(() => (data.tickets.data || []).slice().sort(compareTickets), [data.tickets.data]);
+  const locations = useMemo(() => locationIndex(data.assets.data || []), [data.assets.data]);
+  const groups = useMemo(() => groupClientTickets(tickets), [tickets]);
+  const active = groups.open;
+  const currentSection = CLIENT_TICKET_SECTIONS.find((item) => item.key === category)!;
+  const currentTickets = groups[category];
+  function changeCategory(next: ClientTicketGroup) {
+    setCategory(next);
+    setVisibleCount(CLIENT_TICKET_PAGE_SIZE);
+  }
   function openNew() {
     setSuccess(null);
     setView("new");
@@ -314,6 +334,7 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
         location_detail: reference.trim(),
       });
       setSuccess(created);
+      changeCategory("open");
       setView("list");
       await data.refresh();
     } catch (e: any) {
@@ -424,16 +445,38 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
             </h2>
             <span>{tickets.length} no total</span>
           </div>
-          {!tickets.length ? (
-            <div className="dem-empty">
-              <ClipboardList size={36} />
-              <h3>Seus chamados aparecerão aqui.</h3>
-              <p>Quando precisar, clique em “Abrir um chamado”.</p>
+          <div className="dem-client-ticket-nav" role="group" aria-label="Filtrar chamados por situação">
+            {CLIENT_TICKET_SECTIONS.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                className="dem-ticket-filter"
+                data-category={key}
+                aria-pressed={category === key}
+                aria-controls="dem-client-filtered-tickets"
+                onClick={() => changeCategory(key)}
+              >
+                <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                <span>{label}</span>
+                <strong>{groups[key].length}</strong>
+              </button>
+            ))}
+          </div>
+          <section id="dem-client-filtered-tickets" className="dem-client-filter-panel" aria-label={currentSection.label}>
+            <div className="dem-client-filter-heading">
+              <h3>{currentSection.label}</h3>
+              <span role="status">{currentTickets.length} {currentTickets.length === 1 ? "chamado" : "chamados"}</span>
+            </div>
+          {!currentTickets.length ? (
+            <div className="dem-empty dem-client-category-empty">
+              <currentSection.Icon size={30} strokeWidth={1.5} aria-hidden="true" />
+              <h3>{currentSection.empty}</h3>
+              <p>{currentSection.detail}</p>
             </div>
           ) : (
             <div className="dem-client-tickets">
-              {tickets.map((t) => (
-                <button type="button" className="dem-client-ticket" key={t.id} onClick={() => setSelected(t.id)}>
+              {currentTickets.slice(0, visibleCount).map((t) => (
+                <button type="button" className="dem-client-ticket" data-status={t.status} key={t.id} onClick={() => setSelected(t.id)}>
                   <div>
                     <small>{protocol(t.number)}</small>
                     <StatusBadge ticket={t} />
@@ -441,7 +484,7 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
                   <h3>{t.title}</h3>
                   <p>
                     <MapPin size={15} />
-                    {locationText(t.asset_id, assets)}
+                    {locations.get(t.asset_id) || "Local não identificado"}
                   </p>
                   <div className="dem-ticket-meta">
                     <PriorityBadge value={t.priority} />
@@ -449,13 +492,19 @@ function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
                   </div>
                   <footer>
                     <CalendarDays size={19} aria-hidden="true" />
-                    <span className="dem-ticket-deadline">Prazo: {dateLabel(t.deadline)}</span>
+                    <span className="dem-ticket-deadline">{category === "open" ? "Prazo:" : "Prazo original:"} {dateLabel(t.deadline)}</span>
                     <span className="dem-ticket-arrow"><ArrowRight size={19} aria-hidden="true" /></span>
                   </footer>
                 </button>
               ))}
             </div>
           )}
+          {currentTickets.length > visibleCount && (
+            <button type="button" className="dem-client-more-tickets" onClick={() => setVisibleCount((n) => n + CLIENT_TICKET_PAGE_SIZE)}>
+              Mostrar mais chamados <span>({currentTickets.length - visibleCount} restantes)</span>
+            </button>
+          )}
+          </section>
         </>
       ) : (
         <section className="dem-wizard">
