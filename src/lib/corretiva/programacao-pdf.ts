@@ -114,7 +114,7 @@ export async function generateProgramacaoPDF(
   const [{ jsPDF }, { default: autoTable }, logoData] = await Promise.all([
     import("jspdf"),
     import("jspdf-autotable"),
-    loadImageData("/apontauto-logo.png"),
+    loadImageData("/pulsar-one-512.png"),
   ]);
 
   const generatedAt = new Date();

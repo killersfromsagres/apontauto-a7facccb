@@ -52,9 +52,9 @@ function assertWorksheetApi(sheet: ExcelJS.Worksheet) {
 }
 
 function setWorkbookMetadata(workbook: ExcelJS.Workbook) {
-  workbook.creator = "ApontAuto";
-  workbook.lastModifiedBy = "ApontAuto";
-  workbook.company = "ApontAuto";
+  workbook.creator = "Pulsar One";
+  workbook.lastModifiedBy = "Pulsar One";
+  workbook.company = "Pulsar One";
   workbook.subject = "Backup profissional de Mensageria e Malotes";
   workbook.title = "Mensageria e Malotes — Backup";
   workbook.description = "Backup local estruturado com protocolos, envios e setores.";

@@ -67,8 +67,8 @@ export async function generateRondasProgramacaoExcel(rondas: RondaCalha[]) {
   });
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "ApontAuto";
-  workbook.company = "ApontAuto";
+  workbook.creator = "Pulsar One";
+  workbook.company = "Pulsar One";
   workbook.subject = "Programação de Rondas de Calhas";
   workbook.created = new Date();
 

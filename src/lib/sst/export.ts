@@ -193,7 +193,7 @@ async function buildSheet(
 export async function exportSstXlsx(rows: SstExportRow[], filename = "controle-aso.xlsx") {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto — SST";
+  wb.creator = "Pulsar One — SST";
 
   const stamp = new Date().toLocaleString("pt-BR");
 
