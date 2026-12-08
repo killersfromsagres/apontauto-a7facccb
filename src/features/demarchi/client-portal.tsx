@@ -40,6 +40,7 @@ import {
 import { useDemarchi } from "./use-demarchi";
 import { AssetPicker, dateLabel, Field, PriorityBadge, StatusBadge } from "./components/shared";
 import { TicketDetail } from "./components/ticket-detail";
+import { ClientPasswordGate } from "./components/client-password-gate";
 import "./demarchi.css";
 import "./demarchi-premium.css";
 
@@ -92,6 +93,15 @@ export function ClientPortal() {
       toast.error("Não foi possível sair. Tente novamente.");
     }
   }
+  async function returnToLogin() {
+    const identity = session?.user.email?.split("@")[0] || "";
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) throw error;
+    setLoginId(isClientId(identity) ? displayClientId(identity) : loginId);
+    setPassword("");
+    setShowPassword(false);
+    setLoginError("");
+  }
   if (session === undefined)
     return (
       <main className="dem-app dem-client dem-client-auth">
@@ -103,7 +113,9 @@ export function ClientPortal() {
   return (
     <main className={`dem-app dem-client${!session ? " dem-client-auth" : " dem-client-signed-in"}`}>
       {session ? (
-        <AuthenticatedClientPortal key={session.user.id} session={session} onLogout={logout} />
+        <ClientPasswordGate key={session.user.id} onRelogin={returnToLogin}>
+          <AuthenticatedClientPortal session={session} onLogout={logout} />
+        </ClientPasswordGate>
       ) : (
         <section className="dem-access-shell" aria-labelledby="dem-access-title">
           <div className="dem-access-card">

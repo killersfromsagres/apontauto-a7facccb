@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { createAccount, removeClientAccount, savePerson } from "../api";
 import type { DemPerson } from "../domain";
 import {
-  CLIENT_PASSWORD_MIN_LENGTH,
+  CLIENT_TEMPORARY_PASSWORD,
   clientIdNumber,
   displayClientId,
   normalizeClientId,
@@ -20,7 +20,6 @@ export function ClientsRegister({
 }) {
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Partial<DemPerson> | null>(null);
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<DemPerson | null>(null);
   const clients = people.filter((p) => p.kind === "solicitante" && !p.removed_at);
@@ -35,14 +34,13 @@ export function ClientsRegister({
             <UserRound size={20} />
             Clientes
           </h2>
-          <p>Informe a numeração do ID e defina a senha. O prefixo Sherwin já vem preenchido.</p>
+          <p>Informe o nome e a numeração do ID. A senha temporária é definida automaticamente.</p>
         </div>
         <button
           type="button"
           className="dem-btn"
           onClick={() => {
             setEditing({ name: "", login_id: "", kind: "solicitante", active: true });
-            setPassword("");
           }}
         >
           <Plus size={17} />
@@ -102,7 +100,7 @@ export function ClientsRegister({
           <h3>
             {clients.length ? "Nenhum cliente encontrado." : "Cadastre seu primeiro cliente."}
           </h3>
-          <p>Informe o nome, a numeração do ID Sherwin e a senha de acesso.</p>
+          <p>Informe o nome e a numeração do ID Sherwin.</p>
         </div>
       )}
       {editing && (
@@ -127,17 +125,16 @@ export function ClientsRegister({
                   await createAccount({
                     name: editing.name!.trim(),
                     loginId: normalizeClientId(editing.login_id || ""),
-                    password,
+                    password: CLIENT_TEMPORARY_PASSWORD,
                     kind: "solicitante",
                     specialty: "",
                   });
                 await refresh();
                 setEditing(null);
-                setPassword("");
                 toast.success(
                   editing.id
                     ? "Cliente atualizado."
-                    : "Cliente cadastrado. O acesso já pode ser utilizado.",
+                    : "Cliente cadastrado. A senha temporária deverá ser substituída no primeiro acesso.",
                 );
               } catch (e: any) {
                 toast.error(e.message);
@@ -186,17 +183,8 @@ export function ClientsRegister({
               </div>
             </Field>
             {!editing.id && (
-              <Field label="Senha de acesso" hint="Mínimo de 6 caracteres.">
-                <input
-                  type="password"
-                  required
-                  minLength={CLIENT_PASSWORD_MIN_LENGTH}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Defina a senha deste cliente"
-                />
+              <Field label="Senha temporária" hint="Entregue individualmente ao cliente. A troca é obrigatória no primeiro acesso.">
+                <input type="text" value={CLIENT_TEMPORARY_PASSWORD} readOnly autoComplete="off" />
               </Field>
             )}
             {editing.id && (

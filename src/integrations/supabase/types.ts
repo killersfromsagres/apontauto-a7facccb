@@ -7568,6 +7568,7 @@ export type Database = {
       }
     }
     Functions: {
+      dem_client_password_status: { Args: never; Returns: string }
       admin_readonly_query: { Args: { _sql: string }; Returns: Json }
       agua_can: { Args: { required_action?: string }; Returns: boolean }
       agua_escopo_restrito: { Args: never; Returns: boolean }

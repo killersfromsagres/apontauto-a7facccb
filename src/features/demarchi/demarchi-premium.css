@@ -521,3 +521,29 @@ main.dem-client.dem-client-auth .dem-access-legal a {
   main.dem-client.dem-client-auth .dem-access-form .dem-access-input { padding-inline: 12px; gap: 10px; }
   main.dem-client.dem-client-auth .dem-access-legal a { padding-inline: 8px; font-size: 11px; }
 }
+
+/* First access is a full-screen, non-dismissible security gate, not an overlay over data. */
+.dem-password-gate { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:20px; overflow-y:auto; background:radial-gradient(ellipse at 15% 10%,#25496a 0%,transparent 55%),radial-gradient(ellipse at 90% 90%,#183d55,transparent 55%),#0b192a; }
+.dem-password-card { width:min(100%,410px); margin:auto; padding:28px; border:1px solid #6f93b46b; border-radius:26px; background:linear-gradient(145deg,#243d54e8,#112338f2); box-shadow:0 24px 70px #020b1759,inset 0 1px #ffffff20; color:#eef6ff; text-align:center; }
+.dem-password-logo { width:min(100%,204px); margin:0 auto 24px; }
+.dem-password-icon,.dem-password-check { width:52px;height:52px;display:grid;place-items:center;margin:0 auto 12px;border-radius:16px;color:#bce7ff;background:#8dcfff16;border:1px solid #a3d9ff44; }
+.dem-password-card h1 { font-size:clamp(22px,4vw,27px);line-height:1.2;letter-spacing:-.025em;margin:6px 0 9px;color:#f4f9ff;font-weight:650; }
+.dem-password-kicker { font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#add2ee;font-weight:600; }
+.dem-password-copy,.dem-password-success p { font-size:13px;line-height:1.6;color:#c3d5e5;margin:0 0 22px; }
+.dem-password-form { display:grid;gap:9px;text-align:left; }
+.dem-password-form label { font-size:12px;font-weight:600;color:#d6e5f3; }
+.dem-password-form label:not(:first-child) { margin-top:5px; }
+.dem-password-input { display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid #a9c9e34d;background:#091a2d80;border-radius:12px;color:#c6e2f9; }
+.dem-password-input svg { flex-shrink:0; }
+main.dem-client .dem-password-input input:not([type="checkbox"]):not([type="radio"]) { width:100%;min-width:0;flex:1;min-height:46px;font-size:16px;color:#f3f8ff;background:transparent;border:0;outline:0;padding:0;box-shadow:none; }
+.dem-password-input:focus-within { border-color:#94d4ff;box-shadow:0 0 0 2px #8dcfff25; }
+.dem-password-input button { display:grid;place-items:center;width:32px;min-height:44px;background:transparent;color:#c6e2f9;border:0; }
+.dem-password-hint { margin:3px 0 8px;color:#b8cadc;font-size:11px;line-height:1.5; }
+.dem-password-primary { display:flex;justify-content:center;align-items:center;gap:9px;width:100%;min-height:47px;padding:10px 14px;border:1px solid #e3f5ff;border-radius:12px;background:linear-gradient(145deg,#e9f6ff,#acd0ec);color:#102b42;font-weight:650;font-size:14px; }
+.dem-password-secondary { min-height:44px;margin-top:8px;background:none;border:0;color:#c9dded;font-size:12px;text-decoration:underline;text-underline-offset:4px; }
+.dem-password-primary:disabled,.dem-password-secondary:disabled { opacity:.6;cursor:wait; }
+.dem-password-error { margin:12px 0 0;font-size:12px;line-height:1.55;color:#ffd3d8; }
+.dem-password-check { width:68px;height:68px;border-radius:50%;color:#b0f3d9;background:#48bd9020;border-color:#8ce6c27a;animation:dem-password-confirm .5s cubic-bezier(.2,.75,.3,1) both; }
+@keyframes dem-password-confirm { from {opacity:0;transform:scale(.8)} to {opacity:1;transform:scale(1)} }
+@media(max-width:400px){.dem-password-card{padding:22px}.dem-password-logo{margin-bottom:18px}}
+@media(prefers-reduced-motion:reduce){.dem-password-check{animation:none}}

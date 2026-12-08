@@ -5,6 +5,7 @@ import {
   displayClientId,
   isClientId,
   isValidAccountPassword,
+  isValidClientNewPassword,
   normalizeClientId,
 } from "../../../supabase/functions/_shared/demarchi-login";
 
@@ -37,5 +38,18 @@ describe("Sherwin client authentication", () => {
     expect(isValidAccountPassword("abc12")).toBe(false);
     expect(isValidAccountPassword("a".repeat(128))).toBe(true);
     expect(isValidAccountPassword("a".repeat(129))).toBe(false);
+  });
+});
+
+describe("first access password", () => {
+  it("rejects the shared temporary password, short and numeric-only replacements", () => {
+    expect(isValidClientNewPassword("123456")).toBe(false);
+    expect(isValidClientNewPassword("abc123")).toBe(false);
+    expect(isValidClientNewPassword("12345678")).toBe(false);
+    expect(isValidClientNewPassword("abcdefgh")).toBe(false);
+  });
+  it("accepts personal replacements and rejects bcrypt overflow", () => {
+    expect(isValidClientNewPassword("Manutencao42")).toBe(true);
+    expect(isValidClientNewPassword("é".repeat(36) + "1")).toBe(false);
   });
 });

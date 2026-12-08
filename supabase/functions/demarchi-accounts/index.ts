@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.2";
 import {
   isValidAccountPassword,
+  CLIENT_TEMPORARY_PASSWORD,
   clientAuthIdentity,
   isClientId,
   normalizeClientId,
@@ -84,10 +85,12 @@ Deno.serve(async (request: Request) => {
   if (input.action && input.action !== "create") return reply({ error: "Operação inválida." }, 400);
   const name = typeof input.name === "string" ? input.name.trim() : "";
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-  const password = typeof input.password === "string" ? input.password : "";
+  const suppliedPassword = typeof input.password === "string" ? input.password : "";
   const kind = input.kind;
   const loginId = typeof input.loginId === "string" ? normalizeClientId(input.loginId) : "";
   const clientAccount = kind === "solicitante";
+  // Client credentials are always temporary; technicians keep their own provisioning rules.
+  const password = clientAccount ? CLIENT_TEMPORARY_PASSWORD : suppliedPassword;
   const specialty = typeof input.specialty === "string" ? input.specialty.trim().slice(0, 160) : "";
   if (
     name.length < 2 ||
@@ -101,7 +104,7 @@ Deno.serve(async (request: Request) => {
     return reply(
       {
         error: clientAccount
-          ? "Informe nome, ID no formato Sherwin + número e senha de 6 a 128 caracteres."
+          ? "Informe nome e ID no formato Sherwin + número."
           : "Informe nome, e-mail válido e senha de 6 a 128 caracteres.",
       },
       400,
