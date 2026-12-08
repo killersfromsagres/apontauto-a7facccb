@@ -121,7 +121,7 @@ export function ClientPortal() {
           <div className="dem-access-card">
             <header className="dem-access-heading">
               <PulsarPulseLogo className="dem-access-logo" />
-              <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
+              <div className="dem-access-brand"><small className="dem-operation-location"><MapPin size={13} strokeWidth={1.8} aria-hidden="true" /><span>Sherwin Williams - Demarchi</span></small></div>
               <h1 id="dem-access-title">Bem-vindo de volta.</h1>
               <p className="dem-access-subtitle">
                 <strong>Central de Serviços e Manutenção</strong>
@@ -239,7 +239,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
         <div className="dem-brand">
           <div className="dem-facilities-brand-name">
             <PulsarPulseLogo className="dem-facilities-wordmark" />
-            <small>Sherwin Williams - Demarchi</small>
+            <small className="dem-operation-location"><MapPin size={13} strokeWidth={1.8} aria-hidden="true" /><span>Sherwin Williams - Demarchi</span></small>
           </div>
         </div>
         <DropdownMenu>

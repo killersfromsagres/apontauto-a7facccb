@@ -547,3 +547,29 @@ main.dem-client .dem-password-input input:not([type="checkbox"]):not([type="radi
 @keyframes dem-password-confirm { from {opacity:0;transform:scale(.8)} to {opacity:1;transform:scale(1)} }
 @media(max-width:400px){.dem-password-card{padding:22px}.dem-password-logo{margin-bottom:18px}}
 @media(prefers-reduced-motion:reduce){.dem-password-check{animation:none}}
+
+/* Center the location label as a single optical unit beneath the original wordmark. */
+main.dem-client .dem-facilities-brand-name .dem-operation-location,
+main.dem-client.dem-client-auth .dem-access-heading .dem-operation-location {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .015em;
+  text-align: center;
+}
+main.dem-client .dem-facilities-brand-name .dem-operation-location { margin-top: 8px; }
+main.dem-client .dem-operation-location > svg { flex: 0 0 auto; width: 13px; height: 13px; color: #fff; }
+main.dem-client .dem-operation-location > span { min-width: 0; overflow-wrap: anywhere; }
+@media(max-width:480px) {
+  main.dem-client .dem-facilities-brand-name .dem-operation-location,
+  main.dem-client.dem-client-auth .dem-access-heading .dem-operation-location { font-size: 10px; gap: 5px; }
+  main.dem-client .dem-operation-location > svg { width: 12px; height: 12px; }
+}
