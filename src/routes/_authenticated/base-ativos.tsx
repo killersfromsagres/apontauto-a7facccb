@@ -53,12 +53,12 @@ import {
 export const Route = createFileRoute("/_authenticated/base-ativos")({
   head: () => ({
     meta: [
-      { title: "Base de Ativos | Apontauto" },
+      { title: "Base de Ativos | Pulsar One" },
       {
         name: "description",
         content: "Importe, versione e ative o catálogo de ativos usado por todos os módulos PCM.",
       },
-      { property: "og:title", content: "Base de Ativos | Apontauto" },
+      { property: "og:title", content: "Base de Ativos | Pulsar One" },
       {
         property: "og:description",
         content: "Catálogo versionado de ativos para os módulos PCM.",

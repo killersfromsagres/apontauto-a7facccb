@@ -47,7 +47,7 @@ export const Route = createFileRoute("/_authenticated/preventiva-ac")({
   component: PreventivaAcPage,
   head: () => ({
     meta: [
-      { title: "Preventiva AC (PMOC) — Apont Auto" },
+      { title: "Preventiva AC (PMOC) — Pulsar One" },
       {
         name: "description",
         content: "Cadastro e execução de manutenção preventiva de ar-condicionado conforme PMOC.",
