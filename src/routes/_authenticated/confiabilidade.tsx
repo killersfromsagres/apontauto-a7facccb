@@ -4,13 +4,13 @@ import { ReliabilityView } from "@/components/reliability/reliability-view";
 export const Route = createFileRoute("/_authenticated/confiabilidade")({
   head: () => ({
     meta: [
-      { title: "Confiabilidade e Causa Raiz — Apont Auto" },
+      { title: "Confiabilidade e Causa Raiz — Pulsar One" },
       {
         name: "description",
         content:
           "MTBF, MTTR, disponibilidade, Pareto de falhas, saúde dos ativos e análises de causa raiz com 5 Porquês e Ishikawa.",
       },
-      { property: "og:title", content: "Confiabilidade e Causa Raiz — Apont Auto" },
+      { property: "og:title", content: "Confiabilidade e Causa Raiz — Pulsar One" },
       {
         property: "og:description",
         content:

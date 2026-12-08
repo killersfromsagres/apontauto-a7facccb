@@ -74,7 +74,7 @@ export const Route = createFileRoute("/_authenticated/corretiva-pecas-status")({
   component: CentralMateriaisUnificadaPage,
   head: () => ({
     meta: [
-      { title: "Central de Materiais · Apont Auto" },
+      { title: "Central de Materiais · Pulsar One" },
       {
         name: "description",
         content:

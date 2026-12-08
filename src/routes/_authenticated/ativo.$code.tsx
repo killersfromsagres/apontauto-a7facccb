@@ -4,13 +4,13 @@ import { AssetSheetView } from "@/components/assets/asset-sheet-view";
 export const Route = createFileRoute("/_authenticated/ativo/$code")({
   head: () => ({
     meta: [
-      { title: "Ficha do Ativo — Apont Auto" },
+      { title: "Ficha do Ativo — Pulsar One" },
       {
         name: "description",
         content:
           "Ficha mobile do ativo acessada por QR Code: localização, ordens abertas, histórico de manutenção e fotos.",
       },
-      { property: "og:title", content: "Ficha do Ativo — Apont Auto" },
+      { property: "og:title", content: "Ficha do Ativo — Pulsar One" },
       {
         property: "og:description",
         content:
