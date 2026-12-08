@@ -74,6 +74,27 @@ export function ClientPasswordGate({ children, onRelogin }: { children: ReactNod
 
   if (phase === "ready") return <>{children}</>;
 
+  if (phase === "checking") return (
+    <section className="dem-password-gate dem-verification-gate" aria-labelledby="dem-verification-title">
+      <div className="dem-verification-card" role="status" aria-live="polite" aria-atomic="true" aria-busy="true">
+        <PulsarPulseLogo className="dem-verification-logo" />
+        <div className="dem-verification-divider" aria-hidden="true" />
+        <div className="dem-verification-emblem" aria-hidden="true">
+          <ShieldCheck size={36} strokeWidth={1.45} />
+          <span className="dem-verification-orbit" />
+        </div>
+        <p className="dem-verification-kicker">Autenticação segura</p>
+        <h1 id="dem-verification-title">Verificando acesso</h1>
+        <p className="dem-verification-copy">Validando sua sessão para acessar o portal.</p>
+        <div className="dem-verification-track" aria-hidden="true"><span /></div>
+        <div className="dem-verification-footer">
+          <LockKeyhole size={12} strokeWidth={1.7} aria-hidden="true" />
+          <span>Portal do cliente</span>
+        </div>
+      </div>
+    </section>
+  );
+
   return (
     <section className="dem-password-gate" aria-labelledby="dem-password-title">
       <div className="dem-password-card">
@@ -110,11 +131,11 @@ export function ClientPasswordGate({ children, onRelogin }: { children: ReactNod
           </>
         ) : (
           <>
-            <div className="dem-password-icon">{phase === "checking" ? <Loader2 className="dem-access-spinner" size={24} aria-hidden /> : <ShieldCheck size={24} aria-hidden />}</div>
-            <h1 id="dem-password-title">{phase === "checking" ? "Verificando acesso" : phase === "relogin" ? "Entre novamente" : "Não foi possível verificar seu acesso"}</h1>
-            <p className="dem-password-copy">{phase === "checking" ? "Validando a segurança da sua conta." : phase === "relogin" ? "Use a nova senha para continuar." : "O portal permanece bloqueado até a verificação."}</p>
+            <div className="dem-password-icon"><ShieldCheck size={24} aria-hidden /></div>
+            <h1 id="dem-password-title">{phase === "relogin" ? "Entre novamente" : "Não foi possível verificar seu acesso"}</h1>
+            <p className="dem-password-copy">{phase === "relogin" ? "Use a nova senha para continuar." : "O portal permanece bloqueado até a verificação."}</p>
             {phase === "error" && <button type="button" className="dem-password-primary" onClick={() => setAttempt((n) => n + 1)}>Tentar novamente</button>}
-            {phase !== "checking" && <button type="button" className="dem-password-secondary" disabled={busy} onClick={() => void exit()}>Voltar ao login</button>}
+            <button type="button" className="dem-password-secondary" disabled={busy} onClick={() => void exit()}>Voltar ao login</button>
           </>
         )}
         {error && <p className="dem-password-error" role="alert">{error}</p>}
