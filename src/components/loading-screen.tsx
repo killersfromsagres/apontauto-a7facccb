@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 
 /**
- * Loading global minimalista do Apont Auto.
+ * Loading global minimalista do Pulsar One.
  * Exibe somente a marca oficial com animação leve e não bloqueia
  * navegações rápidas: aparece apenas quando a transição ultrapassa 120 ms.
  */
@@ -60,7 +60,7 @@ export function LoadingScreen() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label="Carregando Apont Auto"
+      aria-label="Carregando Pulsar One"
     >
       <div
         aria-hidden
@@ -81,7 +81,7 @@ export function LoadingScreen() {
           className="aa-brand-loader-ring absolute left-1/2 top-1/2 h-[270px] w-[270px] -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-[310px] sm:w-[310px]"
         />
         <img
-          src="/apontauto-logo.png"
+          src="/pulsar-one-logo.svg"
           alt=""
           width={1000}
           height={1000}

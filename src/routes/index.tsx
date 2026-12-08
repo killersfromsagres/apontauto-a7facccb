@@ -33,10 +33,10 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "Dashboard — ApontAuto Premium" },
+      { title: "Dashboard — Pulsar One" },
       {
         name: "description",
-        content: "Centro de gestão e inteligência operacional ApontAuto Premium.",
+        content: "Centro de gestão e inteligência operacional Pulsar One.",
       },
     ],
   }),

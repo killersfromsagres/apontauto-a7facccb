@@ -31,7 +31,7 @@ import {
 import { TermsSummaryDialog } from "@/components/terms-summary-dialog";
 import { recordTermsAcceptance } from "@/lib/auth/terms";
 
-const logo = { url: "/apontauto-logo.png" };
+const logo = { url: "/pulsar-one-logo.svg" };
 const NETWORK_ERROR_MESSAGE =
   "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
 const AUTH_TIMEOUT_MS = 20000;
@@ -273,8 +273,8 @@ function AuthPage() {
         <section className="hidden lg:block">
           <img
             src={logo.url}
-            alt="Apont Auto"
-            className="mb-6 h-20 w-auto object-contain"
+            alt="Pulsar One"
+            className="mb-6 h-auto w-full max-w-[360px] object-contain"
             draggable={false}
           />
           <h2 className="max-w-md font-display text-3xl font-semibold leading-tight text-white">
@@ -353,8 +353,8 @@ function AuthPage() {
               <div className="auth-logo-in mb-8 flex flex-col items-center text-center">
                 <img
                   src={logo.url}
-                  alt="Apont Auto"
-                  className="h-14 w-auto object-contain lg:hidden"
+                  alt="Pulsar One"
+                  className="h-auto w-full max-w-[240px] object-contain lg:hidden"
                   draggable={false}
                 />
                 <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:mt-0">

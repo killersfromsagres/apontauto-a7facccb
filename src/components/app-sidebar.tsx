@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-const logoAsset = { url: "/apontauto-logo.png" };
+const logoAsset = { url: "/pulsar-one-mark.svg" };
 
 import { useVisibleSections, type MenuItem, type MenuSection } from "@/lib/nav-config";
 
@@ -143,7 +143,7 @@ export const AppSidebar = memo(function AppSidebar() {
             <div className="premium-logo-tile relative h-10 w-10 shrink-0 p-1 transition-all duration-200 ease-out group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8">
               <img
                 src={logoAsset.url}
-                alt="Apont Auto — Sistema Automático de Apontamento"
+                alt="Pulsar One — Gestão operacional"
                 className="relative h-full w-full object-contain"
                 width={40}
                 height={40}
@@ -154,7 +154,7 @@ export const AppSidebar = memo(function AppSidebar() {
             </div>
             <div className="flex flex-col overflow-hidden leading-tight transition-all duration-200 ease-out group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:opacity-0">
               <span className="whitespace-nowrap font-display text-sm font-semibold tracking-[-0.01em] text-foreground">
-                Apont Auto
+                Pulsar One
               </span>
               <span className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 In Haus Industrial

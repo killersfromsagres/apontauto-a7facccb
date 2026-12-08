@@ -13,7 +13,7 @@ type BrandedLoadingStateProps = {
 };
 
 export function BrandedLoadingState({
-  label = "Carregando Apont Auto",
+  label = "Carregando Pulsar One",
   variant = "panel",
   className,
   minHeight,
@@ -68,7 +68,7 @@ export function BrandedLoadingState({
           />
         )}
         <img
-          src="/apontauto-logo.png"
+          src="/pulsar-one-logo.svg"
           alt=""
           width={1000}
           height={1000}

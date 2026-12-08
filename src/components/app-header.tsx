@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-const logoAsset = { url: "/apontauto-logo.png" };
+const logoAsset = { url: "/pulsar-one-mark.svg" };
 
 export function AppHeader() {
   const navigate = useNavigate();
@@ -71,7 +71,7 @@ export function AppHeader() {
         <div className="premium-logo-tile relative h-10 w-10 shrink-0 p-1 sm:h-12 sm:w-12">
           <img
             src={logoAsset.url}
-            alt="Apont Auto — Sistema Automático de Apontamento"
+            alt="Pulsar One — Gestão operacional"
             className="relative h-full w-full object-contain"
             loading="eager"
             decoding="async"
