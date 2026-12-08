@@ -164,7 +164,7 @@ function addPdfHeader(
   doc.text("CENTRAL DE MATERIAIS", PAGE.margin, 13);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
-  doc.text("APONT AUTO · Relatório operacional unificado", PAGE.margin, 20);
+  doc.text("Pulsar One · Relatório operacional unificado", PAGE.margin, 20);
   doc.setTextColor(190, 204, 223);
   doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")}`, PAGE.margin, 26);
 
@@ -187,7 +187,7 @@ function addPageFooter(doc: any, page: number, total: number) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(105, 117, 132);
-  doc.text("Apont Auto · Central de Materiais", PAGE.margin, y);
+  doc.text("Pulsar One · Central de Materiais", PAGE.margin, y);
   doc.text(`Página ${page} de ${total}`, PAGE.width - PAGE.margin, y, { align: "right" });
 }
 

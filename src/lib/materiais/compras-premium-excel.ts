@@ -446,7 +446,7 @@ export function buildComprasPremiumWorkbook(
   osById: Map<string, MaterialOsRow>,
 ) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Apont Auto · Grupo GPS";
+  workbook.creator = "Pulsar One · Grupo GPS";
   workbook.company = "Grupo GPS";
   workbook.title = "Relatório Corporativo de Materiais · Suvinil / Sherwin-Williams";
   workbook.subject = "Solicitações de peças e materiais de manutenção";

@@ -59,7 +59,7 @@ function setupSheet(ws: any, tabColor: string, orientation: "portrait" | "landsc
   };
   ws.pageMargins = { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 };
   ws.headerFooter = {
-    oddFooter: "Apont Auto · Central de Materiais  |  Página &P de &N",
+    oddFooter: "Pulsar One · Central de Materiais  |  Página &P de &N",
   };
 }
 
@@ -82,7 +82,7 @@ function titleBlock(ws: any, title: string, subtitle: string, cols: number) {
 
   ws.mergeCells(3, 1, 3, cols);
   const metaCell = ws.getCell(3, 1);
-  metaCell.value = `APONT AUTO  ·  Central operacional  ·  Gerado em ${new Date().toLocaleString("pt-BR")}`;
+  metaCell.value = `Pulsar One  ·  Central operacional  ·  Gerado em ${new Date().toLocaleString("pt-BR")}`;
   metaCell.font = { name: FONT, size: 8, bold: true, color: { argb: C.slate500 } };
   metaCell.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
   metaCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.slate100 } };
@@ -191,10 +191,10 @@ export async function exportControleMateriais(params: {
 }): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto · Central de Materiais";
+  wb.creator = "Pulsar One · Central de Materiais";
   wb.created = new Date();
   wb.modified = new Date();
-  wb.company = "Apont Auto";
+  wb.company = "Pulsar One";
   wb.subject = "Central operacional de materiais";
 
   const pecas = params.itens.filter((item) => item.tipo === "peca");

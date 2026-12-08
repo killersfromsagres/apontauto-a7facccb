@@ -501,7 +501,7 @@ export function WeeklyPlanningReport() {
         title: `Programação Diária de Manutenção - ${titleDate}`,
         subject: "Programação prevista de manutenção",
         author: author.trim() || "Grupo GPS / Sherwin-Williams",
-        creator: "ApontAuto",
+        creator: "Pulsar One",
       });
       doc.save(`PROGRAMACAO_DIARIA_MANUTENCAO_${selectedDate}.pdf`);
       toast.success(`Programação de ${titleDate} gerada com ${dayRows.length} OS.`);

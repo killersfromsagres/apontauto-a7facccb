@@ -143,7 +143,7 @@ export async function exportSolicitacaoMateriais(params: {
 }): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto · Solicitação de Materiais";
+  wb.creator = "Pulsar One · Solicitação de Materiais";
   wb.created = new Date();
 
   const { cabecalho, itens } = params;
@@ -285,7 +285,7 @@ export async function exportSolicitacaoMateriais(params: {
 export async function exportHistoricoSolicitacoes(sols: Solicitacao[]): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto · Solicitação de Materiais";
+  wb.creator = "Pulsar One · Solicitação de Materiais";
   wb.created = new Date();
 
   const headers = [

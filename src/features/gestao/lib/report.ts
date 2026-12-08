@@ -185,7 +185,7 @@ export async function exportarPdf(ctx: Contexto) {
   doc.rect(0, 0, w, 74, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(17);
-  doc.text("Centro de Gestão — Apont Auto", 40, 34);
+  doc.text("Centro de Gestão — Pulsar One", 40, 34);
   doc.setFontSize(9);
   doc.text(
     `${ctx.unidade} · ${filtrosLegenda(ctx.filtros)} · Gerado em ${new Date().toLocaleString("pt-BR")}`,

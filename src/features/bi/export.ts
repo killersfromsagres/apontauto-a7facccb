@@ -33,11 +33,11 @@ export function exportCsv(rows: Row[], filename: string, columns?: string[]) {
 export async function exportExcel(
   sheets: { name: string; rows: Row[]; columns?: string[] }[],
   filename: string,
-  title = "Apont Auto — BI Studio",
+  title = "Pulsar One — BI Studio",
 ) {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto PCM";
+  wb.creator = "Pulsar One PCM";
   wb.created = new Date();
 
   for (const sheet of sheets) {
@@ -106,7 +106,7 @@ export async function exportExcel(
 
 export async function exportDatasetExcel(key: DatasetKey, rows: Row[]) {
   const def = DATASETS[key];
-  await exportExcel([{ name: def.label, rows }], `bi-${key}`, `Apont Auto — ${def.label}`);
+  await exportExcel([{ name: def.label, rows }], `bi-${key}`, `Pulsar One — ${def.label}`);
 }
 
 /** PDF executivo: capa, KPIs e tabelas dos widgets. */

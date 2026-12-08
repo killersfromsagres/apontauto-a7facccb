@@ -85,7 +85,7 @@ export function exportFuelingsPdf({
   doc.setTextColor(...COLORS.white);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text("APONT AUTO", margin + 16, 19.5);
+  doc.text("Pulsar One", margin + 16, 19.5);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.2);
   doc.text("RELATÓRIO DE ABASTECIMENTOS", margin + 16, 25);
@@ -216,7 +216,7 @@ export function exportFuelingsPdf({
     doc.setTextColor(...COLORS.muted);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
-    doc.text("PCM · Frota e Abastecimento · Apont Auto", margin, pageHeight - 5.2);
+    doc.text("PCM · Frota e Abastecimento · Pulsar One", margin, pageHeight - 5.2);
     doc.text(`Página ${page} de ${pages}`, pageWidth - margin, pageHeight - 5.2, { align: "right" });
   }
 

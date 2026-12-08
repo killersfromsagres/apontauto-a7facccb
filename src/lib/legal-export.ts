@@ -181,8 +181,8 @@ export async function exportLegalPDF(items: LegalItem[], execs: LegalExecution[]
   doc.setProperties({
     title: `Painel de Itens Legais ${year}`,
     subject: "Relatório executivo de conformidade legal, vencimentos, agendamentos e evidências",
-    author: "Apont Auto",
-    creator: "Apont Auto",
+    author: "Pulsar One",
+    creator: "Pulsar One",
     keywords: "painel legal, compliance, PCM, manutenção, conformidade, vencimentos",
   });
 
@@ -368,7 +368,7 @@ export async function exportLegalPDF(items: LegalItem[], execs: LegalExecution[]
   const emitted = `Emitido em ${generatedLabel}`;
   doc.text(emitted, metaRight - doc.getTextWidth(emitted), 73);
   doc.setTextColor(126, 148, 180);
-  const system = "Apont Auto · Gestão de Manutenção";
+  const system = "Pulsar One · Gestão de Manutenção";
   doc.text(system, metaRight - doc.getTextWidth(system), 91);
 
   // Linha de KPIs.
@@ -730,7 +730,7 @@ export async function exportLegalPDF(items: LegalItem[], execs: LegalExecution[]
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.4);
     doc.setTextColor(...palette.muted);
-    doc.text("APONT AUTO  ·  PCM / COMPLIANCE  ·  DOCUMENTO DE CONTROLE INTERNO", marginX, height - 17);
+    doc.text("Pulsar One  ·  PCM / COMPLIANCE  ·  DOCUMENTO DE CONTROLE INTERNO", marginX, height - 17);
 
     const center = `Emitido em ${generatedLabel}`;
     doc.text(center, width / 2 - doc.getTextWidth(center) / 2, height - 17);
