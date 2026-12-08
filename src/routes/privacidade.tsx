@@ -27,7 +27,7 @@ function PrivacidadePage() {
     <LegalLayout
       title="Política de Privacidade"
       description="Esta política apresenta, de forma objetiva, como dados pessoais e informações operacionais podem ser tratados durante o uso do Apont Auto."
-      updatedAt="09/09/2026"
+      updatedAt="08/12/2026"
     >
       <p className="text-base sm:text-[17px]">
         O <strong>Apont Auto</strong> é uma plataforma de uso corporativo e restrito. O tratamento de
@@ -197,7 +197,12 @@ function PrivacidadePage() {
         página.
       </p>
 
-      <h2>12. Contato</h2>
+      <h2>12. Portal Facilities — unidade Demarchi</h2>
+      <p>Os chamados registram identificação do solicitante, localização corporativa, descrição do serviço, prioridade, equipe, datas, protocolo e histórico de atendimento. A finalidade é organizar, executar e auditar serviços de manutenção. A classificação de equipe não implica avaliação automatizada do empregado.</p>
+      <p>O tratamento deve ter base legal definida pela organização controladora, de acordo com a atividade e os contratos aplicáveis, incluindo execução contratual, obrigação legal ou legítimo interesse quando cabível. O acesso ao portal não constitui consentimento genérico para tratamentos não relacionados à manutenção.</p>
+      <p>Relatórios e exportações são de uso operacional autorizado. Não inclua informações de saúde, dados sensíveis, imagens de pessoas ou informações industriais sigilosas desnecessárias. A exclusão operacional pode preservar registros para auditoria, obrigações aplicáveis e defesa de direitos, segundo a política de retenção aprovada pela organização.</p>
+      <p>O responsável pelo tratamento, o canal do encarregado, os prazos de retenção e eventuais transferências internacionais devem ser definidos formalmente pela organização responsável antes da utilização corporativa. O titular pode solicitar os direitos do art. 18 da LGPD pelo canal abaixo ou pelo canal de privacidade da sua organização.</p>
+      <h2>13. Contato</h2>
       <p>
         Para dúvidas, correções ou solicitações relacionadas à privacidade, utilize a{" "}
         <a href="/contato">página de contato</a>. Os canais oficiais estão concentrados nessa página

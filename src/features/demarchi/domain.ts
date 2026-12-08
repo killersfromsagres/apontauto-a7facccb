@@ -1,3 +1,6 @@
+export const TEAMS = { civil: "Civil", hidraulica: "Hidráulica", eletrica: "Elétrica" } as const;
+export type Team = keyof typeof TEAMS;
+export const teamLabel = (team?: Team | null) => team ? TEAMS[team] : "A classificar";
 export type Priority = "emergencial" | "alta" | "baixa";
 export type TicketStatus =
   "aberto" | "programado" | "em_execucao" | "aguardando_material" | "concluido" | "cancelado";
@@ -32,6 +35,8 @@ export interface DemTicket {
   requester_name: string;
   requester_email: string;
   priority: Priority;
+  team?: Team | null;
+  archived_at?: string | null;
   status: TicketStatus;
   created_at: string;
   deadline: string;

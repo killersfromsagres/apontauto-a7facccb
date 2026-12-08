@@ -26,7 +26,7 @@
 }
 .dem-client-container { max-width: 1050px; margin-top: 48px; }
 .dem-client-intro { margin-bottom: 31px; }
-.dem-client-intro h1 { color: #f2f7fb; font-size: clamp(29px,3.5vw,39px); font-weight: 650; letter-spacing: -.045em; }
+.dem-client-intro h1 { color: #f2f7fb; font-size: clamp(29px,3.5vw,39px); font-weight: 650; letter-spacing: -.015em; }
 .dem-client-intro .dem-eyebrow { color: #81cbe9; }
 .dem-live { color: #c6d9e2; }
 .dem-client-actions { grid-template-columns: minmax(0,1fr) 210px; gap: 15px; margin-bottom: 35px; }
@@ -81,10 +81,10 @@
   position: fixed;
   z-index: -2;
   inset: -22px;
-  background-image: linear-gradient(110deg,rgba(5,16,28,.72),rgba(8,24,38,.46)),url("https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1800&q=78");
+  background-image: linear-gradient(110deg,rgba(5,16,28,.72),rgba(8,24,38,.46)),url("/maintenance-planning.svg");
   background-size: cover;
   background-position: center;
-  filter: blur(9px) saturate(.73);
+  filter: blur(4px) saturate(.85);
   transform: scale(1.045);
 }
 .dem-client-auth::after {
@@ -128,3 +128,22 @@
 @media (prefers-reduced-motion: reduce) {
   .dem-client *, .dem-client *::before, .dem-client *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Portal Facilities: readable, local-first glass interface. */
+.dem-client-auth .dem-access-shell { max-width: 530px; }
+.dem-client-auth .dem-access-card { background: linear-gradient(145deg,rgba(38,62,81,.66),rgba(11,25,40,.79)); border-radius: 30px; border-color: rgba(224,240,255,.35); backdrop-filter: blur(26px) saturate(135%); -webkit-backdrop-filter: blur(26px) saturate(135%); }
+.dem-client-auth .dem-access-card h1 { line-height: 1.25; letter-spacing: .005em; }
+.dem-client-auth .dem-access-subtitle { font-size: 15px; line-height: 1.8; letter-spacing: .015em; }
+.dem-client-auth .dem-access-field { display: flex; flex-direction: column; gap: 10px; }
+.dem-client-auth .dem-access-field > span { font-size: 14px; letter-spacing: .025em; }
+.dem-client-auth .dem-access-input { min-height: 56px; padding-inline: 15px; gap: 12px; }
+.dem-client-auth .dem-access-input input { font-size: 16px; letter-spacing: .02em; min-width: 0; }
+.dem-client-auth .dem-access-legal { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; line-height: 1.7; }
+.dem-client .dem-team-options { margin: 0 0 24px; border: 0; padding: 0; display: grid; gap: 10px; }
+.dem-team-options legend { font-weight: 650; margin-bottom: 12px; }
+.dem-team-options label { display: flex; gap: 12px; align-items: center; border: 1px solid #526a7f; border-radius: 14px; padding: 14px; cursor: pointer; }
+.dem-team-options label.selected { border-color: #8bd3ff; background: rgba(65,158,215,.15); }
+.dem-team-options label span { display: grid; gap: 4px; }
+.dem-team-options label small { line-height: 1.5; }
+.dem-client :focus-visible { outline: 2px solid #8bd3ff; outline-offset: 3px; }
+@media (max-width: 480px) { .dem-client-auth .dem-access-card { padding: 28px 20px; } }

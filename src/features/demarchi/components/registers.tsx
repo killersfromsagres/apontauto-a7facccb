@@ -100,7 +100,7 @@ export function AssetsRegister({
       <div className="dem-section-title">
         <div>
           <h2>
-            <Building2 size={20} /> Ativos e locais
+            <Building2 size={20} /> Locais e equipamentos
           </h2>
           <p>
             Prédio, andar, ambiente e equipamento. Os códigos podem ser alterados sem perder o
@@ -111,7 +111,7 @@ export function AssetsRegister({
           className="dem-btn"
           onClick={() => setEditing({ name: "", kind: "ambiente", parent_id: null, enabled: true })}
         >
-          <Plus size={17} /> Novo ativo
+          <Plus size={17} /> Novo cadastro
         </button>
       </div>
       <div className="dem-toolbar">
@@ -124,7 +124,7 @@ export function AssetsRegister({
           placeholder="Pesquisar código ou nome"
         />
         <select
-          aria-label="Tipo de ativo"
+          aria-label="Tipo de localização ou equipamento"
           value={kind}
           onChange={(e) => {
             setKind(e.target.value);
@@ -178,7 +178,7 @@ export function AssetsRegister({
       <Pager count={filtered.length} page={page} setPage={setPage} />
       {editing && (
         <Modal
-          title={editing.id ? "Editar ativo / localização" : "Novo ativo / localização"}
+          title={editing.id ? "Editar local ou equipamento" : "Novo cadastro / localização"}
           close={() => setEditing(null)}
         >
           <form
@@ -188,7 +188,7 @@ export function AssetsRegister({
               setBusy(true);
               try {
                 await saveAsset(editing);
-                toast.success("Ativo salvo.");
+                toast.success("Cadastro salvo.");
                 await refresh();
                 setEditing(null);
               } catch (e: any) {
@@ -198,7 +198,7 @@ export function AssetsRegister({
               }
             }}
           >
-            <Field label="Nome do ativo / local">
+            <Field label="Nome do local ou equipamento">
               <input
                 autoFocus
                 required
@@ -262,7 +262,7 @@ export function AssetsRegister({
               Disponível para novos chamados
             </label>
             <button className="dem-btn" disabled={busy}>
-              Salvar ativo
+              Salvar cadastro
             </button>
           </form>
         </Modal>

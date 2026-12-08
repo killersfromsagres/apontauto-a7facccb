@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { X, Search, MapPin } from "lucide-react";
 import {
   assetPath,
+  locationText,
   KINDS,
   PRIORITIES,
   STATUSES,
@@ -160,7 +161,8 @@ export function AssetPicker({
   const [building, setBuilding] = useState(path.find((a) => a.kind === "predio")?.id || "");
   const [floor, setFloor] = useState(path.find((a) => a.kind === "andar")?.id || "");
   const [room, setRoom] = useState(path.find((a) => a.kind === "ambiente")?.id || "");
-  const active = assets.filter((a) => a.enabled);
+  const active = assets.filter((a) => a.enabled && assetPath(a.id, assets).every((p) => p.enabled));
+  const normalized = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const buildings = active
     .filter((a) => a.kind === "predio")
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
@@ -173,7 +175,7 @@ export function AssetPicker({
           .filter(
             (a) =>
               (allowPlant || a.kind !== "planta") &&
-              `${a.name} ${a.code}`.toLowerCase().includes(search.toLowerCase()),
+              normalized(`${locationText(a.id, assets)} ${a.code}`).includes(normalized(search)),
           )
           .slice(0, 20)
       : [];
@@ -190,7 +192,7 @@ export function AssetPicker({
       <SearchBox
         value={search}
         onChange={setSearch}
-        placeholder="Buscar prédio, sala ou código do ativo"
+        placeholder="Buscar prédio, andar, ambiente ou equipamento"
       />
       {search.length >= 2 && (
         <div className="dem-search-results">
@@ -199,7 +201,7 @@ export function AssetPicker({
               <button key={a.id} type="button" onClick={() => choose(a.id)}>
                 <strong>{a.name}</strong>
                 <small>
-                  {a.code} · {KINDS[a.kind]}
+                  {locationText(a.id, assets)} · {a.code} · {KINDS[a.kind]}
                 </small>
               </button>
             ))
