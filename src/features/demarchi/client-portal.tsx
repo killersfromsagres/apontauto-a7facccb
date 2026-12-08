@@ -48,6 +48,19 @@ import { InactiveAccessNotice } from "./components/inactive-access-notice";
 import "./demarchi.css";
 import "./demarchi-premium.css";
 
+/** Keep the operation label and its pin centered on the same axis as the original logo. */
+function ClientBrand({ login = false }: { login?: boolean }) {
+  return (
+    <div className={`dem-client-brand-lockup ${login ? "dem-access-brand" : "dem-facilities-brand-name"}`}>
+      <PulsarPulseLogo className={login ? "dem-access-logo" : "dem-facilities-wordmark"} />
+      <small className="dem-operation-location">
+        <MapPin size={13} strokeWidth={1.8} aria-hidden="true" />
+        <span>Sherwin-Williams - Demarchi</span>
+      </small>
+    </div>
+  );
+}
+
 export function ClientPortal() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [inactiveLogin, setInactiveLogin] = useState(false);
@@ -130,10 +143,7 @@ export function ClientPortal() {
     <main className="dem-app dem-client dem-client-signed-in dem-client-inactive-view">
       <header className="dem-client-header">
         <div className="dem-brand">
-          <div className="dem-facilities-brand-name">
-            <PulsarPulseLogo className="dem-facilities-wordmark" />
-            <small className="dem-operation-location"><MapPin size={13} strokeWidth={1.8} aria-hidden="true" /><span>Sherwin Williams - Demarchi</span></small>
-          </div>
+          <ClientBrand />
         </div>
       </header>
       <InactiveAccessNotice onReturn={() => {
@@ -153,8 +163,7 @@ export function ClientPortal() {
         <section className="dem-access-shell" aria-labelledby="dem-access-title">
           <div className="dem-access-card">
             <header className="dem-access-heading">
-              <PulsarPulseLogo className="dem-access-logo" />
-              <div className="dem-access-brand"><small className="dem-operation-location"><MapPin size={13} strokeWidth={1.8} aria-hidden="true" /><span>Sherwin Williams - Demarchi</span></small></div>
+              <ClientBrand login />
               <h1 id="dem-access-title">Bem-vindo de volta.</h1>
               <p className="dem-access-subtitle">
                 <strong>Central de Serviços e Manutenção</strong>
@@ -270,10 +279,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
     <>
       <header className="dem-client-header">
         <div className="dem-brand">
-          <div className="dem-facilities-brand-name">
-            <PulsarPulseLogo className="dem-facilities-wordmark" />
-            <small className="dem-operation-location"><MapPin size={13} strokeWidth={1.8} aria-hidden="true" /><span>Sherwin Williams - Demarchi</span></small>
-          </div>
+          <ClientBrand />
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

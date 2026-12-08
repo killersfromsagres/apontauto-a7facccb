@@ -548,16 +548,43 @@ main.dem-client .dem-password-input input:not([type="checkbox"]):not([type="radi
 @media(max-width:400px){.dem-password-card{padding:22px}.dem-password-logo{margin-bottom:18px}}
 @media(prefers-reduced-motion:reduce){.dem-password-check{animation:none}}
 
-/* Center the location label as a single optical unit beneath the original wordmark. */
-main.dem-client .dem-facilities-brand-name .dem-operation-location,
-main.dem-client.dem-client-auth .dem-access-heading .dem-operation-location {
+/* Shared logo lockup: one centered column for the artwork and location row. */
+main.dem-client .dem-client-brand-lockup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: 8px;
+  width: clamp(180px, 24vw, 300px);
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  text-align: center;
+}
+main.dem-client.dem-client-auth .dem-access-heading .dem-client-brand-lockup {
+  width: min(100%, 290px);
+  margin: 0 auto 26px;
+  gap: 10px;
+}
+main.dem-client .dem-brand .dem-client-brand-lockup > .dem-facilities-wordmark,
+main.dem-client.dem-client-auth .dem-access-heading .dem-client-brand-lockup > .dem-access-logo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+}
+main.dem-client .dem-client-brand-lockup > .dem-operation-location,
+main.dem-client.dem-client-auth .dem-access-heading .dem-client-brand-lockup > .dem-operation-location {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: fit-content;
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
-  margin-inline: auto;
+  margin: 0;
+  padding: 0;
   color: #fff;
   font-size: 11px;
   font-weight: 500;
@@ -565,13 +592,32 @@ main.dem-client.dem-client-auth .dem-access-heading .dem-operation-location {
   letter-spacing: .015em;
   text-align: center;
 }
-main.dem-client .dem-facilities-brand-name .dem-operation-location { margin-top: 8px; }
-main.dem-client .dem-operation-location > svg { flex: 0 0 auto; width: 13px; height: 13px; color: #fff; }
-main.dem-client .dem-operation-location > span { min-width: 0; overflow-wrap: anywhere; }
+main.dem-client .dem-client-brand-lockup > .dem-operation-location > svg {
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  color: #fff;
+}
+main.dem-client .dem-client-brand-lockup > .dem-operation-location > span {
+  min-width: 0;
+  flex: 0 1 auto;
+  color: inherit;
+  text-align: center;
+  overflow-wrap: normal;
+}
+main.dem-client.dem-client-signed-in .dem-client-header .dem-brand {
+  justify-content: center;
+  width: 100%;
+}
+@media(max-width:720px) {
+  main.dem-client .dem-client-brand-lockup { width: clamp(130px,40vw,190px); }
+}
 @media(max-width:480px) {
-  main.dem-client .dem-facilities-brand-name .dem-operation-location,
-  main.dem-client.dem-client-auth .dem-access-heading .dem-operation-location { font-size: 10px; gap: 5px; }
-  main.dem-client .dem-operation-location > svg { width: 12px; height: 12px; }
+  main.dem-client .dem-client-brand-lockup { width: clamp(140px,48vw,220px); gap: 7px; }
+  main.dem-client.dem-client-auth .dem-access-heading .dem-client-brand-lockup { width: min(100%,230px); margin-bottom: 22px; gap: 8px; }
+  main.dem-client .dem-client-brand-lockup > .dem-operation-location,
+  main.dem-client.dem-client-auth .dem-access-heading .dem-client-brand-lockup > .dem-operation-location { font-size: 10px; gap: 5px; }
+  main.dem-client .dem-client-brand-lockup > .dem-operation-location > svg { flex-basis: 12px; width: 12px; height: 12px; }
 }
 
 /* First-access security icon: pure green linework, without tile or frame. */
