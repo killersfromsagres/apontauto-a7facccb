@@ -31,7 +31,7 @@ import {
 import { TermsSummaryDialog } from "@/components/terms-summary-dialog";
 import { recordTermsAcceptance } from "@/lib/auth/terms";
 
-const logo = { url: "/pulsar-one-oficial.png" };
+import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
 const NETWORK_ERROR_MESSAGE =
   "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
 const AUTH_TIMEOUT_MS = 20000;
@@ -271,12 +271,7 @@ function AuthPage() {
       <a href="/cliente" className="absolute right-4 top-5 z-20 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs text-white/80 backdrop-blur-sm hover:bg-white/10">Portal do cliente · Abrir chamado</a>
       <main className="relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
-          <img
-            src={logo.url}
-            alt="Pulsar One"
-            className="mb-6 h-auto w-full max-w-[300px] object-contain"
-            draggable={false}
-          />
+          <PulsarPulseLogo className="mb-6 w-full max-w-[300px]" />
           <h2 className="max-w-md font-display text-3xl font-semibold leading-tight text-white">
             Planejamento e Controle de Manutenção, do campo à gestão.
           </h2>
@@ -351,12 +346,7 @@ function AuthPage() {
               />
 
               <div className="auth-logo-in mb-8 flex flex-col items-center text-center">
-                <img
-                  src={logo.url}
-                  alt="Pulsar One"
-                  className="h-auto w-full max-w-[210px] object-contain lg:hidden"
-                  draggable={false}
-                />
+                <PulsarPulseLogo className="w-full max-w-[210px] lg:hidden" />
                 <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:mt-0">
                   Acesso ao sistema
                 </h1>

@@ -21,6 +21,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { clientAuthIdentity, displayClientId, isClientId } from "../../../supabase/functions/_shared/demarchi-login";
 import { createTicket } from "./api";
@@ -106,13 +107,7 @@ export function ClientPortal() {
       ) : (
         <section className="dem-access-shell" aria-labelledby="dem-access-title">
           <div className="dem-access-card">
-            <img
-              className="dem-access-logo"
-              src="/pulsar-one-oficial.png"
-              alt="Pulsar One"
-              width="1806"
-              height="397"
-            />
+            <PulsarPulseLogo className="dem-access-logo" />
             <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
             <h1 id="dem-access-title">Bem-vindo de volta.</h1>
             <p className="dem-access-subtitle"><strong>Central de Serviços e Manutenção.</strong><br />Acesse sua conta para abrir chamados, acompanhar atendimentos e gerenciar as demandas da unidade.</p>
@@ -224,12 +219,12 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
   return (
     <>
       <header className="dem-client-header">
-        <a href="/cliente" className="dem-brand" aria-label="Pulsar One — Central de Serviços">
-          <span className="dem-facilities-brand-name">
-            <img className="dem-facilities-wordmark" src="/pulsar-one-oficial.png" alt="Pulsar One" width="1806" height="397" />
+        <div className="dem-brand">
+          <div className="dem-facilities-brand-name">
+            <PulsarPulseLogo className="dem-facilities-wordmark" />
             <small>Sherwin Williams - Demarchi</small>
-          </span>
-        </a>
+          </div>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" className="dem-profile-trigger" aria-label="Menu do usuário" title="Menu do usuário">
