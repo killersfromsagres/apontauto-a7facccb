@@ -285,19 +285,22 @@ function AuthPage() {
       </header>
       <main className="pulsar-auth-main relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
-          <PulsarPulseLogo className="pulsar-auth-brand mb-6 w-full" />
-          <h2 className="max-w-md font-display text-3xl font-semibold leading-tight text-white">
-            Planejamento e Controle de Manutenção, do campo à gestão.
+          <PulsarPulseLogo className="pulsar-auth-brand w-full" />
+          <p className="pulsar-auth-eyebrow">Gestão integrada de manutenção</p>
+          <h2 className="pulsar-auth-headline font-display">
+            Planejamento e controle da manutenção,{" "}
+            <span>do campo à gestão.</span>
           </h2>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/60">
-            Ordens de serviço, ativos, taludes, clima, frota e materiais em uma única plataforma
-            operacional.
+          <p className="pulsar-auth-description">
+            Centralize ordens de serviço, ativos, taludes, clima, frota e materiais
+            em uma única plataforma. Mais visibilidade, organização e controle
+            para sua operação.
           </p>
           <dl className="pulsar-auth-metrics" aria-label="Recursos da plataforma">
             {[
-              { label: "Disponibilidade", value: "24/7", Icon: Clock3 },
-              { label: "Segurança", value: "RBAC + auditoria", Icon: ShieldCheck },
-              { label: "Sincronização", value: "Offline-first", Icon: RefreshCw },
+              { label: "Disponibilidade", value: "Operação 24/7", Icon: Clock3 },
+              { label: "Segurança", value: "Acesso e auditoria", Icon: ShieldCheck },
+              { label: "Sincronização", value: "Suporte offline", Icon: RefreshCw },
             ].map(({ label, value, Icon }) => (
               <div key={label} className="pulsar-auth-metric">
                 <Icon size={21} strokeWidth={1.65} aria-hidden />
@@ -339,10 +342,10 @@ function AuthPage() {
 
               <div className="auth-logo-in mb-8 flex flex-col items-center text-center">
                 <PulsarPulseLogo className="pulsar-auth-brand-mobile w-full lg:hidden" />
-                <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:mt-0">
+                <h1 className="pulsar-auth-card-title font-display">
                   Acesso ao sistema
                 </h1>
-                <p className="mt-2 text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+                <p className="pulsar-auth-card-kicker">
                   Portal operacional
                 </p>
               </div>
@@ -505,8 +508,9 @@ function AuthPage() {
                 </button>
               </form>
 
-              <p className="mt-6 text-center text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                Sistema verificado · Acesso auditado
+              <p className="pulsar-auth-trust mt-6 flex items-center justify-center gap-2">
+                <ShieldCheck size={14} strokeWidth={1.6} aria-hidden />
+                <span>Acesso protegido · Auditoria de operações</span>
               </p>
             </div>
           </div>
@@ -516,10 +520,10 @@ function AuthPage() {
       <AuthOperationLocation className="pulsar-auth-location-mobile relative z-10 lg:hidden" />
 
       <footer className="pulsar-auth-footer relative z-10 w-full px-4 text-center">
-        <p className="text-xs tracking-wide text-white/45">
-          Dev by: <span className="shine-text font-semibold">Gabriel Vitor</span>
+        <p className="pulsar-auth-credit">
+          <span className="pulsar-auth-credit-shine">Developed by Gabriel Lemos</span>
         </p>
-        <nav className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-slate-400">
+        <nav className="pulsar-auth-legal mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
           <a href="/sobre" className="hover:text-white/70">Sobre</a>
           <a href="/contato" className="hover:text-white/70">Contato</a>
           <a href="/privacidade" className="hover:text-white/70">Privacidade</a>

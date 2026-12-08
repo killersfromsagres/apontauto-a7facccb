@@ -13,13 +13,13 @@ export function PulsarPulseLogo({ className = "" }: { className?: string }) {
       <svg className="pulsar-pulse-overlay" viewBox="0 0 1272 270" aria-hidden="true" focusable="false">
         <defs>
           <clipPath id={clipId}>
-            <path d={PULSE_CONTOUR} stroke="#fff" strokeWidth={8} strokeLinejoin="round" />
+            <path d={PULSE_CONTOUR} stroke="#fff" strokeWidth={5} strokeLinejoin="round" />
           </clipPath>
         </defs>
         <g clipPath={`url(#${clipId})`} fill="none" strokeLinejoin="round" strokeLinecap="round">
-          <path className="pulsar-pulse-trace pulsar-pulse-glow" d={PULSE_CONTOUR} pathLength={100} stroke="#27dfff" strokeWidth={10} />
-          <path className="pulsar-pulse-trace pulsar-pulse-edge" d={PULSE_CONTOUR} pathLength={100} stroke="#8cf4ff" strokeWidth={5} />
-          <path className="pulsar-pulse-trace pulsar-pulse-core" d={PULSE_CONTOUR} pathLength={100} stroke="#fff" strokeWidth={2.5} />
+          <path className="pulsar-pulse-trace pulsar-pulse-glow" d={PULSE_CONTOUR} pathLength={100} stroke="#69ddff" strokeWidth={7} />
+          <path className="pulsar-pulse-trace pulsar-pulse-edge" d={PULSE_CONTOUR} pathLength={100} stroke="#a5ecff" strokeWidth={3.6} />
+          <path className="pulsar-pulse-trace pulsar-pulse-core" d={PULSE_CONTOUR} pathLength={100} stroke="#fff" strokeWidth={1.8} />
         </g>
       </svg>
     </div>

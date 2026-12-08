@@ -2515,3 +2515,42 @@ main:focus:not(:focus-visible) {
 @media(max-width:1023px) { .pulsar-auth-refined .pulsar-auth-location-mobile { display:block; } .pulsar-auth-refined .pulsar-auth-main { padding-top:0; } }
 @media(min-width:1024px) { .pulsar-auth-refined .pulsar-auth-location-mobile { display:none; } }
 @media(prefers-reduced-motion:reduce) { .pulsar-auth-top-portal { transition:none; } }
+
+/* Pulsar One — typography and restrained brand motion on the public login. */
+.pulsar-auth-refined .pulsar-auth-brand { width: min(100%,320px); max-width:320px; margin-bottom:26px; }
+.pulsar-auth-refined .pulsar-auth-brand-mobile { width:min(100%,220px); max-width:220px; margin-bottom:8px; }
+.pulsar-auth-refined .pulsar-auth-eyebrow { margin:0 0 12px; font-size:11px; font-weight:600; letter-spacing:.13em; text-transform:uppercase; color:#a9cee7; line-height:1.4; }
+.pulsar-auth-refined .pulsar-auth-headline { margin:0; max-width:560px; font-size:clamp(29px,2.65vw,40px); font-weight:650; line-height:1.17; letter-spacing:-.032em; color:#f2f7fc; text-wrap:balance; }
+.pulsar-auth-headline > span { color:#c1ddf0; }
+.pulsar-auth-refined .pulsar-auth-description { margin:16px 0 0; max-width:510px; font-size:14px; line-height:1.75; color:#b9cadb; text-wrap:pretty; }
+.pulsar-auth-refined .pulsar-auth-metrics { gap:22px; margin-top:26px; }
+.pulsar-auth-refined .pulsar-auth-metric dt { font-size:11px; font-weight:500; color:#b8cadb; }
+.pulsar-auth-refined .pulsar-auth-metric dd { font-size:12px; font-weight:600; color:#e7f0f9; }
+.pulsar-auth-refined .pulsar-auth-metric > svg { color:#b3dbf2; }
+.pulsar-auth-refined .pulsar-auth-operation-label { letter-spacing:.10em; color:#b7cde0; }
+.pulsar-auth-card-title { margin-top:0; font-size:clamp(24px,2vw,29px); line-height:1.2; font-weight:650; letter-spacing:-.026em; color:#f1f7fc; }
+.pulsar-auth-card-kicker { margin-top:9px; font-size:11px; font-weight:550; line-height:1.5; text-transform:uppercase; letter-spacing:.12em; color:#b4c6d8; }
+.pulsar-auth-refined .auth-field-label { letter-spacing:.06em; font-weight:550; }
+.pulsar-auth-trust { color:#b4c6d8; font-size:11px; font-weight:500; letter-spacing:.015em; line-height:1.5; }
+.pulsar-auth-trust > svg { color:#9dcde7; flex-shrink:0; }
+.pulsar-auth-credit { margin:0; font-size:13px; font-weight:550; line-height:1.6; letter-spacing:.035em; color:#b5c5d5; }
+.pulsar-auth-credit-shine { display:inline-block; }
+@supports ((background-clip:text) or (-webkit-background-clip:text)) {
+  .pulsar-auth-credit-shine {
+    background-image:linear-gradient(105deg,#b5c5d5 0%,#b5c5d5 40%,#e8f6ff 49%,#ffffff 50%,#d9edff 51%,#b5c5d5 60%,#b5c5d5 100%);
+    background-size:300% 100%; background-position:100% center; background-repeat:no-repeat;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:pulsar-credit-sweep 9s ease-in-out infinite;
+  }
+}
+@keyframes pulsar-credit-sweep {
+  0%,28% { background-position:100% center; }
+  72%,100% { background-position:0% center; }
+}
+.pulsar-auth-refined .pulsar-auth-legal { font-size:12px; font-weight:450; color:#aabdd0; }
+.pulsar-auth-refined .pulsar-auth-legal a { padding:5px 2px; transition:color .18s ease; }
+.pulsar-auth-refined .pulsar-auth-legal a:hover { color:#f0f7ff; }
+@media(max-width:380px) { .pulsar-auth-refined .pulsar-auth-brand-mobile { max-width:195px; } }
+@media(prefers-reduced-motion:reduce), (forced-colors:active) {
+  .pulsar-auth-credit-shine { animation:none; background:none; color:inherit; }
+}
