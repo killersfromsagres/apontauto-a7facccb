@@ -7,7 +7,7 @@ import {
   EyeOff,
   UserRound,
   ShieldCheck,
-  ChevronDown,
+  FileText,
   ArrowRight,
   Clock3,
   RefreshCw,
@@ -286,20 +286,16 @@ function AuthPage() {
       <main className="pulsar-auth-main relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
           <PulsarPulseLogo className="pulsar-auth-brand w-full" />
-          <p className="pulsar-auth-eyebrow">Gestão integrada de manutenção</p>
           <h2 className="pulsar-auth-headline font-display">
-            Planejamento e controle da manutenção,{" "}
-            <span>do campo à gestão.</span>
+            Manutenção, <span>do campo à gestão.</span>
           </h2>
           <p className="pulsar-auth-description">
-            Centralize ordens de serviço, ativos, taludes, clima, frota e materiais
-            em uma única plataforma. Mais visibilidade, organização e controle
-            para sua operação.
+            Planeje serviços, controle ativos e acompanhe sua operação em um só lugar.
           </p>
           <dl className="pulsar-auth-metrics" aria-label="Recursos da plataforma">
             {[
-              { label: "Disponibilidade", value: "Operação 24/7", Icon: Clock3 },
-              { label: "Segurança", value: "Acesso e auditoria", Icon: ShieldCheck },
+              { label: "Disponibilidade", value: "Acesso online", Icon: Clock3 },
+              { label: "Segurança", value: "Acesso por perfil", Icon: ShieldCheck },
               { label: "Sincronização", value: "Suporte offline", Icon: RefreshCw },
             ].map(({ label, value, Icon }) => (
               <div key={label} className="pulsar-auth-metric">
@@ -428,8 +424,8 @@ function AuthPage() {
                   )}
                 </div>
 
-                <div className="space-y-4 pt-1">
-                  <div className="flex items-start gap-3 text-xs leading-tight text-slate-400">
+                <div className="pulsar-auth-terms-area">
+                  <div className="pulsar-auth-terms-consent">
                     <input
                       id="terms"
                       type="checkbox"
@@ -445,7 +441,7 @@ function AuthPage() {
                       aria-describedby={fieldErrors.terms ? "terms-error" : undefined}
                     />
                     <label htmlFor="terms" className="cursor-pointer leading-relaxed">
-                      Li e aceito os{" "}
+                      Aceito os{" "}
                       <a
                         href="/termos"
                         target="_blank"
@@ -454,7 +450,7 @@ function AuthPage() {
                       >
                         Termos de Uso
                       </a>{" "}
-                      e a{" "}
+                      e declaro ciência da{" "}
                       <a
                         href="/privacidade"
                         target="_blank"
@@ -472,14 +468,16 @@ function AuthPage() {
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="pulsar-auth-terms-actions">
                     <button
                       type="button"
                       onClick={() => setTermsOpen(true)}
-                      className="pulsar-auth-text-action"
+                      className="pulsar-auth-text-action pulsar-auth-terms-trigger"
+                      aria-haspopup="dialog"
+                      aria-expanded={termsOpen}
                     >
+                      <FileText size={15} strokeWidth={1.7} aria-hidden />
                       Ver resumo dos termos
-                      <ChevronDown size={14} aria-hidden />
                     </button>
                     <button
                       type="button"
@@ -510,7 +508,7 @@ function AuthPage() {
 
               <p className="pulsar-auth-trust mt-6 flex items-center justify-center gap-2">
                 <ShieldCheck size={14} strokeWidth={1.6} aria-hidden />
-                <span>Acesso protegido · Auditoria de operações</span>
+                <span>Acesso restrito a usuários autorizados</span>
               </p>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export const TERMS_VERSION = "2.0";
-export const PRIVACY_VERSION = "2.0";
+export const TERMS_VERSION = "2.1";
+export const PRIVACY_VERSION = "2.1";
 
 /** Hash simples e não reversível para agrupar acessos sem guardar IP puro. */
 async function hashString(value: string): Promise<string | null> {

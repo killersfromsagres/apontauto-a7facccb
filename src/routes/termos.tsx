@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/legal-layout";
+import { TERMS_VERSION } from "@/lib/auth/terms";
 
 export const Route = createFileRoute("/termos")({
   head: () => ({
@@ -29,6 +30,7 @@ function TermosPage() {
       description="Condições para acesso e utilização do Pulsar One, incluindo responsabilidades sobre credenciais, registros operacionais, anexos, segurança e uso adequado da plataforma."
       updatedAt="08/12/2026"
     >
+      <p className="text-sm text-slate-400">Versão {TERMS_VERSION} · 08/12/2026</p>
       <p className="text-base sm:text-[17px]">
         Estes Termos de Uso estabelecem as condições para acesso e utilização do{" "}
         <strong>Pulsar One</strong>. Ao utilizar a plataforma, o usuário declara estar autorizado
@@ -198,7 +200,10 @@ function TermosPage() {
       <p>O solicitante deve informar o local, o problema, a criticidade e a equipe de atendimento (Civil, Hidráulica ou Elétrica), podendo acompanhar o protocolo gerado. A administração poderá corrigir a classificação e programar o atendimento conforme procedimentos e recursos aprovados.</p>
       <p>O prazo exibido corresponde ao SLA configurado e não constitui autorização para executar serviços nem substitui os procedimentos de emergência, segurança do trabalho, liberação de área ou comunicação de incidentes da unidade. Em risco imediato, siga os canais internos de emergência.</p>
       <p>Somente pessoas autorizadas podem administrar, exportar ou arquivar chamados. O arquivamento deve ser motivado, com confirmação e preservação da rastreabilidade. Planilhas devem permanecer nos canais corporativos autorizados. O uso na unidade Sherwin-Williams depende de autorização da organização e não representa homologação, vínculo comercial ou endosso por si só.</p>
-      <h2>16. Contato</h2>
+      <h2>16. Aceite eletrônico e uso responsável</h2>
+      <p>O aceite dos Termos de Uso é solicitado na tela de acesso. A ciência da Política de Privacidade não equivale a consentimento genérico para o tratamento de dados pessoais. O sistema dispõe de registro de aceite por usuário e versão para fins de rastreabilidade. A versão vigente pode ser consultada a qualquer momento nos documentos públicos.</p>
+      <p>Utilize apenas dispositivos e canais autorizados; encerre sessões em equipamentos compartilhados e comunique suspeitas de comprometimento de conta ou divulgação indevida à administração. As responsabilidades das partes serão apuradas conforme suas atribuições, os contratos aplicáveis e a legislação, sem exclusão de direitos ou deveres legalmente assegurados.</p>
+      <h2>17. Contato</h2>
       <p>
         Dúvidas sobre estes Termos, acesso ou utilização da plataforma devem ser encaminhadas pela{" "}
         <a href="/contato">página de contato</a>, onde estão concentrados os canais oficiais de

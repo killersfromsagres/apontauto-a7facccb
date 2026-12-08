@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/legal-layout";
+import { PRIVACY_VERSION } from "@/lib/auth/terms";
 
 export const Route = createFileRoute("/privacidade")({
   head: () => ({
@@ -29,6 +30,7 @@ function PrivacidadePage() {
       description="Esta política apresenta, de forma objetiva, como dados pessoais e informações operacionais podem ser tratados durante o uso do Pulsar One."
       updatedAt="08/12/2026"
     >
+      <p className="text-sm text-slate-400">Versão {PRIVACY_VERSION} · 08/12/2026</p>
       <p className="text-base sm:text-[17px]">
         O <strong>Pulsar One</strong> é uma plataforma de uso corporativo e restrito. O tratamento de
         informações ocorre para viabilizar autenticação, controle de acesso, operação dos módulos,
@@ -175,6 +177,7 @@ function PrivacidadePage() {
         finalidades funcionais, de segurança ou de experiência do usuário relacionadas ao sistema.
       </p>
 
+      <p>Para recursos offline, informações operacionais e operações pendentes podem permanecer temporariamente no navegador até a sincronização. Utilize dispositivos autorizados e proteja o acesso local. O aceite pode registrar o identificador da conta, as versões dos documentos, data e informações técnicas do navegador; esses registros destinam-se à rastreabilidade e não representam autorização para finalidades não relacionadas.</p>
       <h2>9. Retenção</h2>
       <p>
         Informações podem ser mantidas pelo período necessário às finalidades operacionais, à
@@ -190,6 +193,7 @@ function PrivacidadePage() {
         preservação do registro.
       </p>
 
+      <p>As solicitações devem ser encaminhadas à organização controladora ou ao canal de contato informado abaixo. O titular também pode recorrer à ANPD nas hipóteses aplicáveis. Em caso de incidente de segurança que possa causar risco ou dano relevante, caberá ao controlador avaliar e cumprir as obrigações de comunicação previstas na LGPD e nas normas da ANPD.</p>
       <h2>11. Atualizações</h2>
       <p>
         Esta política pode ser revisada para acompanhar mudanças nos módulos, na infraestrutura, nos

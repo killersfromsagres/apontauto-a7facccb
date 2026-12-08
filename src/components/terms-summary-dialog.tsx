@@ -1,85 +1,45 @@
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { BadgeCheck, Database, FileSignature, Lock } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { KeyRound, FileCheck2, Database, ShieldAlert, LockKeyhole, Scale, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/auth/terms";
 
 const BLOCKS = [
   {
-    icon: BadgeCheck,
-    title: "Uso profissional e autorizado",
-    text: "O acesso é individual, corporativo e destinado à operação de manutenção. Não compartilhe suas credenciais.",
+    icon: KeyRound,
+    title: "Acesso individual",
+    text: "Use somente sua conta e os módulos autorizados. Não compartilhe senhas ou sessões; encerre o acesso em dispositivos compartilhados.",
+  },
+  {
+    icon: FileCheck2,
+    title: "Registros e confidencialidade",
+    text: "Registre informações verdadeiras. Anexe somente arquivos necessários e autorizados, sem expor dados sensíveis ou informações industriais sigilosas.",
   },
   {
     icon: Database,
-    title: "Tratamento de dados operacionais",
-    text: "Registramos ordens de serviço, fotos, apontamentos e evidências para fins de gestão, auditoria e segurança do trabalho.",
+    title: "Dados e finalidade",
+    text: "Dados de conta, registros operacionais e logs podem ser tratados para manutenção, suporte e auditoria. Fornecedores técnicos necessários podem participar desse tratamento.",
   },
   {
-    icon: FileSignature,
-    title: "Responsabilidade pelas informações",
-    text: "Você responde pela veracidade dos dados, fotos e assinaturas que registrar no sistema.",
+    icon: ShieldAlert,
+    title: "Segurança e incidentes",
+    text: "Respeite as permissões e comunique suspeitas de acesso indevido à administração. O sistema não substitui procedimentos de emergência ou validações técnicas.",
   },
   {
-    icon: Lock,
-    title: "Privacidade e seus direitos",
-    text: "Seus dados são usados apenas na operação. Você pode solicitar acesso, correção ou exclusão pelos canais internos.",
+    icon: LockKeyhole,
+    title: "Privacidade e LGPD",
+    text: "Você pode solicitar acesso, correção e outros direitos previstos em lei pelo canal de privacidade da organização ou pela página de contato. A retenção e a eliminação dependem da base legal aplicável.",
+  },
+  {
+    icon: Scale,
+    title: "Aceite e responsabilidades",
+    text: "O aceite refere-se às condições de uso e à ciência da política de privacidade; não é consentimento genérico para outros tratamentos nem renúncia a direitos legais.",
   },
 ];
-
-const VERSIONS = `Versões vigentes: Termos ${TERMS_VERSION} · Privacidade ${PRIVACY_VERSION}`;
-
-function Blocos() {
-  return (
-    <ul className="space-y-3">
-      {BLOCKS.map(({ icon: Icon, title, text }) => (
-        <li key={title} className="flex gap-3 rounded-xl border border-border/60 bg-card/60 p-3">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0">
-            <p className="text-sm font-medium">{title}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Rodape({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-      <div className="flex gap-3 text-xs">
-        <a href="/termos" target="_blank" rel="noreferrer" className="text-primary hover:underline">
-          Termos completos
-        </a>
-        <a
-          href="/privacidade"
-          target="_blank"
-          rel="noreferrer"
-          className="text-primary hover:underline"
-        >
-          Política completa
-        </a>
-      </div>
-      <Button size="sm" onClick={onClose}>
-        Fechar
-      </Button>
-    </div>
-  );
-}
 
 export function TermsSummaryDialog({
   open,
@@ -88,34 +48,42 @@ export function TermsSummaryDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const isMobile = useIsMobile();
-
-  if (isMobile) {
-    return (
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <DrawerHeader className="text-left">
-            <DrawerTitle>Resumo dos Termos e da Privacidade</DrawerTitle>
-            <DrawerDescription>{VERSIONS}</DrawerDescription>
-          </DrawerHeader>
-          <div className="space-y-3 px-4 pb-4">
-            <Blocos />
-            <Rodape onClose={() => onOpenChange(false)} />
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Resumo dos Termos e da Privacidade</DialogTitle>
-          <DialogDescription>{VERSIONS}</DialogDescription>
-        </DialogHeader>
-        <Blocos />
-        <Rodape onClose={() => onOpenChange(false)} />
+      <DialogContent className="pulsar-terms-dialog">
+        <header className="pulsar-terms-header">
+          <div className="pulsar-terms-heading-icon"><ShieldCheck size={23} strokeWidth={1.65} aria-hidden /></div>
+          <div className="min-w-0">
+            <p className="pulsar-terms-eyebrow">Pulsar One · Uso responsável</p>
+            <DialogTitle className="pulsar-terms-title">Termos e privacidade</DialogTitle>
+            <DialogDescription className="pulsar-terms-version">
+              Termos v{TERMS_VERSION} · Privacidade v{PRIVACY_VERSION}
+            </DialogDescription>
+          </div>
+        </header>
+        <div className="pulsar-terms-scroll" tabIndex={0} role="region" aria-label="Resumo das condições de uso">
+          <p className="pulsar-terms-intro">Conheça as condições essenciais para utilizar a plataforma. Este resumo não substitui os documentos completos.</p>
+          <ul className="pulsar-terms-list">
+            {BLOCKS.map(({ icon: Icon, title, text }) => (
+              <li key={title}>
+                <Icon size={18} strokeWidth={1.7} aria-hidden />
+                <div className="min-w-0">
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="pulsar-terms-note">O aceite é solicitado no login, separadamente deste resumo. Fechar esta janela não significa aceitar os termos.</p>
+        </div>
+        <footer className="pulsar-terms-footer">
+          <div className="pulsar-terms-links" aria-label="Documentos completos">
+            <a href="/termos" target="_blank" rel="noopener noreferrer">Termos completos <ArrowUpRight size={13} aria-hidden /></a>
+            <a href="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade <ArrowUpRight size={13} aria-hidden /></a>
+            <a href="/contato" target="_blank" rel="noopener noreferrer">Contato <ArrowUpRight size={13} aria-hidden /></a>
+          </div>
+          <Button type="button" className="pulsar-terms-close" onClick={() => onOpenChange(false)}>Voltar ao login</Button>
+        </footer>
       </DialogContent>
     </Dialog>
   );

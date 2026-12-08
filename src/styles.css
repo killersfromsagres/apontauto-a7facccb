@@ -2595,3 +2595,49 @@ main:focus:not(:focus-visible) {
 @media(prefers-reduced-motion:reduce) {
   .pulsar-navigation-progress > span { animation:none; width:100%; background:#91dcff; }
 }
+
+/* Public login — concise product introduction and separate legal consent. */
+.pulsar-auth-refined .pulsar-auth-headline { max-width:490px; font-size:clamp(29px,2.75vw,39px); line-height:1.16; }
+.pulsar-auth-refined .pulsar-auth-description { max-width:400px; margin-top:12px; line-height:1.65; }
+.pulsar-auth-refined .pulsar-auth-metrics { gap:18px 24px; margin-top:24px; }
+.pulsar-auth-refined .pulsar-auth-operation-map { margin-top:20px; }
+.pulsar-auth-terms-area { display:grid; gap:8px; padding-top:2px; }
+.pulsar-auth-terms-consent { display:flex; align-items:flex-start; gap:11px; border:1px solid rgba(183,215,241,.17); border-radius:12px; padding:12px; background:rgba(8,22,38,.15); color:#c4d5e4; font-size:12px; line-height:1.65; }
+.pulsar-auth-terms-consent .auth-checkbox { flex:0 0 auto; margin-top:3px; }
+.pulsar-auth-terms-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; }
+.pulsar-auth-terms-trigger { color:#c6e4f7; gap:7px; }
+.pulsar-auth-terms-actions .pulsar-auth-text-action { min-height:36px; }
+.pulsar-terms-dialog[data-slot="dialog-content"] {
+  display:flex; flex-direction:column; gap:0; width:min(600px,calc(100% - 24px)); max-width:600px;
+  max-height:min(780px,calc(100dvh - 32px)); padding:0; overflow:hidden;
+  color:#eef5fb; background:#111e2e; border:1px solid #435970; border-radius:22px;
+  box-shadow:0 24px 80px rgba(0,0,0,.42);
+}
+.pulsar-terms-header { display:flex; align-items:center; gap:13px; padding:24px 52px 20px 24px; border-bottom:1px solid #34485c; flex-shrink:0; }
+.pulsar-terms-heading-icon { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; border-radius:12px; background:#213c53; color:#c1e4fa; }
+.pulsar-terms-eyebrow { margin:0 0 5px; font-size:10px; font-weight:600; letter-spacing:.075em; color:#a9cce4; text-transform:uppercase; }
+.pulsar-terms-dialog .pulsar-terms-title { margin:0; font-size:22px; line-height:1.2; color:#f3f8fd; font-weight:650; letter-spacing:-.025em; }
+.pulsar-terms-dialog .pulsar-terms-version { margin:6px 0 0; color:#b3c6d8; font-size:11px; line-height:1.45; }
+.pulsar-terms-scroll { min-height:0; overflow-y:auto; overscroll-behavior:contain; flex:1 1 auto; padding:18px 24px; }
+.pulsar-terms-intro { font-size:13px; color:#d0deea; line-height:1.65; margin:0 0 9px; }
+.pulsar-terms-list { list-style:none; padding:0; margin:0; }
+.pulsar-terms-list li { display:flex; align-items:flex-start; gap:12px; padding:13px 0; border-bottom:1px solid #2b4053; }
+.pulsar-terms-list li > svg { flex:0 0 auto; margin-top:3px; color:#9dcde9; }
+.pulsar-terms-list h3 { font-size:13px; font-weight:650; color:#eff5fa; line-height:1.45; margin:0 0 4px; }
+.pulsar-terms-list p,.pulsar-terms-note { font-size:12px; line-height:1.65; color:#b9ccdd; margin:0; }
+.pulsar-terms-note { padding:12px 0 0; }
+.pulsar-terms-footer { flex-shrink:0; display:grid; gap:12px; padding:16px 24px max(18px,env(safe-area-inset-bottom)); border-top:1px solid #34485c; background:#142335; }
+.pulsar-terms-links { display:flex; flex-wrap:wrap; gap:4px 16px; }
+.pulsar-terms-links a { display:inline-flex; align-items:center; gap:4px; min-height:30px; font-size:12px; color:#bee2f9; text-decoration:none; }
+.pulsar-terms-links a:hover { text-decoration:underline; }
+.pulsar-terms-dialog .pulsar-terms-close { width:100%; min-height:44px; color:#142b40; background:#d5e9f7; border-radius:11px; font-weight:650; }
+.pulsar-terms-dialog .pulsar-terms-close:hover { background:#edf7ff; }
+.pulsar-terms-dialog :focus-visible { outline:2px solid #9edfff; outline-offset:3px; }
+@media(max-width:480px) {
+  .pulsar-terms-dialog[data-slot="dialog-content"] { max-height:calc(100dvh - 24px); border-radius:18px; }
+  .pulsar-terms-header { padding:18px 48px 15px 16px; gap:10px; }
+  .pulsar-terms-scroll { padding:14px 16px; }
+  .pulsar-terms-footer { padding:12px 16px max(14px,env(safe-area-inset-bottom)); }
+  .pulsar-terms-dialog .pulsar-terms-title { font-size:19px; }
+  .pulsar-terms-heading-icon { width:36px; height:36px; }
+}
