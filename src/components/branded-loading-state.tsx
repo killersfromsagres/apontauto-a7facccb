@@ -70,13 +70,13 @@ export function BrandedLoadingState({
         <img
           src="/pulsar-one-oficial.png"
           alt=""
-          width={1000}
-          height={1000}
+          width={1806}
+          height={397}
           loading="eager"
           decoding="async"
           className={cn(
             "aa-brand-loader-logo relative z-10 h-auto object-contain",
-            compact ? "w-[122px]" : page ? "w-[230px]" : "w-[168px]",
+            compact ? "w-[108px]" : page ? "w-[195px]" : "w-[145px]",
           )}
         />
       </div>

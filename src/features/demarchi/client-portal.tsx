@@ -110,8 +110,8 @@ export function ClientPortal() {
               className="dem-access-logo"
               src="/pulsar-one-oficial.png"
               alt="Pulsar One"
-              width="1646"
-              height="340"
+              width="1806"
+              height="397"
             />
             <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
             <h1 id="dem-access-title">Bem-vindo de volta.</h1>
@@ -226,7 +226,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
       <header className="dem-client-header">
         <a href="/cliente" className="dem-brand" aria-label="Pulsar One — Central de Serviços">
           <span className="dem-facilities-brand-name">
-            <img className="dem-facilities-wordmark" src="/pulsar-one-oficial.png" alt="Pulsar One" width="1646" height="340" />
+            <img className="dem-facilities-wordmark" src="/pulsar-one-oficial.png" alt="Pulsar One" width="1806" height="397" />
             <small>Sherwin Williams - Demarchi</small>
           </span>
         </a>
@@ -247,17 +247,6 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
         </DropdownMenu>
       </header>
       <ClientWorkspace data={data} />
-      <footer className="dem-client-account-footer" aria-label="Conta conectada">
-        <div className="dem-client-account">
-          <div className="dem-client-account-identity">
-            <span className="dem-account-avatar"><UserRound size={22} aria-hidden="true" /></span>
-            <div className="dem-account-text"><strong>{name}</strong><small>{login}</small></div>
-          </div>
-          <button type="button" className="dem-account-logout" disabled={leaving} onClick={() => void leave()}>
-            <LogOut size={17} aria-hidden="true" /> {leaving ? "Saindo…" : "Sair da conta"}
-          </button>
-        </div>
-      </footer>
     </>
   );
 }

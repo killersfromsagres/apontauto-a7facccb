@@ -1,5 +1,5 @@
 /* Pulsar One — production offline service worker */
-const VERSION = "apontauto-offline-v3-20261208";
+const VERSION = "apontauto-offline-v4-20261208";
 const STATIC_CACHE = `${VERSION}:static`;
 const PAGE_CACHE = `${VERSION}:pages`;
 

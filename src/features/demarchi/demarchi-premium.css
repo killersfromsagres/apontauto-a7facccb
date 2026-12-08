@@ -344,21 +344,14 @@ main.dem-client .dem-access-brand { margin: 0 0 30px; }
 main.dem-client .dem-access-brand small { font-size: 13px; margin-top: 0; }
 @media(max-width:420px){main.dem-client .dem-access-card .dem-access-logo {width:min(100%,250px);}}
 
-/* Official source artwork — preserve transparency and original aspect ratio. */
-main.dem-client .dem-brand .dem-facilities-wordmark { width: clamp(190px,24vw,300px); height: auto; object-fit: contain; }
-main.dem-client .dem-access-card .dem-access-logo { width: min(100%,420px); height: auto; object-fit: contain; }
+/* Official light-blue artwork, reduced display size without resampling the source. */
+main.dem-client .dem-brand .dem-facilities-wordmark { width: clamp(160px,20vw,250px); height: auto; object-fit: contain; }
+main.dem-client .dem-access-card .dem-access-logo { width: min(100%,340px); height: auto; object-fit: contain; }
 main.dem-client.dem-client-signed-in { display: flex; flex-direction: column; }
 main.dem-client.dem-client-signed-in .dem-client-container { width: 100%; }
-main.dem-client .dem-client-account-footer { width: 100%; max-width: 1480px; margin: auto auto 0; padding-top: 34px; display: flex; justify-content: flex-end; }
-main.dem-client .dem-client-account { width: min(100%,290px); padding: 16px; border-radius: 20px; border: 1px solid rgba(202,228,250,.30); background: linear-gradient(145deg,rgba(105,144,179,.24),rgba(30,55,81,.58)); box-shadow: inset 0 1px 0 rgba(255,255,255,.10),0 10px 30px rgba(1,13,26,.18); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-.dem-client-account-identity { display: flex; align-items: center; gap: 12px; }
-.dem-account-avatar { width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; color: #eaf6ff; border-radius: 50%; border: 1px solid #c3e4ff55; background: #b0d9ff25; }
-.dem-account-text { min-width: 0; display: grid; gap: 4px; }
-.dem-account-text strong,.dem-profile-menu-identity strong { font-size: 15px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
-.dem-account-text small,.dem-profile-menu-identity small { color: #c0d6e9; font-size: 12px; overflow-wrap: anywhere; }
-.dem-account-logout { width: 100%; display:flex; align-items: center; gap: 10px; margin-top: 14px; padding: 13px 4px 3px; border: 0; border-top: 1px solid #c3e4ff32; color: #edf6ff; background: transparent; text-align: left; font-size: 13px; cursor: pointer; transition: color .18s ease; }
-.dem-account-logout:hover { color: #9fe5ff; transform: none; }
-.dem-account-logout:disabled { cursor: wait; opacity: .65; }
-.dem-profile-menu-identity { max-width: 260px; display: grid; gap: 4px; padding: 10px 12px; margin-bottom: 5px; border-bottom: 1px solid #c3e4ff32; }
-@media(max-width:720px){main.dem-client .dem-client-account-footer { padding-top: 24px; } main.dem-client .dem-brand .dem-facilities-wordmark { width: clamp(140px,48vw,220px); }}
-@media(max-width:420px){main.dem-client .dem-access-card .dem-access-logo { width:min(100%,300px); }}
+.dem-profile-menu { min-width: 210px; max-width: min(320px,calc(100vw - 24px)); }
+.dem-profile-menu-identity { max-width: 280px; display: grid; gap: 4px; padding: 10px 12px; margin-bottom: 5px; border-bottom: 1px solid #c3e4ff32; }
+.dem-profile-menu-identity strong { font-size: 15px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.dem-profile-menu-identity small { color: #c0d6e9; font-size: 12px; overflow-wrap: anywhere; }
+@media(max-width:720px){main.dem-client .dem-brand .dem-facilities-wordmark { width: clamp(130px,40vw,190px); }}
+@media(max-width:420px){main.dem-client .dem-access-card .dem-access-logo { width:min(100%,240px); }}

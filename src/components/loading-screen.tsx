@@ -83,11 +83,11 @@ export function LoadingScreen() {
         <img
           src="/pulsar-one-oficial.png"
           alt=""
-          width={1000}
-          height={1000}
+          width={1806}
+          height={397}
           decoding="async"
           fetchPriority="high"
-          className="aa-brand-loader-logo relative z-10 h-auto w-[250px] object-contain sm:w-[285px]"
+          className="aa-brand-loader-logo relative z-10 h-auto w-[210px] object-contain sm:w-[240px]"
         />
       </div>
     </div>

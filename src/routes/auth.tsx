@@ -274,7 +274,7 @@ function AuthPage() {
           <img
             src={logo.url}
             alt="Pulsar One"
-            className="mb-6 h-auto w-full max-w-[360px] object-contain"
+            className="mb-6 h-auto w-full max-w-[300px] object-contain"
             draggable={false}
           />
           <h2 className="max-w-md font-display text-3xl font-semibold leading-tight text-white">
@@ -354,7 +354,7 @@ function AuthPage() {
                 <img
                   src={logo.url}
                   alt="Pulsar One"
-                  className="h-auto w-full max-w-[240px] object-contain lg:hidden"
+                  className="h-auto w-full max-w-[210px] object-contain lg:hidden"
                   draggable={false}
                 />
                 <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:mt-0">
