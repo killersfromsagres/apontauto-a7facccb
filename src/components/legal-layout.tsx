@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
-const logo = { url: "/pulsar-one-mark.svg" };
+const logo = { url: "/pulsar-one-monograma-oficial.png" };
 
 const institutionalLinks = [
   { to: "/sobre" as const, label: "Sobre" },

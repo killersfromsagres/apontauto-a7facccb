@@ -1,3 +1,3 @@
-# Pulsar One
+# Pulsar One — identidade oficial
 
-Identidade visual redesenhada em SVG com base na arte aprovada. O P estilizado é a primeira letra da marca, seguida de ULSAR ONE. Versões clara/escura e monograma. Manter domínio, autenticação @apontauto.local, identificadores, integrações e chaves técnicas existentes para compatibilidade. A mudança visual não implica registro de marca.
+A identidade oficial é o PNG fornecido pelo proprietário em 08/12/2026, preservado sem redesenho, apenas recortado nas margens transparentes (1646 × 340). O monograma é recortado da mesma arte e os ícones instaláveis são derivados dele. SHA-256 do PNG oficial: 33a59983a4150355cb2434faff52cbb7f5ad2830687af8adcb97785c393ef69a. Os SVG anteriores não são usados como marca principal. O domínio, sufixo de autenticação, integrações e chaves técnicas permanecem por compatibilidade. A área de conta no portal usa o cadastro associado à sessão e permite sair da conta.

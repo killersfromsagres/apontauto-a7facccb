@@ -128,10 +128,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: "/legal-panel-premium.css" },
       { rel: "stylesheet", href: "/corretiva-card-alignment.css" },
       { rel: "stylesheet", href: preencherCss },
-      { rel: "icon", type: "image/svg+xml", href: "/pulsar-one-mark.svg" },
+      { rel: "icon", type: "image/png", href: "/pulsar-one-monograma-oficial.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/pulsar-one-192.png" },
-      { rel: "preload", as: "image", href: "/pulsar-one-logo.svg", fetchpriority: "high" },
+      { rel: "preload", as: "image", href: "/pulsar-one-oficial.png", fetchpriority: "high" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -154,7 +154,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "Organization",
           name: "Pulsar One",
           url: "https://apontauto.online",
-          logo: "https://apontauto.online/pulsar-one-logo.svg",
+          logo: "https://apontauto.online/pulsar-one-oficial.png",
           description: "Sistema corporativo de apontamento e planejamento de manutenção industrial (PCM).",
           founder: { "@type": "Person", name: "Gabriel Vitor" },
           contactPoint: {

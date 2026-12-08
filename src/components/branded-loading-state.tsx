@@ -68,7 +68,7 @@ export function BrandedLoadingState({
           />
         )}
         <img
-          src="/pulsar-one-logo.svg"
+          src="/pulsar-one-oficial.png"
           alt=""
           width={1000}
           height={1000}

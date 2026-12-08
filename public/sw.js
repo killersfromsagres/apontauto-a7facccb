@@ -1,5 +1,5 @@
 /* Pulsar One — production offline service worker */
-const VERSION = "apontauto-offline-v2-20261208";
+const VERSION = "apontauto-offline-v3-20261208";
 const STATIC_CACHE = `${VERSION}:static`;
 const PAGE_CACHE = `${VERSION}:pages`;
 
@@ -8,8 +8,8 @@ const PRECACHE = [
   "/auth",
   "/corretiva-novo",
   "/manifest.webmanifest",
-  "/pulsar-one-logo.svg",
-  "/pulsar-one-mark.svg",
+  "/pulsar-one-oficial.png",
+  "/pulsar-one-monograma-oficial.png",
   "/pulsar-one-192.png",
   "/pulsar-one-512.png",
 ];

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-const logoAsset = { url: "/pulsar-one-mark.svg" };
+const logoAsset = { url: "/pulsar-one-monograma-oficial.png" };
 
 import { useVisibleSections, type MenuItem, type MenuSection } from "@/lib/nav-config";
 

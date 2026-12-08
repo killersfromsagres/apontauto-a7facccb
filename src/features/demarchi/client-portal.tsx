@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { clientAuthIdentity } from "../../../supabase/functions/_shared/demarchi-login";
+import { clientAuthIdentity, displayClientId, isClientId } from "../../../supabase/functions/_shared/demarchi-login";
 import { createTicket } from "./api";
 import {
   PRIORITIES,
@@ -100,37 +100,18 @@ export function ClientPortal() {
       </main>
     );
   return (
-    <main className={`dem-app dem-client${!session ? " dem-client-auth" : ""}`}>
-      {session && (
-        <header className="dem-client-header">
-          <a href="/cliente" className="dem-brand">
-            <span className="dem-facilities-brand-name"><img className="dem-facilities-wordmark" src="/pulsar-one-logo.svg" alt="Pulsar One" width="200" height="40" /><small>Sherwin Williams - Demarchi</small></span>
-          </a>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className="dem-profile-trigger" aria-label="Menu do usuário" title="Menu do usuário">
-                <UserRound size={22} aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={12} className="dem-profile-menu">
-              <DropdownMenuItem onSelect={() => void logout()} className="dem-profile-menu-item">
-                <LogOut size={17} aria-hidden="true" /> Sair da conta
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
-      )}
+    <main className={`dem-app dem-client${!session ? " dem-client-auth" : " dem-client-signed-in"}`}>
       {session ? (
-        <ClientWorkspace key={session.user.id} />
+        <AuthenticatedClientPortal key={session.user.id} session={session} onLogout={logout} />
       ) : (
         <section className="dem-access-shell" aria-labelledby="dem-access-title">
           <div className="dem-access-card">
             <img
               className="dem-access-logo"
-              src="/pulsar-one-logo.svg"
+              src="/pulsar-one-oficial.png"
               alt="Pulsar One"
-              width="340"
-              height="68"
+              width="1646"
+              height="340"
             />
             <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
             <h1 id="dem-access-title">Bem-vindo de volta.</h1>
@@ -224,8 +205,64 @@ export function ClientPortal() {
   );
 }
 
-function ClientWorkspace() {
+function AuthenticatedClientPortal({ session, onLogout }: { session: Session; onLogout: () => Promise<void> }) {
   const data = useDemarchi();
+  const [leaving, setLeaving] = useState(false);
+  // Use only the record that belongs to the current authenticated account.
+  const me = data.me.data?.user_id === session.user.id ? data.me.data : null;
+  const meta = session.user.user_metadata;
+  const metadataName = typeof meta?.full_name === "string" ? meta.full_name.trim() : typeof meta?.name === "string" ? meta.name.trim() : "";
+  const name = me?.name?.trim() || metadataName || (data.me.isPending ? "Carregando perfil…" : "Conta autenticada");
+  const email = session.user.email || "";
+  const localId = email.toLowerCase().endsWith("@cliente.demarchi.local") ? email.split("@")[0] : "";
+  const login = me?.login_id ? displayClientId(me.login_id) : isClientId(localId) ? displayClientId(localId) : "ID não disponível";
+  async function leave() {
+    if (leaving) return;
+    setLeaving(true);
+    try { await onLogout(); } finally { setLeaving(false); }
+  }
+  return (
+    <>
+      <header className="dem-client-header">
+        <a href="/cliente" className="dem-brand" aria-label="Pulsar One — Central de Serviços">
+          <span className="dem-facilities-brand-name">
+            <img className="dem-facilities-wordmark" src="/pulsar-one-oficial.png" alt="Pulsar One" width="1646" height="340" />
+            <small>Sherwin Williams - Demarchi</small>
+          </span>
+        </a>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="dem-profile-trigger" aria-label="Menu do usuário" title="Menu do usuário">
+              <UserRound size={22} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={12} className="dem-profile-menu">
+            <div className="dem-profile-menu-identity">
+              <strong>{name}</strong><small>{login}</small>
+            </div>
+            <DropdownMenuItem disabled={leaving} onSelect={() => void leave()} className="dem-profile-menu-item">
+              <LogOut size={17} aria-hidden="true" /> {leaving ? "Saindo…" : "Sair da conta"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      <ClientWorkspace data={data} />
+      <footer className="dem-client-account-footer" aria-label="Conta conectada">
+        <div className="dem-client-account">
+          <div className="dem-client-account-identity">
+            <span className="dem-account-avatar"><UserRound size={22} aria-hidden="true" /></span>
+            <div className="dem-account-text"><strong>{name}</strong><small>{login}</small></div>
+          </div>
+          <button type="button" className="dem-account-logout" disabled={leaving} onClick={() => void leave()}>
+            <LogOut size={17} aria-hidden="true" /> {leaving ? "Saindo…" : "Sair da conta"}
+          </button>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function ClientWorkspace({ data }: { data: ReturnType<typeof useDemarchi> }) {
   const [view, setView] = useState<"list" | "new">("list"),
     [step, setStep] = useState(1),
     [asset, setAsset] = useState(""),

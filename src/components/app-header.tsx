@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-const logoAsset = { url: "/pulsar-one-mark.svg" };
+const logoAsset = { url: "/pulsar-one-monograma-oficial.png" };
 
 export function AppHeader() {
   const navigate = useNavigate();

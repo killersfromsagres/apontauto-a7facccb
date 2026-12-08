@@ -81,7 +81,7 @@ export function LoadingScreen() {
           className="aa-brand-loader-ring absolute left-1/2 top-1/2 h-[270px] w-[270px] -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-[310px] sm:w-[310px]"
         />
         <img
-          src="/pulsar-one-logo.svg"
+          src="/pulsar-one-oficial.png"
           alt=""
           width={1000}
           height={1000}

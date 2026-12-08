@@ -31,7 +31,7 @@ import {
 import { TermsSummaryDialog } from "@/components/terms-summary-dialog";
 import { recordTermsAcceptance } from "@/lib/auth/terms";
 
-const logo = { url: "/pulsar-one-logo.svg" };
+const logo = { url: "/pulsar-one-oficial.png" };
 const NETWORK_ERROR_MESSAGE =
   "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
 const AUTH_TIMEOUT_MS = 20000;
