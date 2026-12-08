@@ -39,6 +39,7 @@ export interface DemTicket {
   archived_at?: string | null;
   status: TicketStatus;
   created_at: string;
+  completed_at?: string | null;
   deadline: string;
   scheduled_for: string | null;
   assigned_to: string | null;

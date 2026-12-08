@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   BarChart3,
@@ -9,6 +9,7 @@ import {
   Clock3,
   Download,
   ExternalLink,
+  FileText,
   ListFilter,
   Plus,
   RefreshCw,
@@ -63,7 +64,9 @@ import {
 import { TicketDetail } from "./components/ticket-detail";
 import { AssetsRegister, PeopleRegister, PlansRegister, Pager } from "./components/registers";
 import { ClientsRegister } from "./components/clients-register";
+import { useDocumentPermission } from "./use-document-permission";
 import "./demarchi.css";
+const DocumentCenter = lazy(() => import("./components/document-center").then((m) => ({ default: m.DocumentCenter })));
 
 const TABS = [
   { key: "chamados", label: "Chamados", icon: ClipboardList },
@@ -91,6 +94,7 @@ export function AdminCentral() {
   return <AdminWorkspace />;
 }
 function AdminWorkspace() {
+  const permission = useDocumentPermission();
   const data = useDemarchi(true),
     [tab, setTab] = useState("chamados"),
     [search, setSearch] = useState(""),
@@ -201,7 +205,7 @@ function AdminWorkspace() {
           </button>
         </div>
         <nav className="dem-tabs" aria-label="Seções da Central Demarchi">
-          {TABS.map((t) => (
+          {(permission.allowed ? [...TABS, { key: "documents", label: "Certificados e relatórios", icon: FileText }] : TABS).map((t) => (
             <button
               key={t.key}
               className={tab === t.key ? "selected" : ""}
@@ -452,6 +456,11 @@ function AdminWorkspace() {
                   </div>
                 )}
               </section>
+            )}
+            {tab === "documents" && permission.allowed && (
+              <Suspense fallback={<div className="dem-loading" role="status">Carregando emissor de documentos…</div>}>
+                <DocumentCenter tickets={tickets} assets={assets} people={people} logs={logs} refresh={data.refresh} />
+              </Suspense>
             )}
             {tab === "ativos" && <AssetsRegister assets={assets} refresh={data.refresh} />}
             {tab === "pessoas" && <PeopleRegister people={people} refresh={data.refresh} />}

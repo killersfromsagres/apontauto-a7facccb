@@ -7568,6 +7568,8 @@ export type Database = {
       }
     }
     Functions: {
+      dem_can_issue_documents: { Args: never; Returns: boolean }
+      dem_register_document: { Args: { p_id: string; p_kind: string; p_tickets: Json }; Returns: undefined }
       dem_client_password_status: { Args: never; Returns: string }
       admin_readonly_query: { Args: { _sql: string }; Returns: Json }
       agua_can: { Args: { required_action?: string }; Returns: boolean }
