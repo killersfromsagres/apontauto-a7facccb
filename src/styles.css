@@ -2562,13 +2562,12 @@ main:focus:not(:focus-visible) {
   .pulsar-auth-credit-shine { color:inherit; }
 }
 
-/* Keep the glass identity without constantly repainting two viewport-sized blurred layers. */
+/* Restore the original soft, moving aurora on the public login.
+ * The original gradients, blur and animation are defined in .auth-bg above.
+ * Decorative layers must never intercept input. */
 .pulsar-auth-refined.auth-bg::before,
 .pulsar-auth-refined.auth-bg::after {
-  animation: none;
-  filter: none;
-  transform: none;
-  will-change: auto;
+  pointer-events: none;
 }
 .pulsar-auth-refined .auth-logo-in { animation-duration: 320ms; }
 @media (pointer:coarse), (max-width:720px) {
