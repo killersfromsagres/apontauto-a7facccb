@@ -135,7 +135,7 @@ export async function exportLegalPDF(items: LegalItem[], execs: LegalExecution[]
   const [{ jsPDF }, { default: autoTable }, logoData] = await Promise.all([
     import("jspdf"),
     import("jspdf-autotable"),
-    loadImageData("/apontauto-logo.png"),
+    loadImageData("/pulsar-one-512.png"),
   ]);
 
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a3" });

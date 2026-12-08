@@ -68,7 +68,7 @@ export async function generateBackorderExport(input: {
 }): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto";
+  wb.creator = "Pulsar One";
   wb.created = new Date();
 
   // ---------- Aba principal ----------

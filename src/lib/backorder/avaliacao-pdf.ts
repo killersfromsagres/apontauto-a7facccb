@@ -24,7 +24,7 @@ export async function generateAvaliacaoPDF(input: {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text("APONT AUTO", 15, 20);
+  doc.text("Pulsar One", 15, 20);
 
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
@@ -129,7 +129,7 @@ export async function generateAvaliacaoPDF(input: {
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `Relatório gerado automaticamente via Apont Auto - Sistema de Gestão Predial`,
+      `Relatório gerado automaticamente via Pulsar One - Sistema de Gestão Predial`,
       15,
       285
     );

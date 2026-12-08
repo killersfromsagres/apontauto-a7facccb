@@ -156,8 +156,8 @@ function safeSheetName(value: string, used: Set<string>) {
 }
 
 function setWorkbookMetadata(workbook: ExcelJS.Workbook, title: string, generatedAt: Date) {
-  workbook.creator = "Apont Auto · Grupo GPS";
-  workbook.lastModifiedBy = "Apont Auto";
+  workbook.creator = "Pulsar One · Grupo GPS";
+  workbook.lastModifiedBy = "Pulsar One";
   workbook.company = "Grupo GPS";
   workbook.title = title;
   workbook.subject = "Programação de chamados corretivos";

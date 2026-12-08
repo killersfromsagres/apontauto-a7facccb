@@ -37,7 +37,7 @@ const statusLabel = (v?: string) =>
 export async function generatePmocWorkbook(registros: PmocRegistro[]): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto — PMOC";
+  wb.creator = "Pulsar One — PMOC";
   wb.created = new Date();
 
   // ===== Resumo =====

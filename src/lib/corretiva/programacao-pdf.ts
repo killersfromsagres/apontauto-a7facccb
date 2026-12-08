@@ -152,10 +152,10 @@ export async function generateProgramacaoPDF(
   };
 
   doc.setProperties({
-    title: "Apont Auto · Programação de Corretivas",
+    title: "Pulsar One · Programação de Corretivas",
     subject: "Relatório operacional de chamados corretivos",
-    author: "Apont Auto",
-    creator: "Apont Auto",
+    author: "Pulsar One",
+    creator: "Pulsar One",
     keywords: "corretivas, programação, manutenção, SLA, materiais, PCM",
   });
 
@@ -224,7 +224,7 @@ export async function generateProgramacaoPDF(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.8);
     doc.setTextColor(190, 203, 220);
-    doc.text(`Apont Auto · ${equipeFiltro.replace(/_/g, " ")}`, marginX + 17, 13.2);
+    doc.text(`Pulsar One · ${equipeFiltro.replace(/_/g, " ")}`, marginX + 17, 13.2);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7);
@@ -440,7 +440,7 @@ export async function generateProgramacaoPDF(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.4);
     doc.setTextColor(...palette.muted);
-    doc.text("APONT AUTO · PCM · PROGRAMAÇÃO DE CORRETIVAS", marginX, pageH - 7);
+    doc.text("Pulsar One · PCM · PROGRAMAÇÃO DE CORRETIVAS", marginX, pageH - 7);
 
     const center = `Emitido em ${generatedLabel}`;
     doc.text(center, pageW / 2 - doc.getTextWidth(center) / 2, pageH - 7);

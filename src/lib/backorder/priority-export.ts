@@ -54,7 +54,7 @@ export async function generatePriorityExport(input: {
 }): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto";
+  wb.creator = "Pulsar One";
   const ws = wb.addWorksheet("PRIORIDADES", { views: [{ state: "frozen", ySplit: 2 }] });
   ws.columns = COLUMNS.map((c) => ({ key: c.key, width: COL_WIDTH }));
 

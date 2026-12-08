@@ -970,7 +970,7 @@ export async function generateWeeklyProgramacao(input: WeeklyExportInput): Promi
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const generatedAt = new Date();
-  workbook.creator = "Apont Auto";
+  workbook.creator = "Pulsar One";
   workbook.created = generatedAt;
   workbook.modified = generatedAt;
   const activeTeams = EQUIPES_ORDEM.filter(

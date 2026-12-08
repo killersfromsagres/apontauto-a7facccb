@@ -260,7 +260,7 @@ async function makeSheet(
   const footRow = rowIdx + 1;
   ws.mergeCells(footRow, 1, footRow, columns.length);
   const foot = ws.getCell(footRow, 1);
-  foot.value = `Apont Auto · Refrigeração · Gerado em ${new Date().toLocaleString("pt-BR")}`;
+  foot.value = `Pulsar One · Refrigeração · Gerado em ${new Date().toLocaleString("pt-BR")}`;
   foot.font = { name: FONT, italic: true, size: 9, color: { argb: C.slate500 } };
   foot.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
   ws.getRow(footRow).height = 18;
@@ -281,7 +281,7 @@ async function makeSheet(
     printTitlesRow: "1:4",
   };
   ws.headerFooter = {
-    oddFooter: '&L&"Aptos"&9 Apont Auto — Refrigeração&C&"Aptos"&9&P / &N&R&"Aptos"&9&D',
+    oddFooter: '&L&"Aptos"&9 Pulsar One — Refrigeração&C&"Aptos"&9&P / &N&R&"Aptos"&9&D',
   };
 }
 
@@ -373,7 +373,7 @@ async function makeCover(
   // Meta
   ws.mergeCells("A13:H13");
   const meta = ws.getCell("A13");
-  meta.value = `Documento gerado em ${new Date().toLocaleString("pt-BR")} · Apont Auto`;
+  meta.value = `Documento gerado em ${new Date().toLocaleString("pt-BR")} · Pulsar One`;
   meta.font = { name: FONT, italic: true, size: 10, color: { argb: C.slate500 } };
   meta.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
 
@@ -393,8 +393,8 @@ export async function generateRefrigeracaoExport(input: {
 }): Promise<Blob> {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Apont Auto";
-  wb.company = "Apont Auto";
+  wb.creator = "Pulsar One";
+  wb.company = "Pulsar One";
   wb.created = new Date();
 
   await makeCover(wb, {
