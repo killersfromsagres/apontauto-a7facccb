@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { DemAsset, DemEvent, DemPerson, DemPlan, DemTicket, DemWorklog } from "./domain";
+import type { DemAsset, DemEvent, DemPerson, DemPlan, DemTicket, DemWorklog, Team } from "./domain";
 
 // The additive migration is versioned separately from the legacy generated types.
 const db = supabase as any;
@@ -58,10 +58,20 @@ export async function createTicket(input: {
   asset_id: string;
   priority: string;
   location_detail: string;
+  team: Team;
+  id?: string;
 }) {
   const { data, error } = await db.from("dem_tickets").insert(input).select().single();
+  if (error?.code === "23505" && input.id) {
+    const existing = await db.from("dem_tickets").select("*").eq("id", input.id).maybeSingle();
+    if (!existing.error && existing.data && existing.data.title === input.title && existing.data.description === input.description && existing.data.asset_id === input.asset_id && existing.data.team === input.team && existing.data.priority === input.priority && existing.data.location_detail === input.location_detail) return existing.data as DemTicket;
+  }
   if (error) dbError(error);
   return data as DemTicket;
+}
+export async function archiveTicket(ticket: DemTicket, reason: string) {
+  const { error } = await db.rpc("dem_archive_ticket", { target_ticket: ticket.id, expected_version: ticket.version, reason_text: reason });
+  if (error) dbError(error);
 }
 export async function updateTicket(ticket: DemTicket, input: Partial<DemTicket>) {
   const { data, error } = await db

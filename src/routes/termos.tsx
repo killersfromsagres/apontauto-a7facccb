@@ -27,7 +27,7 @@ function TermosPage() {
     <LegalLayout
       title="Termos de Uso"
       description="Condições para acesso e utilização do Apont Auto, incluindo responsabilidades sobre credenciais, registros operacionais, anexos, segurança e uso adequado da plataforma."
-      updatedAt="09/09/2026"
+      updatedAt="08/12/2026"
     >
       <p className="text-base sm:text-[17px]">
         Estes Termos de Uso estabelecem as condições para acesso e utilização do{" "}
@@ -194,7 +194,11 @@ function TermosPage() {
         serviços envolvidos.
       </p>
 
-      <h2>15. Contato</h2>
+      <h2>15. Central de serviços Facilities — Demarchi</h2>
+      <p>O solicitante deve informar o local, o problema, a criticidade e a equipe de atendimento (Civil, Hidráulica ou Elétrica), podendo acompanhar o protocolo gerado. A administração poderá corrigir a classificação e programar o atendimento conforme procedimentos e recursos aprovados.</p>
+      <p>O prazo exibido corresponde ao SLA configurado e não constitui autorização para executar serviços nem substitui os procedimentos de emergência, segurança do trabalho, liberação de área ou comunicação de incidentes da unidade. Em risco imediato, siga os canais internos de emergência.</p>
+      <p>Somente pessoas autorizadas podem administrar, exportar ou arquivar chamados. O arquivamento deve ser motivado, com confirmação e preservação da rastreabilidade. Planilhas devem permanecer nos canais corporativos autorizados. O uso na unidade Sherwin-Williams depende de autorização da organização e não representa homologação, vínculo comercial ou endosso por si só.</p>
+      <h2>16. Contato</h2>
       <p>
         Dúvidas sobre estes Termos, acesso ou utilização da plataforma devem ser encaminhadas pela{" "}
         <a href="/contato">página de contato</a>, onde estão concentrados os canais oficiais de

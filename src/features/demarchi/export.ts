@@ -4,6 +4,8 @@ import {
   PRIORITIES,
   protocol,
   STATUSES,
+  TEAMS,
+  teamLabel,
   type DemAsset,
   type DemPerson,
   type DemTicket,
@@ -21,7 +23,8 @@ export async function exportTickets(
   const book = new ExcelJS.Workbook();
   book.creator = "Apont Auto · Demarchi";
   book.created = new Date();
-  const sheet = book.addWorksheet("Chamados", { views: [{ state: "frozen", ySplit: 5 }] });
+  function addQueueSheet(name: string, selection: DemTicket[]) {
+  const sheet = book.addWorksheet(name, { views: [{ state: "frozen", ySplit: 5 }] });
   const headers = [
     "Protocolo",
     "Solicitante",
@@ -39,19 +42,20 @@ export async function exportTickets(
     "Responsável",
     "Horas apontadas",
     "Serviço realizado",
+    "Equipe responsável",
   ];
   sheet.mergeCells(1, 1, 1, headers.length);
   sheet.getCell(1, 1).value = "DEMARCHI · CENTRAL DE MANUTENÇÃO";
   sheet.getRow(1).height = 36;
   sheet.mergeCells(2, 1, 2, headers.length);
   sheet.getCell(2, 1).value =
-    `Fila exportada em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} (Brasília) · ${tickets.length} chamados na seleção`;
+    `Fila exportada em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} (Brasília) · ${selection.length} chamados na seleção`;
   sheet.mergeCells(3, 1, 3, headers.length);
   sheet.getCell(3, 1).value =
     "Criticidade: Emergencial 1 dia · Alta 7 dias · Baixa 30 dias. Datas e horários em Brasília.";
   sheet.getRow(5).values = headers;
   sheet.getRow(5).height = 30;
-  for (const ticket of tickets) {
+  for (const ticket of selection) {
     // Excel stores wall-clock dates without a timezone. Encode Brasília parts
     // as UTC fields so the export is independent of the browser's timezone.
     const localDate = (value: string | null) => {
@@ -99,6 +103,7 @@ export async function exportTickets(
       people.find((p) => p.id === ticket.assigned_to)?.name || "Não atribuído",
       logs.filter((l) => l.ticket_id === ticket.id).reduce((s, l) => s + l.minutes, 0) / 60,
       ticket.resolution,
+      teamLabel(ticket.team),
     ]);
     row.height = 44;
     row.eachCell((cell) => {
@@ -138,7 +143,7 @@ export async function exportTickets(
   );
   sheet.getRow(2).font = { name: "Aptos", size: 10, color: { argb: "FF526A7F" } };
   sheet.getRow(3).font = { name: "Aptos", size: 10, color: { argb: "FF526A7F" } };
-  [21, 26, 32, 42, 60, 58, 30, 17, 16, 21, 21, 24, 18, 28, 18, 60].forEach((width, i) => {
+  [21, 26, 32, 42, 60, 58, 30, 17, 16, 21, 21, 24, 18, 28, 18, 60, 24].forEach((width, i) => {
     sheet.getColumn(i + 1).width = width;
   });
   sheet.autoFilter = {
@@ -152,6 +157,10 @@ export async function exportTickets(
     fitToWidth: 1,
     fitToHeight: 0,
   };
+  }
+  addQueueSheet("Chamados", tickets);
+  for (const [key, label] of Object.entries(TEAMS)) addQueueSheet(label, tickets.filter((t) => t.team === key));
+  if (tickets.some((t) => !t.team)) addQueueSheet("A classificar", tickets.filter((t) => !t.team));
   const buffer = await book.xlsx.writeBuffer();
   downloadBlob(
     new Blob([buffer as BlobPart], {

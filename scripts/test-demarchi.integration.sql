@@ -25,11 +25,14 @@ end; $$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',c1,'role','authenticated')::text,true) from dem_test_fixture;
 set local role authenticated;
 do $$ declare t public.dem_tickets; affected integer; begin
-  insert into public.dem_tickets(title,description,asset_id,priority,requester_name,number)
-    select 'QA reparo emergencial','Descrição de teste de reparo.',asset_id,'emergencial','NOME FORJADO',999999 from dem_test_fixture returning * into t;
+  insert into public.dem_tickets(title,description,asset_id,priority,requester_name,number,team)
+    select 'QA reparo emergencial','Descrição de teste de reparo.',asset_id,'emergencial','NOME FORJADO',999999,'eletrica' from dem_test_fixture returning * into t;
   if t.deadline-t.created_at<>interval '1 day' or t.requester_name<>'QA solicitante 1' or t.number=999999 then raise exception 'Identity, protocol or emergency SLA failed'; end if;
   insert into dem_test_tickets values(t.id,'client1');
   perform public.dem_comment_ticket(t.id,'Informação adicional do solicitante.');
+  if t.team <> 'eletrica' then raise exception 'Team persistence failed'; end if;
+  begin perform public.dem_archive_ticket(t.id,t.version,'Tentativa não autorizada'); raise exception 'UNEXPECTED client archive allowed'; exception when others then if sqlerrm like 'UNEXPECTED%' then raise; end if; end;
+  begin insert into public.dem_tickets(title,description,asset_id) values('QA sem equipe','Descrição válida para teste.',t.asset_id); raise exception 'UNEXPECTED ticket without team'; exception when others then if sqlerrm like 'UNEXPECTED%' then raise; end if; end;
   update public.dem_tickets set status='concluido' where id=t.id; get diagnostics affected=row_count;
   if affected<>0 then raise exception 'Client modified management fields'; end if;
   update public.dem_people set kind='tecnico' where user_id=auth.uid(); get diagnostics affected=row_count;
@@ -46,7 +49,7 @@ do $$ declare t public.dem_tickets; begin
   if exists(select 1 from public.dem_ticket_events where ticket_id in(select id from dem_test_tickets)) then raise exception 'Cross-client history leak'; end if;
   begin perform public.dem_comment_ticket((select id from dem_test_tickets where label='client1'),'Comentário em chamado alheio.'); raise exception 'UNEXPECTED cross-client comment allowed';
   exception when others then if sqlerrm like 'UNEXPECTED%' then raise; end if; end;
-  insert into public.dem_tickets(title,description,asset_id,priority) select 'QA reparo baixa','Descrição de teste de reparo.',asset_id,'baixa' from dem_test_fixture returning * into t;
+  insert into public.dem_tickets(title,description,asset_id,priority,team) select 'QA reparo baixa','Descrição de teste de reparo.',asset_id,'baixa','civil' from dem_test_fixture returning * into t;
   if t.deadline-t.created_at<>interval '30 days' then raise exception '30-day SLA failed'; end if;
   insert into dem_test_tickets values(t.id,'client2');
   insert into dem_test_results values('cross-client isolation and 30-day SLA',true);
@@ -72,7 +75,13 @@ do $$ declare t public.dem_tickets; person uuid; plan uuid; n integer; begin
   n:=public.dem_generate_preventives(current_date);
   if n<>0 then raise exception 'Preventive duplicate generated'; end if;
   if (select next_due from public.dem_preventive_plans where id=plan)<>(current_date+interval '1 month')::date then raise exception 'Monthly calendar recurrence failed'; end if;
+  select * into t from public.dem_tickets where id=(select id from dem_test_tickets where label='client2');
+  begin perform public.dem_archive_ticket(t.id,t.version+1,'Teste versão incorreta'); raise exception 'UNEXPECTED stale archive'; exception when others then if sqlerrm like 'UNEXPECTED%' then raise; end if; end;
+  perform public.dem_archive_ticket(t.id,t.version,'Teste de arquivamento');
+  if exists(select 1 from public.dem_tickets where id=t.id) then raise exception 'Archived request visible'; end if;
+  if not exists(select 1 from public.dem_ticket_events where ticket_id=t.id and message='Arquivamento: Teste de arquivamento') then raise exception 'Archive audit missing'; end if;
   insert into dem_test_results values('admin scheduling, 7-day SLA, time entry, audit and idempotent monthly preventive',true);
+  insert into dem_test_results values('team classification and admin-only versioned archive',true);
 end; $$;
 reset role;
 select jsonb_agg(jsonb_build_object('test',name,'passed',passed)) as tests from dem_test_results;

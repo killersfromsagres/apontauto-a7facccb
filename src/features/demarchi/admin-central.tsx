@@ -33,6 +33,7 @@ import { useDemarchi } from "./use-demarchi";
 import { createTicket } from "./api";
 import {
   compareTickets,
+  assetPath,
   dueState,
   isClosed,
   locationText,
@@ -41,6 +42,9 @@ import {
   protocol,
   PRIORITIES,
   STATUSES,
+  TEAMS,
+  teamLabel,
+  type Team,
   type DemAsset,
   type DemTicket,
   type Priority,
@@ -65,7 +69,7 @@ const TABS = [
   { key: "programacao", label: "Programação", icon: CalendarDays },
   { key: "backorders", label: "Backorders", icon: ListFilter },
   { key: "preventivas", label: "Preventivas", icon: Wrench },
-  { key: "ativos", label: "Ativos e locais", icon: Building2 },
+  { key: "ativos", label: "Locais e equipamentos", icon: Building2 },
   { key: "clientes", label: "Clientes", icon: Users },
   { key: "pessoas", label: "Colaboradores", icon: Users },
   { key: "produtividade", label: "Produtividade", icon: BarChart3 },
@@ -91,6 +95,7 @@ function AdminWorkspace() {
     [search, setSearch] = useState(""),
     [priority, setPriority] = useState(""),
     [status, setStatus] = useState("pendentes"),
+    [teamFilter, setTeamFilter] = useState(""),
     [building, setBuilding] = useState(""),
     [page, setPage] = useState(0),
     [selected, setSelected] = useState<DemTicket | null>(null),
@@ -99,7 +104,7 @@ function AdminWorkspace() {
   const assets = data.assets.data || [],
     tickets = data.tickets.data || [],
     people = data.people.data || [],
-    logs = data.logs.data || [],
+    logs = useMemo(() => { const ids = new Set(tickets.map((t) => t.id)); return (data.logs.data || []).filter((l) => ids.has(l.ticket_id)); }, [data.logs.data, tickets]),
     plans = data.plans.data || [];
   const locations = useMemo(() => locationIndex(assets), [assets]);
   const filtered = useMemo(
@@ -108,15 +113,16 @@ function AdminWorkspace() {
         .filter((t) => {
           if (tab === "backorders" && isClosed(t.status)) return false;
           if (priority && t.priority !== priority) return false;
+          if (teamFilter && (t.team || "unclassified") !== teamFilter) return false;
           if (status === "pendentes" && isClosed(t.status)) return false;
           if (status && status !== "pendentes" && t.status !== status) return false;
-          if (building && !locations.get(t.asset_id)?.split(" / ").includes(building)) return false;
+          if (building && !assetPath(t.asset_id, assets).some((a) => a.id === building)) return false;
           return `${protocol(t.number)} ${t.title} ${t.requester_name} ${locations.get(t.asset_id)}`
             .toLowerCase()
             .includes(search.toLowerCase());
         })
         .sort(compareTickets),
-    [tickets, priority, status, building, search, locations, tab],
+    [tickets, priority, status, building, search, locations, tab, teamFilter, assets],
   );
   const pending = tickets.filter((t) => !isClosed(t.status)),
     late = pending.filter((t) => dueState(t) === "vencido");
@@ -155,6 +161,10 @@ function AdminWorkspace() {
       }
     >
       <div className="dem-app dem-admin">
+        <div className="dem-overview" aria-label="Pendências por equipe">
+          {Object.entries(TEAMS).map(([key,label]) => <div className="dem-stat" key={key}><span>{label}</span><strong>{pending.filter((t) => t.team === key).length}</strong><small>Chamados pendentes</small></div>)}
+          <div className="dem-stat"><span>A classificar</span><strong>{pending.filter((t) => !t.team).length}</strong><small>Legados ou preventivas</small></div>
+        </div>
         <div className="dem-overview">
           <div className="dem-stat">
             <span>Em atendimento</span>
@@ -241,7 +251,7 @@ function AdminWorkspace() {
                     disabled={exporting}
                   >
                     <Download size={17} />
-                    {exporting ? "Exportando…" : "Exportar planilha"}
+                    {exporting ? "Exportando…" : "Exportar Excel por equipe"}
                   </button>
                 </div>
                 <div className="dem-toolbar">
@@ -267,6 +277,11 @@ function AdminWorkspace() {
                         {l.label}
                       </option>
                     ))}
+                  </select>
+                  <select aria-label="Filtrar equipe" value={teamFilter} onChange={(e) => { setTeamFilter(e.target.value); setPage(0); }}>
+                    <option value="">Todas as equipes</option>
+                    {Object.entries(TEAMS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                    <option value="unclassified">A classificar (legado)</option>
                   </select>
                   <select
                     aria-label="Filtrar situação"
@@ -296,7 +311,7 @@ function AdminWorkspace() {
                     {assets
                       .filter((a) => a.kind === "predio")
                       .map((a) => (
-                        <option key={a.id} value={a.name}>
+                        <option key={a.id} value={a.id}>
                           {a.name}
                         </option>
                       ))}
@@ -356,7 +371,7 @@ function AdminWorkspace() {
                             <th>Criticidade</th>
                             <th>Prazo</th>
                             <th>Situação</th>
-                            <th>Responsável</th>
+                            <th>Equipe / responsável</th>
                             <th />
                           </tr>
                         </thead>
@@ -392,8 +407,8 @@ function AdminWorkspace() {
                                 <StatusBadge ticket={t} />
                               </td>
                               <td>
-                                {people.find((p) => p.id === t.assigned_to)?.name ||
-                                  "Não atribuído"}
+                                <strong>{teamLabel(t.team)}</strong>
+                                <small>{people.find((p) => p.id === t.assigned_to)?.name || "Não atribuído"}</small>
                                 <small>{dateLabel(t.scheduled_for)}</small>
                               </td>
                               <td>
@@ -415,7 +430,7 @@ function AdminWorkspace() {
                           <small>{protocol(t.number)}</small>
                           <strong>{t.title}</strong>
                           <p>
-                            {t.requester_name} · {locations.get(t.asset_id)}
+                            {t.requester_name} · {teamLabel(t.team)} · {locations.get(t.asset_id)}
                           </p>
                           <footer>
                             <PriorityBadge value={t.priority} />
@@ -481,6 +496,8 @@ function NewAdminTicket({
     [title, setTitle] = useState(""),
     [description, setDescription] = useState(""),
     [priority, setPriority] = useState<Priority>("baixa"),
+    [team, setTeam] = useState<Team | "">(""),
+    [requestId] = useState(() => crypto.randomUUID()),
     [busy, setBusy] = useState(false);
   return (
     <Modal title="Novo chamado" close={close}>
@@ -488,6 +505,7 @@ function NewAdminTicket({
         className="dem-section-form"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy || !team) return;
           setBusy(true);
           try {
             await createTicket({
@@ -495,6 +513,8 @@ function NewAdminTicket({
               title,
               description,
               priority,
+              team,
+              id: requestId,
               location_detail: "",
             });
             await refresh();
@@ -526,6 +546,12 @@ function NewAdminTicket({
             onChange={(e) => setDescription(e.target.value)}
           />
         </Field>
+        <Field label="Equipe responsável">
+          <select required value={team} onChange={(e) => setTeam(e.target.value as Team | "")}>
+            <option value="">Selecione a equipe</option>
+            {Object.entries(TEAMS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </Field>
         <Field label="Criticidade">
           <select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
             {Object.entries(PRIORITIES).map(([v, l]) => (
@@ -535,7 +561,7 @@ function NewAdminTicket({
             ))}
           </select>
         </Field>
-        <button className="dem-btn" disabled={busy || !asset}>
+        <button className="dem-btn" disabled={busy || !asset || !team}>
           Abrir chamado
         </button>
       </form>

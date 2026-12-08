@@ -16,6 +16,7 @@ describe("queue spreadsheet export", () => {
       requester_name: "Cliente",
       requester_email: "cliente@example.com",
       priority: "alta",
+      team: "eletrica",
       status: "programado",
       created_at: "2026-11-17T15:30:00Z",
       deadline: "2026-11-24T15:30:00Z",
@@ -65,6 +66,10 @@ describe("queue spreadsheet export", () => {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await blob.arrayBuffer());
     const sheet = workbook.getWorksheet("Chamados")!;
+    expect(workbook.getWorksheet("Elétrica")?.getCell("A6").value).toBe("DEM-OS-000012");
+    expect(workbook.getWorksheet("Civil")?.rowCount).toBe(5);
+    expect(workbook.getWorksheet("Hidráulica")?.rowCount).toBe(5);
+    expect(sheet.getCell("Q6").value).toBe("Elétrica");
     expect(sheet.getCell("A6").value).toBe("DEM-OS-000012");
     expect(sheet.getCell("I6").value).toBe(7);
     expect(sheet.getCell("O6").value).toBe(1.5);

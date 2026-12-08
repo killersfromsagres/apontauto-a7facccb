@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X, Search, MapPin } from "lucide-react";
 import {
   assetPath,
+  locationIndex,
   KINDS,
   PRIORITIES,
   STATUSES,
@@ -160,7 +161,22 @@ export function AssetPicker({
   const [building, setBuilding] = useState(path.find((a) => a.kind === "predio")?.id || "");
   const [floor, setFloor] = useState(path.find((a) => a.kind === "andar")?.id || "");
   const [room, setRoom] = useState(path.find((a) => a.kind === "ambiente")?.id || "");
-  const active = assets.filter((a) => a.enabled);
+  const active = useMemo(() => {
+    const index = new Map(assets.map((a) => [a.id, a]));
+    return assets.filter((a) => {
+      const seen = new Set<string>();
+      let node: DemAsset | undefined = a;
+      while (node) {
+        if (!node.enabled || seen.has(node.id)) return false;
+        seen.add(node.id);
+        if (!node.parent_id) return true;
+        node = index.get(node.parent_id);
+      }
+      return false;
+    });
+  }, [assets]);
+  const locations = useMemo(() => locationIndex(assets), [assets]);
+  const normalized = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const buildings = active
     .filter((a) => a.kind === "predio")
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
@@ -173,7 +189,7 @@ export function AssetPicker({
           .filter(
             (a) =>
               (allowPlant || a.kind !== "planta") &&
-              `${a.name} ${a.code}`.toLowerCase().includes(search.toLowerCase()),
+              normalized(`${locations.get(a.id)} ${a.code}`).includes(normalized(search)),
           )
           .slice(0, 20)
       : [];
@@ -190,7 +206,7 @@ export function AssetPicker({
       <SearchBox
         value={search}
         onChange={setSearch}
-        placeholder="Buscar prédio, sala ou código do ativo"
+        placeholder="Buscar prédio, andar, ambiente ou equipamento"
       />
       {search.length >= 2 && (
         <div className="dem-search-results">
@@ -199,7 +215,7 @@ export function AssetPicker({
               <button key={a.id} type="button" onClick={() => choose(a.id)}>
                 <strong>{a.name}</strong>
                 <small>
-                  {a.code} · {KINDS[a.kind]}
+                  {locations.get(a.id)} · {a.code} · {KINDS[a.kind]}
                 </small>
               </button>
             ))

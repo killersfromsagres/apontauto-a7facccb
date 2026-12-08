@@ -22,6 +22,9 @@ import { clientAuthIdentity } from "../../../supabase/functions/_shared/demarchi
 import { createTicket } from "./api";
 import {
   PRIORITIES,
+  TEAMS,
+  teamLabel,
+  type Team,
   compareTickets,
   isClosed,
   locationText,
@@ -112,7 +115,7 @@ export function ClientPortal() {
               height="96"
             />
             <h1 id="dem-access-title">Bem-vindo de volta.</h1>
-            <p className="dem-access-subtitle">Portal de Manutenção Demarchi<br />Acesse suas solicitações e acompanhe os atendimentos.</p>
+            <p className="dem-access-subtitle">Central de Serviços · Demarchi<br />Solicite manutenção e acompanhe cada atendimento.</p>
             <form className="dem-access-form" onSubmit={login}>
               <label className="dem-access-field" htmlFor="dem-client-id">
                 <span>ID de acesso</span>
@@ -190,7 +193,7 @@ export function ClientPortal() {
               </button>
             </form>
             <div className="dem-access-legal">
-              <a href="/privacidade">Privacidade</a>
+              <a href="/privacidade">Política de privacidade</a>
               <a href="/termos">Termos de uso</a>
             </div>
           </div>
@@ -209,6 +212,8 @@ function ClientWorkspace() {
     [description, setDescription] = useState(""),
     [reference, setReference] = useState(""),
     [priority, setPriority] = useState<Priority>("baixa"),
+    [team, setTeam] = useState<Team | "">(""),
+    [requestId, setRequestId] = useState(""),
     [busy, setBusy] = useState(false),
     [selected, setSelected] = useState<string | null>(null),
     [success, setSuccess] = useState<DemTicket | null>(null);
@@ -225,14 +230,19 @@ function ClientWorkspace() {
     setDescription("");
     setReference("");
     setPriority("baixa");
+    setTeam("");
+    setRequestId(crypto.randomUUID());
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (!asset || !assets.some((a) => a.id === asset && a.enabled)) { toast.error("Selecione uma localização válida."); setStep(1); return; }
+    if (step >= 2 && (!team || title.trim().length < 3 || description.trim().length < 10)) { toast.error("Informe a equipe, o problema e uma descrição completa."); setStep(2); return; }
     if (step < 3) {
       setStep(step + 1);
       return;
     }
+    if (!team) return;
     setBusy(true);
     try {
       const created = await createTicket({
@@ -240,6 +250,8 @@ function ClientWorkspace() {
         description: description.trim(),
         asset_id: asset,
         priority,
+        team,
+        id: requestId,
         location_detail: reference.trim(),
       });
       setSuccess(created);
@@ -251,7 +263,7 @@ function ClientWorkspace() {
       setBusy(false);
     }
   }
-  if (data.assets.isPending || data.me.isPending)
+  if (data.assets.isPending || data.me.isPending || data.tickets.isPending)
     return (
       <div className="dem-loading" role="status">
         Preparando seus chamados…
@@ -377,6 +389,7 @@ function ClientWorkspace() {
                   </p>
                   <footer>
                     <PriorityBadge value={t.priority} />
+                    <span>{teamLabel(t.team)}</span>
                     <span>Prazo: {dateLabel(t.deadline)}</span>
                     <ArrowRight size={18} />
                   </footer>
@@ -391,6 +404,7 @@ function ClientWorkspace() {
             type="button"
             className="dem-back"
             onClick={() => {
+              if (busy) return;
               if (step > 1) setStep(step - 1);
               else setView("list");
             }}
@@ -425,7 +439,16 @@ function ClientWorkspace() {
             )}
             {step === 2 && (
               <div className="dem-step-content">
-                <h3>2. Conte o que aconteceu</h3>
+                <h3>2. Identifique o serviço</h3>
+                <fieldset className="dem-team-options">
+                  <legend>Qual equipe deve atender?</legend>
+                  {(Object.keys(TEAMS) as Team[]).map((key) => (
+                    <label key={key} className={team === key ? "selected" : ""}>
+                      <input type="radio" name="team" required checked={team === key} onChange={() => setTeam(key)} />
+                      <span><strong>{TEAMS[key]}</strong><small>{{civil:"Pintura, portas, pisos e alvenaria",hidraulica:"Vazamentos, torneiras e instalações de água",eletrica:"Iluminação, tomadas e instalações elétricas"}[key]}</small></span>
+                    </label>
+                  ))}
+                </fieldset>
                 <Field label="Qual é o problema?">
                   <input
                     autoFocus
@@ -497,6 +520,9 @@ function ClientWorkspace() {
                     </dd>
                   </div>
                   <div>
+                    <dt>Equipe de atendimento</dt><dd>{team ? TEAMS[team] : "A classificar"}</dd>
+                  </div>
+                  <div>
                     <dt>Problema</dt>
                     <dd>{title}</dd>
                   </div>
@@ -516,7 +542,7 @@ function ClientWorkspace() {
             )}
             <div className="dem-wizard-footer">
               <span>Etapa {step} de 3</span>
-              <button className="dem-btn" disabled={busy || (step === 1 && !asset)}>
+              <button className="dem-btn" disabled={busy || (step === 1 && !asset) || (step === 2 && !team)}>
                 {busy ? "Enviando…" : step === 3 ? "Enviar chamado" : "Continuar"}
                 {step === 3 ? <Send size={18} /> : <ArrowRight size={18} />}
               </button>

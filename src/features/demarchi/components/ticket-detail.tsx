@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { addComment, addWorklog, ticketEvents, updateTicket } from "../api";
+import { addComment, addWorklog, archiveTicket, ticketEvents, updateTicket } from "../api";
 import {
   locationText,
   protocol,
   STATUSES,
   PRIORITIES,
+  TEAMS,
+  teamLabel,
+  type Team,
   type DemAsset,
   type DemPerson,
   type DemTicket,
@@ -35,6 +38,10 @@ export function TicketDetail({
 }) {
   const [status, setStatus] = useState(ticket.status),
     [priority, setPriority] = useState(ticket.priority),
+    [team, setTeam] = useState<Team | "">(ticket.team || ""),
+    [archiveOpen, setArchiveOpen] = useState(false),
+    [archiveCode, setArchiveCode] = useState(""),
+    [archiveReason, setArchiveReason] = useState(""),
     [assigned, setAssigned] = useState(ticket.assigned_to || ""),
     [date, setDate] = useState(ticket.scheduled_for || ""),
     [resolution, setResolution] = useState(ticket.resolution);
@@ -86,6 +93,9 @@ export function TicketDetail({
           <dd>{dateLabel(ticket.deadline, true)}</dd>
         </div>
         <div>
+          <dt>Equipe responsável</dt><dd>{teamLabel(ticket.team)}</dd>
+        </div>
+        <div>
           <dt>Programação</dt>
           <dd>{dateLabel(ticket.scheduled_for)}</dd>
         </div>
@@ -100,6 +110,15 @@ export function TicketDetail({
           </p>
         )}
       </div>
+      {admin && <section className="dem-note">
+        {!archiveOpen ? <button type="button" className="dem-btn dem-btn-secondary" disabled={busy} onClick={() => setArchiveOpen(true)}>Excluir da fila (arquivar)</button> : <form className="dem-section-form" onSubmit={(e) => { e.preventDefault(); if (archiveCode.trim() !== protocol(ticket.number) || archiveReason.trim().length < 5) return; void act(async () => { await archiveTicket(ticket, archiveReason.trim()); close(); }, "Chamado arquivado com histórico preservado."); }}>
+          <h4>Confirmar exclusão da fila</h4><p>O chamado ficará oculto da operação. O histórico e o motivo serão preservados para auditoria.</p>
+          <Field label={`Digite ${protocol(ticket.number)} para confirmar`}><input required value={archiveCode} onChange={(e) => setArchiveCode(e.target.value)} /></Field>
+          <Field label="Motivo da exclusão"><textarea required minLength={5} maxLength={500} value={archiveReason} onChange={(e) => setArchiveReason(e.target.value)} /></Field>
+          <button type="submit" className="dem-btn" disabled={busy || archiveCode.trim() !== protocol(ticket.number) || archiveReason.trim().length < 5}>Confirmar exclusão</button>
+          <button type="button" className="dem-btn dem-btn-secondary" disabled={busy} onClick={() => setArchiveOpen(false)}>Manter chamado</button>
+        </form>}
+      </section>}
       {ticket.resolution && (
         <div className="dem-note">
           <h4>Serviço realizado</h4>
@@ -114,6 +133,7 @@ export function TicketDetail({
               await updateTicket(ticket, {
                 status,
                 priority,
+                team: team || null,
                 assigned_to: assigned || null,
                 scheduled_for: date || null,
                 resolution,
@@ -141,6 +161,12 @@ export function TicketDetail({
                     {l.label} · {l.days} dia(s)
                   </option>
                 ))}
+              </select>
+            </Field>
+            <Field label="Equipe responsável">
+              <select value={team} onChange={(e) => setTeam(e.target.value as Team | "")}>
+                <option value="" disabled>A classificar (legado)</option>
+                {Object.entries(TEAMS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </Field>
             <Field label="Colaborador responsável">
