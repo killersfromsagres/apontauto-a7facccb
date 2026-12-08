@@ -107,10 +107,15 @@ export function ClientPortal() {
       ) : (
         <section className="dem-access-shell" aria-labelledby="dem-access-title">
           <div className="dem-access-card">
-            <PulsarPulseLogo className="dem-access-logo" />
-            <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
-            <h1 id="dem-access-title">Bem-vindo de volta.</h1>
-            <p className="dem-access-subtitle"><strong>Central de Serviços e Manutenção.</strong><br />Acesse sua conta para abrir chamados, acompanhar atendimentos e gerenciar as demandas da unidade.</p>
+            <header className="dem-access-heading">
+              <PulsarPulseLogo className="dem-access-logo" />
+              <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
+              <h1 id="dem-access-title">Bem-vindo de volta.</h1>
+              <p className="dem-access-subtitle">
+                <strong>Central de Serviços e Manutenção</strong>
+                <span>Acesse sua conta para abrir e acompanhar chamados da unidade.</span>
+              </p>
+            </header>
             <form className="dem-access-form" onSubmit={login}>
               <label className="dem-access-field" htmlFor="dem-client-id">
                 <span className="dem-visually-hidden">ID de acesso</span>

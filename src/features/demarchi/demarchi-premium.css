@@ -409,3 +409,115 @@ main.dem-client .dem-new-call-icon { border-radius: 17px; background: linear-gra
 main.dem-client .dem-new-call:focus-visible, main.dem-client .dem-access-submit:focus-visible { outline: 2px solid #a6e9ff; outline-offset: 4px; }
 main.dem-client .dem-access-submit { min-height: 57px; border-radius: 17px; font-size: 16px; letter-spacing: .01em; }
 main.dem-client .dem-access-submit:disabled { opacity: .7; cursor: wait; }
+
+/* Client sign-in only — balanced brand, compact welcome and consistent form alignment. */
+main.dem-client.dem-client-auth .dem-access-shell {
+  max-width: 540px;
+}
+main.dem-client.dem-client-auth .dem-access-card {
+  padding: clamp(28px, 4vw, 44px) clamp(22px, 4vw, 44px) clamp(24px, 3vw, 32px);
+  border-radius: clamp(24px, 3vw, 34px);
+}
+main.dem-client.dem-client-auth .dem-access-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+  margin: 0 0 26px;
+}
+main.dem-client.dem-client-auth .dem-access-heading .dem-access-logo {
+  width: min(100%, 290px);
+  height: auto;
+  margin: 0 auto 10px;
+  flex: none;
+}
+main.dem-client.dem-client-auth .dem-access-heading .dem-access-brand {
+  margin: 0 0 26px;
+  line-height: 1.4;
+}
+main.dem-client.dem-client-auth .dem-access-heading .dem-access-brand small {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .035em;
+  color: #c8dbe9;
+}
+main.dem-client.dem-client-auth .dem-access-heading h1 {
+  margin: 0 0 12px;
+  font-size: clamp(25px, 3vw, 32px);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+main.dem-client.dem-client-auth .dem-access-heading .dem-access-subtitle {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  max-width: 330px;
+  font-size: 12px;
+  line-height: 1.65;
+  letter-spacing: 0;
+  color: #d4e2ee;
+  text-wrap: balance;
+}
+main.dem-client.dem-client-auth .dem-access-heading .dem-access-subtitle strong {
+  font-size: 14px;
+  font-weight: 550;
+  color: #edf5fc;
+  line-height: 1.45;
+}
+main.dem-client.dem-client-auth .dem-access-form {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+main.dem-client.dem-client-auth .dem-access-form .dem-access-field {
+  margin: 0;
+  min-width: 0;
+}
+main.dem-client.dem-client-auth .dem-access-form .dem-access-input {
+  min-height: 54px;
+  border-radius: 14px;
+  padding-inline: 16px;
+  gap: 12px;
+}
+main.dem-client.dem-client-auth .dem-access-form .dem-access-input > svg {
+  width: 19px;
+  height: 19px;
+}
+main.dem-client.dem-client-auth .dem-access-form .dem-access-input input:not([type="checkbox"]):not([type="radio"]) {
+  height: 52px;
+  min-height: 52px;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+main.dem-client.dem-client-auth .dem-access-form .dem-access-submit {
+  min-height: 54px;
+  margin: 6px 0 0;
+  border-radius: 14px;
+  font-size: 15px;
+}
+main.dem-client.dem-client-auth .dem-access-form .dem-access-error {
+  margin: 0 !important;
+}
+main.dem-client.dem-client-auth .dem-access-legal {
+  margin-top: 26px;
+  padding-top: 0;
+  gap: 0;
+}
+main.dem-client.dem-client-auth .dem-access-legal a {
+  font-size: 12px;
+  padding: 8px 12px;
+  line-height: 1.4;
+}
+@media (max-width: 480px) {
+  main.dem-client.dem-client-auth .dem-access-card { padding: 28px 22px 24px; }
+  main.dem-client.dem-client-auth .dem-access-heading { margin-bottom: 22px; }
+  main.dem-client.dem-client-auth .dem-access-heading .dem-access-logo { width: min(100%, 230px); }
+  main.dem-client.dem-client-auth .dem-access-heading .dem-access-brand { margin-bottom: 22px; }
+  main.dem-client.dem-client-auth .dem-access-form { gap: 14px; }
+  main.dem-client.dem-client-auth .dem-access-form .dem-access-input { padding-inline: 12px; gap: 10px; }
+  main.dem-client.dem-client-auth .dem-access-legal a { padding-inline: 8px; font-size: 11px; }
+}
