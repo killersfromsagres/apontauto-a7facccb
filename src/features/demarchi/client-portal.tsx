@@ -84,10 +84,13 @@ export function ClientPortal() {
       setLogging(false);
     }
   }
+  const portalEmail = session?.user.email || "";
+  const usesEmailLogin = !!session?.user.app_metadata?.demarchi_portal && !portalEmail.toLowerCase().endsWith("@cliente.demarchi.local");
   async function logout() {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      if (usesEmailLogin) { window.location.assign("/auth"); return; }
       setLoginId("");
       setPassword("");
       setShowPassword(false);
@@ -100,6 +103,7 @@ export function ClientPortal() {
     const identity = session?.user.email?.split("@")[0] || "";
     const { error } = await supabase.auth.signOut({ scope: "global" });
     if (error) throw error;
+    if (usesEmailLogin) { window.location.assign("/auth"); return; }
     setLoginId(isClientId(identity) ? displayClientId(identity) : loginId);
     setPassword("");
     setShowPassword(false);
@@ -230,7 +234,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
   const name = me?.name?.trim() || metadataName || (data.me.isPending ? "Carregando perfil…" : "Conta autenticada");
   const email = session.user.email || "";
   const localId = email.toLowerCase().endsWith("@cliente.demarchi.local") ? email.split("@")[0] : "";
-  const login = me?.login_id ? displayClientId(me.login_id) : isClientId(localId) ? displayClientId(localId) : "ID não disponível";
+  const login = me?.login_id ? displayClientId(me.login_id) : isClientId(localId) ? displayClientId(localId) : me?.kind === "tecnico" ? email : "ID não disponível";
   async function leave() {
     if (leaving) return;
     setLeaving(true);

@@ -28,6 +28,34 @@ export function ClientPasswordGate({ children, onRelogin }: { children: ReactNod
     return () => { active = false; };
   }, [attempt]);
 
+  // Recheck a previously opened portal when returning to it or periodically while visible.
+  // The database remains the enforcement boundary, including before this UI check.
+  useEffect(() => {
+    if (phase !== "ready") return;
+    let active = true;
+    let checking = false;
+    async function verify() {
+      if (!active || checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const { data, error: rpcError } = await supabase.rpc("dem_client_password_status");
+        if (active && !rpcError && (data === "required" || data === "relogin")) setPhase(data);
+      } catch {
+        // A transient offline state must not falsely report a password reset.
+      } finally { checking = false; }
+    }
+    const check = () => { void verify(); };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    const timer = window.setInterval(check, 30000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+      window.clearInterval(timer);
+    };
+  }, [phase]);
+
   async function exit() {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -109,7 +137,7 @@ export function ClientPasswordGate({ children, onRelogin }: { children: ReactNod
         ) : phase === "required" ? (
           <>
             <div className="dem-password-icon dem-password-icon--shield"><ShieldCheck size={36} strokeWidth={1.65} aria-hidden /></div>
-            <p className="dem-password-kicker">Primeiro acesso · Segurança</p>
+            <p className="dem-password-kicker">Atualização obrigatória · Segurança</p>
             <h1 id="dem-password-title">Crie sua nova senha</h1>
             <p className="dem-password-copy">Substitua a senha temporária para liberar seu portal.</p>
             <form onSubmit={save} className="dem-password-form" noValidate>

@@ -1908,3 +1908,18 @@
 .dem-btn.dem-btn-danger:hover {
   background: #ce4663;
 }
+
+/* Administrative credential management — independent of profile edits. */
+.dem-credential-card { display:grid; gap:12px; padding:16px; border:1px solid var(--dem-line); border-radius:14px; background:linear-gradient(140deg,#73bded09,transparent),var(--dem-panel); }
+.dem-credential-heading { display:flex; align-items:flex-start; gap:10px; }
+.dem-credential-heading > svg { flex:0 0 auto; margin-top:2px; color:#69d7b0; }
+.dem-credential-heading h3 { font-size:14px; font-weight:650; }
+.dem-credential-heading p,.dem-credential-confirm p { color:var(--dem-muted); font-size:12px; line-height:1.6; margin-top:4px; }
+.dem-credential-button { justify-self:start; min-height:42px; }
+.dem-credential-confirm { display:grid; gap:10px; border-top:1px solid var(--dem-line); padding-top:12px; }
+.dem-credential-confirm p strong { color:var(--dem-text); }
+.dem-credential-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+.dem-credential-reset { color:#ffe7bb; background:#614719; border:1px solid #d9a64b66; }
+.dem-credential-reset:hover { background:#725323; }
+.dem-credential-success { color:#91e8bc; font-size:12px; line-height:1.5; }
+@media(max-width:480px){.dem-credential-actions>*{flex:1;white-space:normal}.dem-credential-button{width:100%}}

@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Pencil, Users, Building2, CalendarDays } from "lucide-react";
+import { Plus, Pencil, Users, Building2, CalendarDays, KeyRound, ShieldCheck, Loader2 } from "lucide-react";
 import {
   createAccount,
+  resetTechnicianPassword,
   generatePreventives,
   reschedulePlans,
   saveAsset,
@@ -283,10 +284,33 @@ export function PeopleRegister({
     [withLogin, setWithLogin] = useState(true),
     [busy, setBusy] = useState(false),
     [search, setSearch] = useState("");
+  const [resetConfirmId, setResetConfirmId] = useState<string | null>(null);
+  const [resetDoneId, setResetDoneId] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const resetLock = useRef(false);
+  async function resetPassword() {
+    const target = editing?.id;
+    if (!target || !editing.user_id || resetConfirmId !== target || resetLock.current || busy) return;
+    resetLock.current = true;
+    setResetting(true);
+    try {
+      await resetTechnicianPassword(target);
+      setResetConfirmId(null);
+      setResetDoneId(target);
+      toast.success("Senha redefinida. O colaborador deverá criar uma nova senha no próximo acesso.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível redefinir a senha.");
+    } finally {
+      resetLock.current = false;
+      setResetting(false);
+    }
+  }
   const team = people.filter((p) => p.kind === "tecnico");
   function create() {
     setEditing({ name: "", email: "", kind: "tecnico", specialty: "", active: true });
     setPassword("");
+    setResetConfirmId(null);
+    setResetDoneId(null);
     setWithLogin(true);
   }
   return (
@@ -332,7 +356,7 @@ export function PeopleRegister({
               </div>
               <button
                 className="dem-icon-btn"
-                onClick={() => setEditing({ ...p })}
+                onClick={() => { setResetConfirmId(null); setResetDoneId(null); setEditing({ ...p }); }}
                 aria-label={`Editar ${p.name}`}
               >
                 <Pencil size={17} />
@@ -350,12 +374,13 @@ export function PeopleRegister({
       {editing && (
         <Modal
           title={editing.id ? "Editar cadastro" : "Cadastrar colaborador e acesso"}
-          close={() => setEditing(null)}
+          close={() => { if (!resetting && !busy) { setEditing(null); setResetConfirmId(null); } }}
         >
           <form
             className="dem-section-form"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (resetLock.current || resetting || busy) return;
               setBusy(true);
               try {
                 if (!editing.id && withLogin) {
@@ -464,7 +489,33 @@ export function PeopleRegister({
                 Cadastro ativo
               </label>
             )}
-            <button className="dem-btn" disabled={busy}>
+            {editing.id && editing.user_id && editing.kind === "tecnico" && (
+              <section className="dem-credential-card" aria-label="Segurança do acesso">
+                <div className="dem-credential-heading">
+                  <ShieldCheck size={21} strokeWidth={1.7} aria-hidden="true" />
+                  <div><h3>Segurança do acesso</h3><p>Redefina a senha do colaborador sem alterar seu cadastro ou histórico.</p></div>
+                </div>
+                {resetDoneId === editing.id && <p className="dem-credential-success" role="status">Senha temporária definida. Troca obrigatória no próximo acesso.</p>}
+                {resetConfirmId === editing.id ? (
+                  <div className="dem-credential-confirm">
+                    <p>Redefinir a senha de <strong>{editing.name}</strong> para <strong>123456</strong>? A senha anterior deixará de funcionar e o colaborador deverá criar uma nova.</p>
+                    <div className="dem-credential-actions">
+                      <button type="button" className="dem-btn dem-btn-secondary" disabled={resetting || busy} onClick={() => setResetConfirmId(null)}>Cancelar</button>
+                      <button type="button" className="dem-btn dem-credential-reset" disabled={resetting || busy} onClick={() => void resetPassword()}>
+                        {resetting ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <KeyRound size={16} aria-hidden="true" />}
+                        {resetting ? "Redefinindo…" : "Confirmar redefinição"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="dem-btn dem-btn-secondary dem-credential-button" disabled={busy || resetting || !editing.active} onClick={() => { setResetDoneId(null); setResetConfirmId(editing.id!); }}>
+                    <KeyRound size={16} aria-hidden="true" /> Resetar senha padrão
+                  </button>
+                )}
+                {!editing.active && <small>O cadastro precisa estar ativo para redefinir a senha.</small>}
+              </section>
+            )}
+            <button className="dem-btn" disabled={busy || resetting || resetConfirmId === editing.id}>
               {busy ? "Salvando…" : "Salvar cadastro"}
             </button>
           </form>

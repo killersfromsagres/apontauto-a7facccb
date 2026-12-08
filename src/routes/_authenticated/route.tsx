@@ -31,6 +31,9 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.session?.user) {
       throw redirect({ to: SIGN_IN_ROUTE });
     }
+    if (data.session.user.app_metadata?.demarchi_portal === true) {
+      throw redirect({ to: "/cliente" });
+    }
     return { user: data.session.user };
   },
   component: AuthenticatedLayout,
