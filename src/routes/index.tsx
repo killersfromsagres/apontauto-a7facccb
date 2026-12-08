@@ -15,7 +15,6 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { ForcePasswordChange } from "@/components/force-password-change";
-import { CorretivaOfflineSyncBridge } from "@/components/corretiva/offline-sync-bridge";
 
 import { useMyAccess } from "@/hooks/use-my-access";
 import { menuKeysForPath } from "@/lib/nav-config";
@@ -177,7 +176,6 @@ function AuthenticatedLayout() {
         <SidebarInset className="flex min-h-dvh min-w-0 flex-1 flex-col bg-transparent">
           <AppHeader />
           <AccessGuard />
-          <CorretivaOfflineSyncBridge />
           <main
             id="conteudo-principal"
             tabIndex={-1}

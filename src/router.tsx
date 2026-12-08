@@ -26,9 +26,10 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreload: "intent",
-    defaultPreloadDelay: 30,
+    defaultPreloadDelay: 100,
     defaultPreloadStaleTime: 0,
-    defaultViewTransition: true,
+    // Avoid full-screen bitmap snapshots on every route; native scrolling stays responsive.
+    defaultViewTransition: false,
     defaultPendingMs: 500,
     defaultPendingMinMs: 0,
   });

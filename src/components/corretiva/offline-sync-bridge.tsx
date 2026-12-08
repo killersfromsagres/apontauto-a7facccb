@@ -51,7 +51,9 @@ export function CorretivaOfflineSyncBridge() {
       }
     });
 
-    const interval = window.setInterval(() => void run(), 20_000);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void run();
+    }, 20_000);
     void run();
 
     return () => {

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, redirect, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -278,10 +278,10 @@ function AuthPage() {
   return (
     <div className="auth-bg pulsar-auth-shell pulsar-auth-refined relative flex min-h-dvh flex-col items-center px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <header className="pulsar-auth-topbar relative z-20 w-full">
-        <a href="/cliente" className="pulsar-auth-top-portal" aria-label="Portal do cliente — abrir e acompanhar chamados">
+        <Link to="/cliente" className="pulsar-auth-top-portal" aria-label="Portal do cliente — abrir e acompanhar chamados">
           <LogIn size={19} strokeWidth={1.8} aria-hidden />
           <span>Portal do cliente</span>
-        </a>
+        </Link>
       </header>
       <main className="pulsar-auth-main relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
@@ -521,13 +521,16 @@ function AuthPage() {
 
       <footer className="pulsar-auth-footer relative z-10 w-full px-4 text-center">
         <p className="pulsar-auth-credit">
-          <span className="pulsar-auth-credit-shine">Developed by Gabriel Lemos</span>
+          <span className="pulsar-auth-credit-shine">
+            Developed by Gabriel Lemos
+            <span className="pulsar-auth-credit-light" aria-hidden="true">Developed by Gabriel Lemos</span>
+          </span>
         </p>
         <nav className="pulsar-auth-legal mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
-          <a href="/sobre" className="hover:text-white/70">Sobre</a>
-          <a href="/contato" className="hover:text-white/70">Contato</a>
-          <a href="/privacidade" className="hover:text-white/70">Privacidade</a>
-          <a href="/termos" className="hover:text-white/70">Termos</a>
+          <Link to="/sobre" className="hover:text-white/70">Sobre</Link>
+          <Link to="/contato" className="hover:text-white/70">Contato</Link>
+          <Link to="/privacidade" className="hover:text-white/70">Privacidade</Link>
+          <Link to="/termos" className="hover:text-white/70">Termos</Link>
         </nav>
       </footer>
 
