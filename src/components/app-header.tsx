@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-const logoAsset = { url: "/pulsar-one-monograma-oficial.png" };
+import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
 
 export function AppHeader() {
   const navigate = useNavigate();
@@ -69,16 +69,7 @@ export function AppHeader() {
       <SidebarToggle />
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <div className="premium-logo-tile relative h-10 w-10 shrink-0 p-1 sm:h-12 sm:w-12">
-          <img
-            src={logoAsset.url}
-            alt="Pulsar One — Gestão operacional"
-            className="relative h-full w-full object-contain"
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-            width={48}
-            height={48}
-          />
+          <PulsarPulseLogo variant="monogram" alt="Pulsar One — Gestão operacional" />
         </div>
         <div className="flex min-w-0 flex-col leading-tight">
           <h1 className="truncate font-display text-sm font-semibold tracking-[-0.01em] text-foreground sm:text-base">

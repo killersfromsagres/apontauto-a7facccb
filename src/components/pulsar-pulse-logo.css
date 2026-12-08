@@ -9,21 +9,53 @@
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; overflow: hidden;
 }
-/* Three aligned light layers on the existing closed contour, never the wordmark. */
-.pulsar-pulse-trace {
-  stroke-dasharray: 12 88;
-  stroke-dashoffset: 12;
-  opacity: 0;
-  animation: pulsar-pulse-contour 6.8s linear infinite;
+.pulsar-pulse-logo--monogram {
+  aspect-ratio: 345 / 270;
+  width: 100%;
 }
-.pulsar-pulse-glow { filter: blur(1.8px); }
-.pulsar-pulse-edge { stroke-dasharray: 8 92; }
-.pulsar-pulse-core { stroke-dasharray: 3.5 96.5; filter: drop-shadow(0 0 1px #d5faff); }
-@keyframes pulsar-pulse-contour {
-  0%, 14% { stroke-dashoffset: 12; opacity: 0; }
-  20% { stroke-dashoffset: 2; opacity: .85; }
-  73% { stroke-dashoffset: -86; opacity: .85; }
-  82%, 100% { stroke-dashoffset: -100; opacity: 0; }
+.premium-logo-tile > .pulsar-pulse-logo--monogram {
+  position: absolute;
+  inset: 4px;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  display: grid;
+  place-items: center;
+}
+.premium-logo-tile > .pulsar-pulse-logo--monogram > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* SVG preserveAspectRatio matches the contained monogram inside square tiles. */
+.pulsar-pulse-trace {
+  stroke-dasharray: 19 81;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  animation: pulsar-premium-contour 6.4s linear infinite;
+}
+.pulsar-pulse-glow { filter: blur(2.4px); }
+.pulsar-pulse-edge { stroke-dasharray: 13 87; }
+.pulsar-pulse-core { stroke-dasharray: 6 94; }
+.pulsar-pulse-heartbeat {
+  opacity: 0;
+  animation: pulsar-premium-heartbeat 6.4s ease-in-out infinite;
+}
+/* The compact logo has a native 1px highlight even at sidebar sizes. */
+.pulsar-pulse-logo--monogram .pulsar-pulse-glow { vector-effect: non-scaling-stroke; stroke-width: 2px; filter: none; opacity: 0; }
+.pulsar-pulse-logo--monogram .pulsar-pulse-edge { vector-effect: non-scaling-stroke; stroke-width: 1.25px; }
+.pulsar-pulse-logo--monogram .pulsar-pulse-core { vector-effect: non-scaling-stroke; stroke-width: .8px; }
+.pulsar-pulse-logo--monogram .pulsar-pulse-heartbeat { vector-effect: non-scaling-stroke; stroke-width: .7px; }
+@keyframes pulsar-premium-contour {
+  0% { stroke-dashoffset: 0; opacity: 0; }
+  8% { stroke-dashoffset: -8; opacity: .95; }
+  80% { stroke-dashoffset: -100; opacity: .95; }
+  87%, 100% { stroke-dashoffset: -109; opacity: 0; }
+}
+@keyframes pulsar-premium-heartbeat {
+  0%, 12%, 29%, 100% { opacity: 0; }
+  18% { opacity: .48; }
+  23% { opacity: .14; }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .pulsar-pulse-overlay { display: none; }

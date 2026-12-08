@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-const logoAsset = { url: "/pulsar-one-monograma-oficial.png" };
+import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
 
 import { useVisibleSections, type MenuItem, type MenuSection } from "@/lib/nav-config";
 
@@ -141,16 +141,7 @@ export const AppSidebar = memo(function AppSidebar() {
         <SidebarHeader className="premium-sidebar-header border-b border-sidebar-border/50">
           <div className="flex items-center gap-2.5 px-2 py-3 transition-[padding,gap] duration-200 ease-out group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0">
             <div className="premium-logo-tile relative h-10 w-10 shrink-0 p-1 transition-all duration-200 ease-out group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8">
-              <img
-                src={logoAsset.url}
-                alt="Pulsar One — Gestão operacional"
-                className="relative h-full w-full object-contain"
-                width={40}
-                height={40}
-                decoding="async"
-                loading="eager"
-                fetchPriority="high"
-              />
+              <PulsarPulseLogo variant="monogram" alt="Pulsar One — Gestão operacional" />
             </div>
             <div className="flex flex-col overflow-hidden leading-tight transition-all duration-200 ease-out group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:opacity-0">
               <span className="whitespace-nowrap font-display text-sm font-semibold tracking-[-0.01em] text-foreground">
