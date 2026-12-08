@@ -263,7 +263,7 @@ function ClientWorkspace() {
       setBusy(false);
     }
   }
-  if (data.assets.isPending || data.me.isPending)
+  if (data.assets.isPending || data.me.isPending || data.tickets.isPending)
     return (
       <div className="dem-loading" role="status">
         Preparando seus chamados…

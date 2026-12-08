@@ -18,7 +18,7 @@ do $$ begin
 end; $$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',account1,'role','authenticated')::text,true) from sherwin_fixture;
 set local role authenticated;
-insert into public.dem_tickets(title,description,asset_id,priority) select 'QA chamado preservado','Verificar preservação do histórico.',id,'baixa' from public.dem_assets where kind='ambiente' limit 1;
+insert into public.dem_tickets(title,description,asset_id,priority,team) select 'QA chamado preservado','Verificar preservação do histórico.',id,'baixa','civil' from public.dem_assets where kind='ambiente' limit 1;
 reset role;
 select public.dem_archive_client_account(admin_id,(select id from public.dem_people where user_id=account1)) from sherwin_fixture;
 do $$ begin

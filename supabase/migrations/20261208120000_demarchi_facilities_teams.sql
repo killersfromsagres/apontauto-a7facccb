@@ -24,6 +24,7 @@ declare person public.dem_people; begin
       new.status := 'aberto'; new.scheduled_for := null; new.assigned_to := null;
       new.resolution := ''; new.preventive_plan_id := null; new.preventive_occurrence := null;
     end if;
+    if new.preventive_plan_id is null and new.team is null then raise exception 'Selecione a equipe responsável: Civil, Hidráulica ou Elétrica.'; end if;
   else
     if not dem_private.is_admin() then raise exception 'Apenas administradores podem alterar chamados.'; end if;
     if old.archived_at is not null then raise exception 'Chamado arquivado.'; end if;
@@ -76,6 +77,7 @@ begin
   update public.dem_tickets set archived_at=now(), archive_reason=trim(reason_text)
     where id=target_ticket and version=expected_version and archived_at is null;
   if not found then raise exception 'Chamado alterado, inexistente ou já arquivado. Atualize a fila.'; end if;
+  insert into public.dem_ticket_events(ticket_id,actor_id,actor_name,message) values(target_ticket,auth.uid(),'Administração','Arquivamento: ' || trim(reason_text));
 end; $$;
 revoke all on function public.dem_archive_ticket(uuid,integer,text) from public,anon;
 grant execute on function public.dem_archive_ticket(uuid,integer,text) to authenticated;

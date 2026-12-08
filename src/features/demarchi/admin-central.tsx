@@ -33,6 +33,7 @@ import { useDemarchi } from "./use-demarchi";
 import { createTicket } from "./api";
 import {
   compareTickets,
+  assetPath,
   dueState,
   isClosed,
   locationText,
@@ -103,7 +104,7 @@ function AdminWorkspace() {
   const assets = data.assets.data || [],
     tickets = data.tickets.data || [],
     people = data.people.data || [],
-    logs = data.logs.data || [],
+    logs = useMemo(() => { const ids = new Set(tickets.map((t) => t.id)); return (data.logs.data || []).filter((l) => ids.has(l.ticket_id)); }, [data.logs.data, tickets]),
     plans = data.plans.data || [];
   const locations = useMemo(() => locationIndex(assets), [assets]);
   const filtered = useMemo(
@@ -115,13 +116,13 @@ function AdminWorkspace() {
           if (teamFilter && (t.team || "unclassified") !== teamFilter) return false;
           if (status === "pendentes" && isClosed(t.status)) return false;
           if (status && status !== "pendentes" && t.status !== status) return false;
-          if (building && !locations.get(t.asset_id)?.split(" / ").includes(building)) return false;
+          if (building && !assetPath(t.asset_id, assets).some((a) => a.id === building)) return false;
           return `${protocol(t.number)} ${t.title} ${t.requester_name} ${locations.get(t.asset_id)}`
             .toLowerCase()
             .includes(search.toLowerCase());
         })
         .sort(compareTickets),
-    [tickets, priority, status, building, search, locations, tab, teamFilter],
+    [tickets, priority, status, building, search, locations, tab, teamFilter, assets],
   );
   const pending = tickets.filter((t) => !isClosed(t.status)),
     late = pending.filter((t) => dueState(t) === "vencido");
@@ -160,6 +161,10 @@ function AdminWorkspace() {
       }
     >
       <div className="dem-app dem-admin">
+        <div className="dem-overview" aria-label="Pendências por equipe">
+          {Object.entries(TEAMS).map(([key,label]) => <div className="dem-stat" key={key}><span>{label}</span><strong>{pending.filter((t) => t.team === key).length}</strong><small>Chamados pendentes</small></div>)}
+          <div className="dem-stat"><span>A classificar</span><strong>{pending.filter((t) => !t.team).length}</strong><small>Legados ou preventivas</small></div>
+        </div>
         <div className="dem-overview">
           <div className="dem-stat">
             <span>Em atendimento</span>
@@ -306,7 +311,7 @@ function AdminWorkspace() {
                     {assets
                       .filter((a) => a.kind === "predio")
                       .map((a) => (
-                        <option key={a.id} value={a.name}>
+                        <option key={a.id} value={a.id}>
                           {a.name}
                         </option>
                       ))}
@@ -492,6 +497,7 @@ function NewAdminTicket({
     [description, setDescription] = useState(""),
     [priority, setPriority] = useState<Priority>("baixa"),
     [team, setTeam] = useState<Team | "">(""),
+    [requestId] = useState(() => crypto.randomUUID()),
     [busy, setBusy] = useState(false);
   return (
     <Modal title="Novo chamado" close={close}>
@@ -508,6 +514,7 @@ function NewAdminTicket({
               description,
               priority,
               team,
+              id: requestId,
               location_detail: "",
             });
             await refresh();
