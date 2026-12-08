@@ -1,7 +1,7 @@
-# Manual de Instalação - ApontAuto Premium
+# Manual de Instalação - Pulsar One
 
 ## Descrição do Projeto
-O **ApontAuto Premium** é uma plataforma avançada de gestão operacional e inteligência de ativos, integrando monitoramento climático (Open-Meteo), gestão de ordens de serviço (corretivas, preventivas e backorders) e controle de frotas com recursos offline e sincronização em tempo real.
+O **Pulsar One** é uma plataforma avançada de gestão operacional e inteligência de ativos, integrando monitoramento climático (Open-Meteo), gestão de ordens de serviço (corretivas, preventivas e backorders) e controle de frotas com recursos offline e sincronização em tempo real.
 
 ---
 
@@ -62,4 +62,4 @@ Certifique-se de que a tabela possui o RLS habilitado e que existem policies par
 Verifique se o e-mail inserido está cadastrado no Supabase Auth e se as chaves de API estão corretas.
 
 ---
-© 2026 ApontAuto Premium - v1.0.0
+© 2026 Pulsar One - v1.0.0

@@ -104,8 +104,7 @@ export function ClientPortal() {
       {session && (
         <header className="dem-client-header">
           <a href="/cliente" className="dem-brand">
-            <img src="/facilities-apontauto-mark.svg" alt="" width="44" height="44" />
-            <span className="dem-facilities-brand-name">Apont Auto<small>Sherwin Williams - Demarchi</small></span>
+            <span className="dem-facilities-brand-name"><img className="dem-facilities-wordmark" src="/pulsar-one-logo.svg" alt="Pulsar One" width="200" height="40" /><small>Sherwin Williams - Demarchi</small></span>
           </a>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -128,12 +127,12 @@ export function ClientPortal() {
           <div className="dem-access-card">
             <img
               className="dem-access-logo"
-              src="/facilities-apontauto-mark.svg"
-              alt=""
-              width="88"
-              height="88"
+              src="/pulsar-one-logo.svg"
+              alt="Pulsar One"
+              width="340"
+              height="68"
             />
-            <div className="dem-access-brand">Apont Auto<small>Sherwin Williams - Demarchi</small></div>
+            <div className="dem-access-brand"><small>Sherwin Williams - Demarchi</small></div>
             <h1 id="dem-access-title">Bem-vindo de volta.</h1>
             <p className="dem-access-subtitle"><strong>Central de Serviços e Manutenção.</strong><br />Acesse sua conta para abrir chamados, acompanhar atendimentos e gerenciar as demandas da unidade.</p>
             <form className="dem-access-form" onSubmit={login}>

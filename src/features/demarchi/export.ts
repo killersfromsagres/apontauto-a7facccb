@@ -21,7 +21,7 @@ export async function exportTickets(
 ) {
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
-  book.creator = "Apont Auto · Demarchi";
+  book.creator = "Pulsar One · Demarchi";
   book.created = new Date();
   function addQueueSheet(name: string, selection: DemTicket[]) {
   const sheet = book.addWorksheet(name, { views: [{ state: "frozen", ySplit: 5 }] });

@@ -336,3 +336,10 @@ main.dem-client .dem-access-legal a:hover { color: white; text-decoration: under
 @media(prefers-reduced-motion: reduce) {
   main.dem-client .dem-new-call::before,main.dem-client .dem-new-call::after { animation: none; background-position: center; }
 }
+
+/* Pulsar One horizontal identity */
+main.dem-client .dem-brand .dem-facilities-wordmark { width: clamp(144px,19vw,220px); height: auto; display: block; }
+main.dem-client .dem-access-card .dem-access-logo { width: min(100%,350px); height:auto; margin: 0 auto 12px; }
+main.dem-client .dem-access-brand { margin: 0 0 30px; }
+main.dem-client .dem-access-brand small { font-size: 13px; margin-top: 0; }
+@media(max-width:420px){main.dem-client .dem-access-card .dem-access-logo {width:min(100%,250px);}}

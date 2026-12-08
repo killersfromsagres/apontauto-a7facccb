@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manual de Instalação - ApontAuto Premium</title>
+    <title>Manual de Instalação - Pulsar One</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -21,7 +21,7 @@
 <body class="bg-gray-50 text-gray-900 min-h-screen">
     <!-- Header/Nav Mobile -->
     <header class="lg:hidden fixed top-0 w-full z-50 bg-white border-b px-4 py-3 flex items-center justify-between">
-        <span class="font-bold text-blue-600">ApontAuto Premium</span>
+        <span class="font-bold text-blue-600">Pulsar One</span>
         <button id="menu-toggle" class="p-2"><i class="fas fa-bars"></i></button>
     </header>
 
@@ -29,7 +29,7 @@
         <!-- Sidebar Navigation -->
         <aside id="sidebar" class="sidebar fixed inset-y-0 left-0 w-64 bg-white border-r z-40 lg:translate-x-0 overflow-y-auto">
             <div class="p-6">
-                <h1 class="text-xl font-bold text-blue-600 mb-2">ApontAuto</h1>
+                <h1 class="text-xl font-bold text-blue-600 mb-2">Pulsar One</h1>
                 <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-6">Manual v1.0.0</p>
                 
                 <nav class="space-y-1">
@@ -64,7 +64,7 @@
                     <div class="inline-flex items-center justify-center w-20 h-20 bg-blue-100 text-blue-600 rounded-2xl mb-6">
                         <i class="fas fa-rocket text-3xl"></i>
                     </div>
-                    <h2 class="text-3xl md:text-4xl font-extrabold mb-4">Manual de Instalação ApontAuto</h2>
+                    <h2 class="text-3xl md:text-4xl font-extrabold mb-4">Manual de Instalação Pulsar One</h2>
                     <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">Documentação técnica profissional para implantação completa do sistema de gestão operacional e inteligência de ativos.</p>
                     <div class="flex flex-wrap justify-center gap-4 mb-10">
                         <span class="px-4 py-2 bg-gray-100 rounded-full text-sm font-medium text-gray-600"><i class="fas fa-code-branch mr-2"></i> Versão 1.0.0</span>
@@ -127,7 +127,7 @@
                         <div class="step-number">2</div>
                         <div>
                             <h4 class="text-xl font-bold mb-2">Execução do Esquema (SQL)</h4>
-                            <p class="text-gray-600 mb-4">No painel lateral da Supabase, clique em <strong>SQL Editor</strong>, crie uma nova query chamada "Setup ApontAuto" e cole o conteúdo do script SQL completo fornecido neste manual.</p>
+                            <p class="text-gray-600 mb-4">No painel lateral da Supabase, clique em <strong>SQL Editor</strong>, crie uma nova query chamada "Setup Pulsar One" e cole o conteúdo do script SQL completo fornecido neste manual.</p>
                             <div class="flex gap-2">
                                 <a href="#sql-editor" class="text-xs bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg font-bold hover:bg-blue-200 uppercase tracking-tighter">Ir para SQL Completo</a>
                             </div>
@@ -180,7 +180,7 @@
                     <div class="p-3 bg-blue-100 text-blue-600 rounded-xl"><i class="fas fa-database text-xl"></i></div>
                     <h3 class="text-2xl font-bold">Estrutura do Banco de Dados</h3>
                 </div>
-                <p class="text-gray-600 mb-6">O ApontAuto utiliza uma estrutura relacional robusta otimizada para performance offline e sincronização inteligente.</p>
+                <p class="text-gray-600 mb-6">O Pulsar One utiliza uma estrutura relacional robusta otimizada para performance offline e sincronização inteligente.</p>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8 text-sm">
                     <div class="glass-card p-4">
@@ -227,7 +227,7 @@
                         <span class="text-[10px] text-gray-400 bg-gray-800 px-2 py-1 rounded">PostgreSQL</span>
                     </div>
                     <pre id="sql-content" class="text-xs h-[500px] overflow-y-auto custom-scrollbar shadow-2xl border border-gray-800">
--- SCRIPT DE INSTALAÇÃO APONTAUTO
+-- SCRIPT DE INSTALAÇÃO Pulsar One
 -- Extraído do ambiente de produção
 
 -- As tabelas e permissões estão consolidadas no arquivo full_schema.sql
@@ -372,7 +372,7 @@ ALTER TABLE public.corretiva_os ENABLE ROW LEVEL SECURITY;
                 <div class="space-y-6">
                     <div>
                         <h5 class="font-bold mb-1">O sistema funciona offline?</h5>
-                        <p class="text-sm text-gray-600">Sim. O ApontAuto utiliza IndexedDB para cache local e sincronização automática quando a rede retorna.</p>
+                        <p class="text-sm text-gray-600">Sim. O Pulsar One utiliza IndexedDB para cache local e sincronização automática quando a rede retorna.</p>
                     </div>
                     <div>
                         <h5 class="font-bold mb-1">Como integrar com Power BI?</h5>
@@ -382,7 +382,7 @@ ALTER TABLE public.corretiva_os ENABLE ROW LEVEL SECURITY;
             </section>
 
             <footer class="py-12 text-center">
-                <p class="text-gray-400 text-xs">ApontAuto Premium © 2026 - Desenvolvido com Lovable Cloud</p>
+                <p class="text-gray-400 text-xs">Pulsar One © 2026 - Desenvolvido com Lovable Cloud</p>
                 <div class="mt-6 flex justify-center gap-4">
                     <a href="https://apontauto.lovable.app/api/public/manual" target="_blank" class="text-gray-400 hover:text-blue-600"><i class="fas fa-external-link-alt"></i></a>
                     <a href="#" class="text-gray-400 hover:text-blue-600"><i class="fab fa-linkedin"></i></a>
