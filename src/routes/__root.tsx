@@ -26,7 +26,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { LoadingScreen } from "@/components/loading-screen";
 import { OfflineBanner } from "@/components/offline-banner";
 import { CorretivaOfflineSyncBridge } from "@/components/corretiva/offline-sync-bridge";
-import { AuthLocationMapPortal } from "@/components/auth-location-map";
 import { registerServiceWorker } from "@/lib/pwa/register-sw";
 
 function NotFoundComponent() {
@@ -202,7 +201,6 @@ function RootComponent() {
         <LoadingScreen />
         <OfflineBanner />
         <CorretivaOfflineSyncBridge />
-        {pathname === "/auth" && <AuthLocationMapPortal />}
 
         {isDailyReport && (
           <div

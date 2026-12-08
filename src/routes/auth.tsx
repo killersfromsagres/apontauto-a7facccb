@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   ChevronDown,
   ArrowRight,
-  ClipboardPlus,
+  Clock3,
+  RefreshCw,
   LogIn,
 } from "lucide-react";
 
@@ -34,6 +35,7 @@ import { TermsSummaryDialog } from "@/components/terms-summary-dialog";
 import { recordTermsAcceptance } from "@/lib/auth/terms";
 
 import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
+import { AuthOperationLocation } from "@/components/auth-location-map";
 const NETWORK_ERROR_MESSAGE =
   "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.";
 const AUTH_TIMEOUT_MS = 20000;
@@ -109,7 +111,7 @@ async function signInWithRetry(email: string, password: string) {
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Sistema de Apontamento" },
+      { title: "Entrar — Pulsar One" },
       {
         name: "description",
         content: "Acesse o Sistema de Apontamento de manutenção industrial.",
@@ -143,6 +145,23 @@ function AuthPage() {
     password?: string;
     terms?: string;
   }>({});
+
+  // Measure the stationary scene, not the rotating card, to prevent hover jitter.
+  const tilt = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const scene = event.currentTarget;
+    if (scene.matches(":focus-within")) return;
+    const rect = scene.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1));
+    const y = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1));
+    scene.style.setProperty("--pulsar-tilt-x", `${(-y * 3).toFixed(2)}deg`);
+    scene.style.setProperty("--pulsar-tilt-y", `${(x * 3).toFixed(2)}deg`);
+  };
+  const resetTilt = (event: React.SyntheticEvent<HTMLDivElement>) => {
+    event.currentTarget.style.removeProperty("--pulsar-tilt-x");
+    event.currentTarget.style.removeProperty("--pulsar-tilt-y");
+  };
 
   const pendingCreds = useRef<{ email: string } | null>(null);
   const pendingDestination = useRef<"/" | "/cliente">("/");
@@ -257,10 +276,10 @@ function AuthPage() {
   };
 
   return (
-    <div className="auth-bg pulsar-auth-shell relative flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
-      <main className="relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
+    <div className="auth-bg pulsar-auth-shell pulsar-auth-refined relative flex min-h-dvh flex-col items-center px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <main className="pulsar-auth-main relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)]">
         <section className="hidden lg:block">
-          <PulsarPulseLogo className="mb-6 w-full max-w-[300px]" />
+          <PulsarPulseLogo className="pulsar-auth-brand mb-6 w-full" />
           <h2 className="max-w-md font-display text-3xl font-semibold leading-tight text-white">
             Planejamento e Controle de Manutenção, do campo à gestão.
           </h2>
@@ -268,24 +287,23 @@ function AuthPage() {
             Ordens de serviço, ativos, taludes, clima, frota e materiais em uma única plataforma
             operacional.
           </p>
-          <dl className="mt-8 flex flex-wrap gap-3">
+          <dl className="pulsar-auth-metrics" aria-label="Recursos da plataforma">
             {[
-              { label: "Disponibilidade", value: "24/7" },
-              { label: "Segurança", value: "RBAC + auditoria" },
-              { label: "Sincronização", value: "Offline-first" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-sm"
-              >
-                <dt className="text-[11px] uppercase tracking-wide text-white/45">{item.label}</dt>
-                <dd className="mt-0.5 text-sm font-medium text-white/85">{item.value}</dd>
+              { label: "Disponibilidade", value: "24/7", Icon: Clock3 },
+              { label: "Segurança", value: "RBAC + auditoria", Icon: ShieldCheck },
+              { label: "Sincronização", value: "Offline-first", Icon: RefreshCw },
+            ].map(({ label, value, Icon }) => (
+              <div key={label} className="pulsar-auth-metric">
+                <Icon size={21} strokeWidth={1.65} aria-hidden />
+                <div><dt>{label}</dt><dd>{value}</dd></div>
               </div>
             ))}
           </dl>
+          <AuthOperationLocation className="pulsar-auth-location-desktop" />
+
         </section>
 
-        <div className="auth-card-scene relative mx-auto w-full max-w-md">
+        <div className="auth-card-scene pulsar-auth-tilt-scene relative mx-auto w-full max-w-md" onPointerMove={tilt} onPointerLeave={resetTilt} onFocusCapture={resetTilt}>
           <div
             aria-hidden
             className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-[#4F8CFF]/10 blur-[100px]"
@@ -297,7 +315,7 @@ function AuthPage() {
 
           <div className="pulsar-auth-card relative">
             <div
-              className={`relative z-10 rounded-3xl border border-white/10 bg-[#0D1422]/60 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:p-8 ${shake ? "auth-shake" : ""}`}
+              className={`pulsar-auth-glass relative z-10 rounded-3xl p-6 sm:p-8 ${shake ? "auth-shake" : ""}`}
             >
               <div
                 aria-hidden
@@ -314,7 +332,7 @@ function AuthPage() {
               />
 
               <div className="auth-logo-in mb-8 flex flex-col items-center text-center">
-                <PulsarPulseLogo className="w-full max-w-[210px] lg:hidden" />
+                <PulsarPulseLogo className="pulsar-auth-brand-mobile w-full lg:hidden" />
                 <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:mt-0">
                   Acesso ao sistema
                 </h1>
@@ -481,15 +499,12 @@ function AuthPage() {
                 </button>
               </form>
 
-              <div className="pulsar-auth-separator"><span>Área de atendimento</span></div>
-              <a href="/cliente" className="pulsar-auth-client-link" aria-label="Portal do cliente — abrir chamado de manutenção">
-                <span className="pulsar-auth-client-icon"><ClipboardPlus size={25} strokeWidth={1.8} aria-hidden /></span>
-                <span className="pulsar-auth-client-copy">
-                  <strong>Portal do cliente</strong>
-                  <small>Abrir e acompanhar chamados</small>
-                </span>
-                <ArrowRight size={19} className="pulsar-auth-client-arrow" aria-hidden />
-              </a>
+              <div className="pulsar-auth-client-area">
+                <a href="/cliente" className="pulsar-auth-portal-discreet" aria-label="Portal do cliente — abrir e acompanhar chamados">
+                  <LogIn size={17} strokeWidth={1.8} aria-hidden />
+                  <span>Portal do cliente</span>
+                </a>
+              </div>
 
               <p className="mt-6 text-center text-[10px] uppercase tracking-[0.16em] text-slate-500">
                 Sistema verificado · Acesso auditado
@@ -499,11 +514,13 @@ function AuthPage() {
         </div>
       </main>
 
-      <footer className="relative z-10 w-full px-4 text-center">
+      <AuthOperationLocation className="pulsar-auth-location-mobile relative z-10 lg:hidden" />
+
+      <footer className="pulsar-auth-footer relative z-10 w-full px-4 text-center">
         <p className="text-xs tracking-wide text-white/45">
           Dev by: <span className="shine-text font-semibold">Gabriel Vitor</span>
         </p>
-        <nav className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-white/35">
+        <nav className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-slate-400">
           <a href="/sobre" className="hover:text-white/70">Sobre</a>
           <a href="/contato" className="hover:text-white/70">Contato</a>
           <a href="/privacidade" className="hover:text-white/70">Privacidade</a>
