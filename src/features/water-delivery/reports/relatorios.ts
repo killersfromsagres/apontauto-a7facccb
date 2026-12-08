@@ -16,7 +16,7 @@ import type {
 
 type Row = Record<string, unknown>;
 
-const MARCA = "Apont Auto — Abastecimento de Água";
+const MARCA = "Pulsar One — Abastecimento de Água";
 
 const dataBR = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
@@ -394,7 +394,7 @@ export async function exportarRotaPdf(args: {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(15);
-  doc.text("APONT AUTO — Relatório de Rota de Água", 12, 12);
+  doc.text("Pulsar One — Relatório de Rota de Água", 12, 12);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.text(`Protocolo ${protocolo}`, 12, 19);

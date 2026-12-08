@@ -119,7 +119,7 @@ Ocorrências: {ocorrencias}
 
 {lista}
 
-_Registro gerado automaticamente pelo Apont Auto._`;
+_Registro gerado automaticamente pelo Pulsar One._`;
 
 function formatarData(iso: string): string {
   const [a, m, d] = iso.split("-");
@@ -237,7 +237,7 @@ export async function gerarPdfResumo(resumo: ResumoRota, itens: EvidenciaItem[])
     y = margem;
   }
   doc.setFontSize(8);
-  doc.text("Registro gerado automaticamente pelo Apont Auto.", margem, y + 12);
+  doc.text("Registro gerado automaticamente pelo Pulsar One.", margem, y + 12);
 
   const blob = doc.output("blob") as Blob;
   return new File([blob], `evidencias-${resumo.data}.pdf`, { type: "application/pdf" });
