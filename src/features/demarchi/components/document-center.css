@@ -1,39 +1,58 @@
-.dem-doc-center { color:var(--dem-text); }
-.dem-doc-header { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:24px; margin-bottom:18px; border:1px solid #a5c6df44; border-radius:20px; background:linear-gradient(125deg,#132c46,#234d6b); color:#f4f8fc; }
+/* Isolated dark workspace: the emitted PDF remains white for printing. */
+.dem-app .dem-doc-center {
+  color-scheme: dark;
+  --dem-text:#f1f6fc; --dem-muted:#b5c7d9; --dem-line:#344b62;
+  --dem-blue:#83d0ef; --dem-panel:#142436; --dem-surface:#142436;
+  color:var(--dem-text);
+}
+.dem-doc-header {display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px 26px;margin-bottom:20px;border:1px solid #36556e;border-radius:18px;background:linear-gradient(125deg,#132a40,#1b3b53);color:#f4f8fc}
 .dem-doc-header h2 {font-size:clamp(23px,3vw,30px);margin:8px 0;font-weight:650;letter-spacing:-.025em}
-.dem-doc-header p {font-size:13px;line-height:1.5;color:#c9dfef;max-width:620px}
-.dem-doc-header>svg {flex-shrink:0;color:#9ce0bd}
-.dem-doc-private {display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#b8e3cf}
-.dem-doc-layout {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
-.dem-doc-panel {min-width:0;border:1px solid var(--dem-line);border-radius:18px;padding:20px;background:var(--dem-surface,#fff);display:grid;gap:14px}
-.dem-doc-panel h3 {font-size:15px;font-weight:650;margin:0;color:var(--dem-text)}
-.dem-doc-types {display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.dem-doc-types button {text-align:left;display:grid;gap:6px;padding:13px;min-height:110px;border:1px solid var(--dem-line);border-radius:12px;background:transparent;color:var(--dem-text)}
-.dem-doc-types button[aria-pressed="true"] {border-color:#3597c2;background:#3697c213;box-shadow:inset 0 0 0 1px #3597c233}
-.dem-doc-types svg {color:#3697c2}
-.dem-doc-types small,.dem-doc-hint,.dem-doc-selected-summary {font-size:11px;color:var(--dem-muted);line-height:1.5;overflow-wrap:anywhere}
-.dem-doc-filters {display:flex;flex-wrap:wrap;gap:8px}
+.dem-doc-header p {font-size:13px;line-height:1.65;color:#d2e1ed;max-width:620px}
+.dem-doc-header>svg {flex-shrink:0;color:#91d5af}
+.dem-doc-private {display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#bce8d2}
+.dem-doc-layout {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.dem-app .dem-doc-center .dem-doc-panel {min-width:0;border:1px solid #344b62;border-radius:18px;padding:22px;background:#142436;box-shadow:0 12px 34px #02091426;display:grid;gap:16px}
+.dem-app .dem-doc-center .dem-doc-panel h3 {font-size:15px;font-weight:650;margin:0;color:#f3f7fb;line-height:1.5}
+.dem-doc-types {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dem-app .dem-doc-center .dem-doc-types button {text-align:left;display:grid;align-content:start;gap:9px;padding:15px;min-height:120px;border:1px solid #40596e;border-radius:12px;background:#182d41;color:#eef5fc;cursor:pointer}
+.dem-app .dem-doc-center .dem-doc-types button[aria-pressed="true"] {border-color:#72c9ed;background:#1d425a;box-shadow:inset 0 0 0 1px #72c9ed40}
+.dem-doc-types svg {color:#8ad5f1}
+.dem-doc-types strong {font-size:13px;line-height:1.4}
+.dem-app .dem-doc-center :is(.dem-doc-types small,.dem-doc-hint,.dem-doc-selected-summary,.dem-field>small) {font-size:12px;color:#b9cbdc;line-height:1.6;overflow-wrap:anywhere}
+.dem-doc-filters {display:flex;flex-wrap:wrap;gap:9px}
 .dem-doc-filters>* {min-width:0;flex:1}
-.dem-doc-search {display:flex;align-items:center;gap:6px;flex-basis:100%}
-.dem-doc-search input {width:100%}
-.dem-doc-selection {display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:11px}
+.dem-doc-search {display:flex;align-items:center;gap:9px;flex-basis:100%;color:#9ec6dd}
+.dem-doc-search input {width:100%;min-width:0}
+.dem-app .dem-doc-center :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {background:#0c1928;color:#f1f6fc;border:1px solid #40586f;border-radius:10px;min-height:44px;font-size:14px;box-shadow:none}
+.dem-app .dem-doc-center :is(input,textarea)::placeholder {color:#a9bdd1;opacity:1}
+.dem-app .dem-doc-center select option {background:#142436;color:#f1f6fc}
+.dem-app .dem-doc-center :is(input,textarea,select):focus {border-color:#83d0ef}
+.dem-app .dem-doc-center .dem-field>span {color:#e5eef7;font-size:13px;font-weight:550;line-height:1.5}
+.dem-doc-selection {display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;color:#e3eef8}
 .dem-doc-selection strong {margin-right:auto}
-.dem-doc-selection button {color:var(--dem-blue);text-decoration:underline;background:none;border:0}
-.dem-doc-list {max-height:430px;overflow:auto;border:1px solid var(--dem-line);border-radius:12px}
-.dem-doc-ticket {display:flex;align-items:center;gap:10px;min-height:68px;padding:12px;border-bottom:1px solid var(--dem-line);cursor:pointer}
-.dem-doc-ticket:last-child {border:0}
+.dem-doc-selection button {color:#93dafa;text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.dem-doc-list {max-height:450px;overflow:auto;border:1px solid #344b62;border-radius:12px;background:#0f1e2d}
+.dem-doc-ticket {display:flex;align-items:center;gap:12px;min-height:76px;padding:13px;border-bottom:1px solid #2d4156;cursor:pointer;transition:background .15s ease}
+.dem-doc-ticket:last-child {border-bottom:0}
+.dem-doc-ticket:hover {background:#1b3045}
+.dem-doc-ticket:has(input:checked) {background:#1b3a50;box-shadow:inset 3px 0 #76ccee}
 .dem-doc-ticket>div {display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
-.dem-doc-ticket strong {font-size:13px}
-.dem-doc-ticket small {font-size:11px;color:var(--dem-muted)}
-.dem-doc-ticket input,.dem-doc-check input {accent-color:#1684ac;flex-shrink:0}
-.dem-doc-ticket .dem-badge {max-width:100px;white-space:normal}
-.dem-doc-empty {padding:22px;text-align:center;color:var(--dem-muted);font-size:13px}
+.dem-doc-ticket strong {font-size:14px;color:#f2f7fc}
+.dem-app .dem-doc-center .dem-doc-ticket small {font-size:12px;color:#bfd0e0}
+.dem-doc-ticket input,.dem-doc-check input {accent-color:#50b6e5;flex-shrink:0;width:17px;height:17px}
+.dem-doc-ticket .dem-badge {max-width:106px;white-space:normal;font-weight:600}
+.dem-doc-empty {padding:22px;text-align:center;color:#b9cbdc;font-size:13px}
 .dem-doc-details .dem-field {margin:0}
-.dem-doc-check {display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.5}
+.dem-doc-check {display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.6;color:#e5eef7}
 .dem-doc-signature {min-width:0;border:0;padding:0;margin:0}
-.dem-doc-notice {border-left:2px solid #348daf;padding:8px 12px;background:#439bc410;color:var(--dem-muted);font-size:11px;line-height:1.5}
-.dem-doc-download {display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:12px;background:#126c96;color:white;font-weight:650;border:1px solid #3d9bc2}
-.dem-doc-download:disabled {opacity:.5;cursor:not-allowed}
-.dem-doc-center button:focus-visible,.dem-doc-center input:focus-visible,.dem-doc-center select:focus-visible {outline:2px solid #299bc8;outline-offset:2px}
+.dem-app .dem-doc-center .dem-doc-signature canvas {background:#f8fafc;border-radius:14px}
+.dem-app .dem-doc-center .dem-doc-signature .text-slate-400 {color:#475569}
+.dem-app .dem-doc-center .dem-doc-signature .text-emerald-600 {color:#9ce6bb}
+.dem-app .dem-doc-center .dem-doc-signature button {color:#edf6ff;background:#1b3044;border:1px solid #40596e}
+.dem-doc-notice {border-left:2px solid #6db5d7;padding:11px 13px;background:#1b3448;color:#cbd9e6;font-size:12px;line-height:1.65;border-radius:0 8px 8px 0}
+.dem-doc-download {display:flex;align-items:center;justify-content:center;gap:9px;min-height:49px;border-radius:11px;background:#176b94;color:#fff;font-weight:650;border:1px solid #5da7cb}
+.dem-doc-download:not(:disabled):hover {background:#207ca7}
+.dem-doc-center button:disabled {opacity:.65;cursor:not-allowed}
+.dem-app .dem-doc-center :is(button,input,select,textarea):focus-visible {outline:2px solid #83d0ef;outline-offset:3px}
 @media(max-width:900px){.dem-doc-layout{grid-template-columns:1fr}}
-@media(max-width:480px){.dem-doc-panel{padding:14px}.dem-doc-header{padding:17px}.dem-doc-types button{padding:10px}.dem-doc-types strong{font-size:12px}.dem-doc-ticket{padding:9px;gap:6px}}
+@media(max-width:480px){.dem-app .dem-doc-center .dem-doc-panel{padding:15px;gap:14px}.dem-doc-header{padding:17px}.dem-app .dem-doc-center .dem-doc-types button{padding:11px;min-height:112px}.dem-doc-types strong{font-size:12px}.dem-doc-ticket{padding:10px;gap:8px}}
