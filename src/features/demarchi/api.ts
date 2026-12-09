@@ -159,7 +159,13 @@ export async function updateClientAccount(input: {
   name: string;
   active: boolean;
 }) {
-  return accountRequest({ action: "update_client", ...input });
+  try {
+    return await accountRequest({ action: "update_client", ...input });
+  } catch (error) {
+    if (error instanceof Error && error.message === "Operação inválida.")
+      throw new Error("A alteração de ID ainda não está disponível no servidor. Nenhum ID foi alterado por esta solicitação.");
+    throw error;
+  }
 }
 export async function resetClientPassword(personId: string) {
   return accountRequest({ action: "reset_client_password", personId });

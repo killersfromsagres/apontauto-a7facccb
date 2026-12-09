@@ -143,7 +143,7 @@ export function ClientsRegister({
               const newId = normalizeClientId(editing.login_id || "");
               const changed = !!editing.id && newId !== normalizeClientId(originalLoginId);
               try {
-                if (editing.id && editing.user_id)
+                if (editing.id && editing.user_id && changed)
                   await updateClientAccount({
                     personId: editing.id,
                     expectedLoginId: normalizeClientId(originalLoginId),
