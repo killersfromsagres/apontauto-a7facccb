@@ -37,6 +37,70 @@ Deno.serve(async (request: Request) => {
   } catch {
     return reply({ error: "Formulário inválido." }, 400);
   }
+  if (input.action === "update_client") {
+    const personId = typeof input.personId === "string" ? input.personId : "";
+    const loginId = typeof input.loginId === "string" ? normalizeClientId(input.loginId) : "";
+    const expectedLoginId = typeof input.expectedLoginId === "string" ? normalizeClientId(input.expectedLoginId) : "";
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    const active = input.active;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(personId) ||
+        !isClientId(loginId) || !isClientId(expectedLoginId) || name.length < 2 || name.length > 160 || typeof active !== "boolean")
+      return reply({ error: "Informe o nome e um ID Sherwin seguido somente de números." }, 400);
+    const { data: person, error: personError } = await admin.from("dem_people")
+      .select("id,user_id,kind,login_id,removed_at").eq("id", personId).maybeSingle();
+    if (personError || !person || person.kind !== "solicitante" || person.removed_at || !person.user_id)
+      return reply({ error: "Cliente com acesso vinculado não encontrado." }, 404);
+    if (person.user_id === auth.user.id)
+      return reply({ error: "Não é permitido editar seu próprio acesso nesta seção." }, 403);
+    const { data: targetRoles, error: targetRoleError } = await admin.from("user_roles")
+      .select("role").eq("user_id", person.user_id).eq("role", "admin");
+    if (targetRoleError || targetRoles?.length)
+      return reply({ error: "Contas administrativas não podem ser alteradas nesta seção." }, 403);
+    const { data: target, error: targetError } = await admin.auth.admin.getUserById(person.user_id);
+    if (targetError || !target.user || target.user.app_metadata?.demarchi_portal !== true ||
+        !/^sherwin[0-9]{1,33}@cliente\.demarchi\.local$/i.test(target.user.email || ""))
+      return reply({ error: "Este acesso não é gerenciado pelo portal do cliente." }, 403);
+    if (person.login_id !== expectedLoginId && person.login_id !== loginId)
+      return reply({ error: "O ID foi alterado em outra sessão. Reabra o cadastro antes de salvar." }, 409);
+    const previousIdentity = clientAuthIdentity(expectedLoginId);
+    const identity = clientAuthIdentity(loginId);
+    const currentIdentity = target.user.email!.toLowerCase();
+    if (currentIdentity !== previousIdentity && currentIdentity !== identity)
+      return reply({ error: "O ID do cadastro não corresponde ao login atual. Reabra o cadastro ou solicite suporte." }, 409);
+    const { data: duplicate, error: duplicateError } = await admin.from("dem_people")
+      .select("id").eq("login_id", loginId).neq("id", personId).maybeSingle();
+    if (duplicateError) return reply({ error: "Não foi possível verificar a disponibilidade do ID." }, 500);
+    if (duplicate) return reply({ error: "Este ID já está cadastrado. Escolha outro ID." }, 409);
+    const changedIdentity = currentIdentity !== identity;
+    if (changedIdentity) {
+      // Use the supported server-side Auth API. Never replace the account or its password.
+      const { error: identityError } = await admin.auth.admin.updateUserById(person.user_id, {
+        email: identity,
+        email_confirm: true,
+      });
+      if (identityError) {
+        if (identityError.code === "email_exists" || /already|registered|exists|duplicate/i.test(identityError.message))
+          return reply({ error: "Este ID já está em uso. Escolha outro ID." }, 409);
+        console.error("demarchi client identity update failed", identityError.code);
+        return reply({ error: "Não foi possível atualizar o login. Tente novamente." }, 500);
+      }
+    }
+    // Update only the original linked record; retain both UUIDs and all foreign keys.
+    const { data: updated, error: profileError } = await admin.from("dem_people")
+      .update({ login_id: loginId, name, active })
+      .eq("id", personId).eq("user_id", person.user_id).eq("kind", "solicitante")
+      .eq("login_id", person.login_id).is("removed_at", null).select("id").maybeSingle();
+    if (profileError || !updated) {
+      // Auth and PostgREST use separate transactions. A retry of the same ID
+      // can complete an interrupted sync without recreating or resetting the user.
+      console.error("demarchi client profile sync failed", profileError?.code);
+      return reply({ error: "Não foi possível sincronizar o cadastro. Salve novamente com o mesmo novo ID antes de informar o cliente." }, 409);
+    }
+    const { data: verified, error: verifyError } = await admin.auth.admin.getUserById(person.user_id);
+    if (verifyError || verified.user?.email?.toLowerCase() !== identity)
+      return reply({ error: "Não foi possível confirmar a sincronização do login. Reabra o cadastro e tente novamente." }, 409);
+    return reply({ ok: true, loginId });
+  }
   if (input.action === "reset_technician_password" || input.action === "reset_client_password") {
     const expectedKind = input.action === "reset_client_password" ? "solicitante" : "tecnico";
     if (typeof input.personId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.personId))

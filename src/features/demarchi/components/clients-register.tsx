@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { KeyRound, Pencil, Plus, Trash2, UserRound, ShieldCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { createAccount, removeClientAccount, resetClientPassword, savePerson } from "../api";
+import { createAccount, removeClientAccount, resetClientPassword, savePerson, updateClientAccount } from "../api";
 import type { DemPerson } from "../domain";
 import {
   CLIENT_TEMPORARY_PASSWORD,
@@ -21,6 +21,8 @@ export function ClientsRegister({
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Partial<DemPerson> | null>(null);
   const [busy, setBusy] = useState(false);
+  const saveLock = useRef(false);
+  const [originalLoginId, setOriginalLoginId] = useState("");
   const [removing, setRemoving] = useState<DemPerson | null>(null);
   const [resetConfirmId, setResetConfirmId] = useState<string | null>(null);
   const [resetDoneId, setResetDoneId] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function ClientsRegister({
   const resetLock = useRef(false);
   async function resetPassword() {
     const id = editing?.id;
-    if (!id || !editing?.user_id || resetConfirmId !== id || busy || resetLock.current) return;
+    if (!id || !editing?.user_id || resetConfirmId !== id || busy || saveLock.current || resetLock.current) return;
     resetLock.current = true;
     setResetting(true);
     try {
@@ -62,6 +64,7 @@ export function ClientsRegister({
           className="dem-btn"
           onClick={() => {
             setResetConfirmId(null); setResetDoneId(null);
+            setOriginalLoginId("");
             setEditing({ name: "", login_id: "", kind: "solicitante", active: true });
           }}
         >
@@ -99,7 +102,7 @@ export function ClientsRegister({
               type="button"
               className="dem-icon-btn"
               aria-label={`Editar cliente ${p.name}`}
-              onClick={() => { setResetConfirmId(null); setResetDoneId(null); setEditing({ ...p }); }}
+              onClick={() => { setResetConfirmId(null); setResetDoneId(null); setOriginalLoginId(p.login_id || ""); setEditing({ ...p }); }}
             >
               <Pencil size={17} />
             </button>
@@ -134,10 +137,21 @@ export function ClientsRegister({
             className="dem-section-form"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (busy || resetting || resetLock.current) return;
+              if (busy || resetting || resetLock.current || saveLock.current) return;
+              saveLock.current = true;
               setBusy(true);
+              const newId = normalizeClientId(editing.login_id || "");
+              const changed = !!editing.id && newId !== normalizeClientId(originalLoginId);
               try {
-                if (editing.id)
+                if (editing.id && editing.user_id)
+                  await updateClientAccount({
+                    personId: editing.id,
+                    expectedLoginId: normalizeClientId(originalLoginId),
+                    loginId: newId,
+                    name: editing.name!.trim(),
+                    active: !!editing.active,
+                  });
+                else if (editing.id)
                   await savePerson({
                     id: editing.id,
                     name: editing.name!.trim(),
@@ -155,12 +169,13 @@ export function ClientsRegister({
                 setEditing(null);
                 toast.success(
                   editing.id
-                    ? "Cliente atualizado."
+                    ? changed ? "ID atualizado. O cliente deverá usar o novo ID com a mesma senha." : "Cliente atualizado."
                     : "Cliente cadastrado. A senha temporária deverá ser substituída no primeiro acesso.",
                 );
               } catch (e: any) {
                 toast.error(e.message);
               } finally {
+                saveLock.current = false;
                 setBusy(false);
               }
             }}
@@ -180,7 +195,9 @@ export function ClientsRegister({
               label="ID de acesso"
               hint={
                 editing.id
-                  ? "ID definido na criação do acesso."
+                  ? editing.user_id
+                    ? "Altere a numeração para atualizar também o login. A senha e os chamados serão preservados."
+                    : "Vincule uma conta de acesso antes de alterar o ID."
                   : `Preencha somente os números. Login: Sherwin${clientIdNumber(editing.login_id || "") || "001234"}.`
               }
             >
@@ -193,17 +210,23 @@ export function ClientsRegister({
                   minLength={1}
                   maxLength={33}
                   pattern="[0-9]{1,33}"
-                  readOnly={!!editing.id}
+                  readOnly={!!editing.id && !editing.user_id}
+                  disabled={busy || resetting}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
                   autoComplete="off"
                   value={clientIdNumber(editing.login_id || "")}
-                  onChange={(e) => setEditing({ ...editing, login_id: e.target.value })}
+                  onChange={(e) => setEditing({ ...editing, login_id: e.target.value.replace(/[^0-9]/g, "").slice(0, 33) })}
                   placeholder="001234"
                 />
               </div>
             </Field>
+            {editing.id && editing.user_id && normalizeClientId(editing.login_id || "") !== normalizeClientId(originalLoginId) && (
+              <p className="dem-help" role="status">
+                Ao salvar, o acesso será atualizado para {displayClientId(normalizeClientId(editing.login_id || ""))}. Informe o novo ID ao cliente.
+              </p>
+            )}
             {!editing.id && (
               <Field label="Senha temporária" hint="Entregue individualmente ao cliente. A troca é obrigatória no primeiro acesso.">
                 <input type="text" value={CLIENT_TEMPORARY_PASSWORD} readOnly autoComplete="off" />
