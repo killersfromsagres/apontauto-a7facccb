@@ -158,7 +158,6 @@ function AdminWorkspace() {
       description="Da solicitação ao serviço realizado, em um só lugar."
       actions={
         <div className="dem-app dem-header-actions">
-          <a className="dem-btn dem-btn-secondary" href="/gestao-chamados"><BarChart3 size={17}/> Gestão operacional</a>
           <a className="dem-btn dem-btn-secondary" href="/cliente" target="_blank" rel="noreferrer">
             Portal do cliente
             <ExternalLink size={16} />

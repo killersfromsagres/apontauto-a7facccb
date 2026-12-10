@@ -59,3 +59,19 @@ describe("first access password", () => {
     expect(isValidClientNewPassword("😀😀😀😀😀😀")).toBe(true);
   });
 });
+
+import { portalLoginIdentity,isClientPortalIdentity } from "./portal-login";
+describe("Unified portal identity",()=>{
+ it("accepts the administrator alias without granting permission locally",()=>{
+  expect(portalLoginIdentity(" SherwinAdmin ")).toBe("admin@apontauto.local");
+  expect(portalLoginIdentity("SHERWINADMIN")).toBe("admin@apontauto.local");
+  expect(isClientPortalIdentity("admin@apontauto.local")).toBe(false);
+ });
+ it("preserves numeric identifiers and work accounts",()=>{
+  expect(portalLoginIdentity("Sherwin001234")).toBe("sherwin001234@cliente.demarchi.local");
+  expect(portalLoginIdentity("001234")).toBe("sherwin001234@cliente.demarchi.local");
+  expect(portalLoginIdentity("gestor@empresa.com")).toBe("gestor@empresa.com");
+  expect(isClientPortalIdentity("tecnico@empresa.com",{demarchi_portal:true})).toBe(true);
+ });
+ it("rejects aliases that are not registered",()=>expect(()=>portalLoginIdentity("SherwinAdmin2")).toThrow());
+});
