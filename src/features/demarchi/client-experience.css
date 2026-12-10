@@ -1,0 +1,146 @@
+/* Pulsar One | client experience. Scoped to the portal; administrative screens unchanged. */
+main.dem-client .dem-client-field-label { display:block; margin:0 0 7px; color:#e1edf8; font-size:12px; font-weight:600; letter-spacing:.01em; text-align:left; }
+main.dem-client .dem-access-form .dem-access-field { display:flex; flex-direction:column; align-items:stretch; }
+main.dem-client .dem-access-form .dem-access-input:focus-within { border-color:#a0dfff; box-shadow:0 0 0 3px #73c7f41e; }
+main.dem-client .dem-client-workspace { max-width:1140px; }
+main.dem-client .dem-client-intro h1 { font-size:clamp(27px,4vw,40px); font-weight:650; line-height:1.15; letter-spacing:-.035em; }
+main.dem-client .dem-client-intro p { color:#d8e5ef; line-height:1.6; font-size:14px; }
+main.dem-client .dem-client-ticket-search { display:flex; align-items:center; gap:10px; padding:0 14px; min-height:46px; border:1px solid #a5c7e440; border-radius:12px; background:#10283d85; color:#bbd9ef; margin:0 0 14px; }
+main.dem-client .dem-client-ticket-search input:not([type="checkbox"]) { min-width:0; width:100%; flex:1; padding:10px 0; border:0; background:transparent; box-shadow:none; color:#fff; outline:none; font-size:14px; }
+main.dem-client .dem-client-ticket-search input::placeholder { color:#bbd1e3; }
+main.dem-client .dem-client-ticket-search:focus-within { border-color:#8edaff; box-shadow:0 0 0 3px #78caff19; }
+main.dem-client .dem-client-ticket-search button { color:#cde9ff; font-size:12px; background:none; border:0; }
+main.dem-client .dem-client-ticket-nav { margin-bottom:20px; }
+main.dem-client .dem-client-ticket { background:linear-gradient(135deg,#28435cba,#192e43d9); border-color:#b2d5f338; border-radius:17px; }
+main.dem-client .dem-client-ticket h3 { font-size:clamp(17px,1.8vw,21px); letter-spacing:-.015em; }
+main.dem-client .dem-client-ticket .dem-ticket-meta { row-gap:9px; }
+main.dem-client .dem-client-ticket:focus-visible { outline:2px solid #b1e7ff; outline-offset:3px; }
+main.dem-client .dem-success { border-color:#77d7ae75; background:linear-gradient(130deg,#184b3bd9,#163c36bd); }
+main.dem-client .dem-success > svg { color:#a4f5cd; flex:none; }
+main.dem-client .dem-success h2 { color:#f0fff6; font-size:clamp(17px,2vw,22px); }
+main.dem-client .dem-success p { color:#d3eee1; line-height:1.55; }
+main.dem-client .dem-client-composing { max-width:1080px; margin-top:clamp(22px,4vw,48px); }
+main.dem-client .dem-wizard { width:100%; max-width:960px; padding:clamp(20px,4vw,42px); background:linear-gradient(140deg,#324d66ba,#142b40df); border:1px solid #bddcf54d; box-shadow:inset 0 1px #ffffff16,0 22px 55px #07142238; border-radius:24px; }
+main.dem-client .dem-wizard .dem-back { color:#c3e7ff; min-height:36px; padding:4px 0; font-size:13px; font-weight:550; margin-bottom:12px; }
+.dem-compose-heading { display:grid; gap:6px; }
+.dem-compose-kicker { font-size:10px; color:#a8d8f4; letter-spacing:.13em; font-weight:650; }
+main.dem-client .dem-compose-heading h2 { font-size:clamp(26px,4vw,36px); letter-spacing:-.035em; color:#fff; font-weight:650; line-height:1.2; }
+.dem-compose-heading p { font-size:14px; line-height:1.6; color:#d1e3f2; }
+main.dem-client .dem-steps { gap:9px; margin:27px 0 32px; }
+main.dem-client .dem-steps li { color:#b8cee0; font-size:12px; padding:0 8px 12px 0; gap:9px; border-bottom:2px solid #9fbcd336; min-width:0; line-height:1.4; }
+main.dem-client .dem-steps li > span { background:#162e44; border:1px solid #bddbf447; color:#d8eaf8; width:31px; height:31px; }
+main.dem-client .dem-steps li.done { color:#d1ece0; border-color:#78d4aa70; }
+main.dem-client .dem-steps li.done > span { color:#bcf5d5; background:#1b5144; border-color:#77c9a6; }
+main.dem-client .dem-steps li.current { color:#dff4ff; border-color:#8cdbff; }
+main.dem-client .dem-steps li.current > span { background:#247ca6; color:#fff; border-color:#9bddfc; box-shadow:0 0 0 3px #9addff14; }
+main.dem-client .dem-step-content > h3 { display:flex; align-items:center; gap:10px; color:#fff; font-size:clamp(18px,2.6vw,24px); line-height:1.35; font-weight:650; letter-spacing:-.02em; margin:0 0 7px; }
+main.dem-client .dem-step-content > h3 svg { color:#9ddfff; flex-shrink:0; }
+main.dem-client .dem-step-content > h3:focus { outline:none; }
+main.dem-client .dem-step-content > p { color:#cbddec; font-size:13px; line-height:1.65; margin:0 0 23px; }
+main.dem-client .dem-wizard .dem-field { gap:8px; margin-bottom:20px; }
+main.dem-client .dem-wizard .dem-field > span,.dem-modal-backdrop.dem-client .dem-field > span { color:#edf5fd; font-size:13px; font-weight:600; line-height:1.5; }
+main.dem-client .dem-wizard .dem-field > small,.dem-modal-backdrop.dem-client .dem-field > small { color:#c1d5e6; font-size:12px; line-height:1.6; }
+main.dem-client .dem-wizard :is(input:not([type="radio"]):not([type="checkbox"]),select,textarea),.dem-modal-backdrop.dem-client .dem-modal :is(input:not([type="radio"]):not([type="checkbox"]),select,textarea) { min-height:49px; border-radius:11px; padding:12px 14px; font-size:14px; color:#f3f8ff; background:#102538c9; border:1px solid #91b9d650; box-shadow:none; }
+main.dem-client .dem-wizard :is(input,select,textarea):focus,.dem-modal-backdrop.dem-client .dem-modal :is(input,select,textarea):focus { border-color:#a0dcff; box-shadow:0 0 0 3px #75c8fa20; outline:none; }
+main.dem-client .dem-wizard :is(input,textarea)::placeholder,.dem-modal-backdrop.dem-client .dem-modal textarea::placeholder { color:#aec5d8; opacity:1; }
+main.dem-client .dem-wizard select:disabled { opacity:.62; cursor:not-allowed; }
+main.dem-client .dem-wizard textarea { min-height:126px; resize:vertical; line-height:1.65; }
+main.dem-client .dem-location-picker .dem-search { padding:0 12px; min-height:49px; background:#11283bbf; border:1px solid #91b9d650; border-radius:11px; color:#a8d8f4; }
+main.dem-client .dem-location-picker .dem-search input { padding:12px 4px; background:transparent; border:0; min-width:0; box-shadow:none; }
+main.dem-client .dem-location-picker .dem-search:focus-within { border-color:#a0dcff; }
+main.dem-client .dem-location-picker .dem-form-grid { gap:0 16px; }
+main.dem-client .dem-location-picker .dem-search-results { background:#172e43; border-color:#8cbbdd55; border-radius:12px; }
+main.dem-client .dem-search-results button { padding:13px 15px; gap:5px; color:#f0f7ff; }
+main.dem-client .dem-search-results button:hover { background:#31546b; }
+main.dem-client .dem-search-results button small { color:#c5dbec; line-height:1.5; }
+main.dem-client .dem-location-preview { background:#1b4357a0; border:1px solid #8cd1eb55; border-radius:10px; padding:12px 14px; color:#e3f6ff; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+main.dem-client .dem-location-preview svg { color:#92dcff; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) { padding:0; border:0; margin:0 0 22px; min-width:0; display:grid; gap:10px; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) legend { color:#edf5fd; font-size:13px; font-weight:650; margin-bottom:10px; }
+main.dem-client .dem-wizard .dem-team-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) label { position:relative; display:flex; align-items:center; gap:11px; min-width:0; padding:15px; margin:0; border:1px solid #9dbfd643; border-radius:12px; background:#12283bbe; color:#f2f7fc; cursor:pointer; transition:background .16s,border-color .16s; }
+main.dem-client .dem-wizard .dem-team-options label { flex-direction:column; align-items:flex-start; padding:15px 30px 15px 15px; }
+main.dem-client .dem-team-options input { position:absolute; top:14px; right:12px; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) input[type="radio"] { width:17px; height:17px; accent-color:#6cccf6; flex-shrink:0; }
+main.dem-client .dem-team-symbol { color:#9cddfc; flex:none; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) label strong { color:#f2f7fc; font-size:14px; line-height:1.4; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) label small,main.dem-client .dem-priority-options label p { display:block; color:#c0d4e6; font-size:12px; line-height:1.55; margin-top:5px; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) label:hover { background:#234259; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) label.selected { border-color:#88d9ff; background:#20506b; box-shadow:inset 0 0 0 1px #88d9ff28; }
+main.dem-client .dem-wizard :is(.dem-team-options,.dem-priority-options) label:focus-within { outline:2px solid #a7e0ff; outline-offset:2px; }
+main.dem-client .dem-priority-options label[data-priority="emergencial"].selected { background:#522c3b; border-color:#f18b99; }
+main.dem-client .dem-priority-options label[data-priority="alta"].selected { background:#4c402c; border-color:#e7bd72; }
+main.dem-client .dem-priority-options label[data-priority="emergencial"] strong { color:#ffbbc4; }
+main.dem-client .dem-priority-options label[data-priority="alta"] strong { color:#ffdb9d; }
+main.dem-client .dem-priority-options label[data-priority="baixa"] strong { color:#b5e5ff; }
+main.dem-client .dem-priority-options strong { flex-wrap:wrap; gap:6px; }
+main.dem-client .dem-priority-options strong span { color:#e2edf7; font-size:12px; }
+main.dem-client .dem-safety-note { display:flex; gap:9px; align-items:flex-start; color:#f0d9ac; border-left:2px solid #dbb36f; background:#b3842415; padding:10px 12px; line-height:1.65; font-size:12px; border-radius:0 8px 8px 0; }
+.dem-safety-note svg { flex:none; margin-top:2px; }
+.dem-review-sections { display:grid; gap:16px; }
+main.dem-client .dem-review-group { min-width:0; background:#11273b9e; border:1px solid #a8c9e23d; border-radius:14px; overflow:hidden; }
+.dem-review-group header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:15px 17px; border-bottom:1px solid #a8c9e22b; background:#90caff0c; }
+.dem-review-group h4 { color:#e8f4ff; font-size:14px; font-weight:650; }
+.dem-review-group header button { display:inline-flex; align-items:center; gap:6px; color:#b7e6ff; font-size:12px; white-space:nowrap; background:none; border:0; min-height:32px; }
+.dem-review-group header button:hover { text-decoration:underline; text-underline-offset:3px; }
+main.dem-client .dem-review-group .dem-review { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); background:transparent; border:0; padding:0 17px; }
+main.dem-client .dem-review-group .dem-review > div { padding:16px 14px 16px 0; min-width:0; border-bottom:1px solid #a8c9e22b; }
+main.dem-client .dem-review-group .dem-review > div:nth-child(2) { padding-left:15px; border-left:1px solid #a8c9e22b; }
+main.dem-client .dem-review-group .dem-review > .dem-review-wide { grid-column:1/-1; }
+main.dem-client .dem-review-group .dem-review > div:last-child { border-bottom:0; }
+main.dem-client .dem-review-group:first-child .dem-review > div { border-bottom:0; }
+main.dem-client .dem-review-group dt { display:flex; align-items:center; gap:7px; font-size:12px; color:#bdd5e8; margin-bottom:8px; }
+main.dem-client .dem-review-group dt svg { color:#95d8f9; flex:none; }
+main.dem-client .dem-review-group dd { font-size:14px; line-height:1.65; color:#f4f9ff; overflow-wrap:anywhere; margin:0; }
+main.dem-client .dem-review-group dd small { color:#c1d7e9; font-size:12px; line-height:1.55; }
+main.dem-client .dem-step-content > .dem-review-confirm-note { display:flex; align-items:center; gap:9px; color:#cce9df; font-size:12px; margin:17px 0 0; }
+.dem-review-confirm-note svg { color:#9ee2c2; flex:none; }
+main.dem-client .dem-wizard-footer { margin-top:25px; padding-top:20px; gap:16px; border-color:#bddcf53d; }
+.dem-progress-caption { display:grid; gap:8px; min-width:94px; color:#d0e5f6; font-size:12px; }
+.dem-progress-track { height:3px; background:#bfdcf52b; border-radius:3px; overflow:hidden; }
+.dem-progress-track i { display:block; height:100%; background:#9bdcff; border-radius:3px; transition:width .2s ease; }
+main.dem-client .dem-wizard-footer > .dem-btn { min-height:48px; border:1px solid #8dd9f8; border-radius:11px; color:#fff; background:linear-gradient(130deg,#247fa9,#176487); padding:12px 19px; font-size:14px; font-weight:650; box-shadow:inset 0 1px #d7f3ff29; }
+main.dem-client .dem-wizard-footer > .dem-btn:disabled { opacity:.55; }
+main.dem-client .dem-wizard :is(button,input,select,textarea):focus-visible,.dem-modal-backdrop.dem-client :is(button,input,textarea):focus-visible { outline:2px solid #9ddfff; outline-offset:3px; }
+.dem-modal-backdrop.dem-client { --dem-text:#f0f7ff; --dem-muted:#b9cfe2; --dem-line:#93b6d33d; --dem-panel:#152d43; --dem-blue:#9bdfff; }
+.dem-modal-backdrop.dem-client .dem-modal { background:#142638; border:1px solid #a2c5e65c; border-radius:20px; color:#f0f7ff; }
+.dem-modal-backdrop.dem-client .dem-modal > header { background:#1a3147; padding:18px 23px; border-bottom:1px solid #9abed83d; }
+.dem-modal-backdrop.dem-client .dem-modal-body { padding:clamp(17px,3vw,26px); }
+.dem-modal-backdrop.dem-client .dem-ticket-heading h3 { color:#fff; font-size:clamp(21px,3vw,28px); letter-spacing:-.025em; overflow-wrap:anywhere; }
+.dem-modal-backdrop.dem-client .dem-ticket-heading p { color:#c4d8e8; font-size:13px; line-height:1.55; }
+.dem-modal-backdrop.dem-client .dem-ticket-heading[data-status="concluido"] .dem-status-encerrado { background:#215c40; color:#d0f9df; border-color:#81d8a8; }
+.dem-modal-backdrop.dem-client .dem-ticket-heading[data-status="cancelado"] .dem-status-encerrado { background:#572d3a; color:#ffced5; border-color:#d68a98; }
+.dem-modal-backdrop.dem-client .dem-detail-grid { gap:1px; border:1px solid #96b9d63b; background:#96b9d62b; overflow:hidden; border-radius:12px; margin:22px 0; }
+.dem-modal-backdrop.dem-client .dem-detail-grid > div { background:#182e43; padding:14px; min-width:0; overflow-wrap:anywhere; }
+.dem-modal-backdrop.dem-client .dem-detail-grid dt { font-size:12px; color:#b8d1e6; }
+.dem-modal-backdrop.dem-client .dem-detail-grid dd { font-size:14px; color:#f0f7ff; }
+.dem-modal-backdrop.dem-client .dem-note { background:#192f44; border-color:#97bad43b; }
+.dem-modal-backdrop.dem-client .dem-note h4,.dem-modal-backdrop.dem-client .dem-section-form h3 { color:#eaf5ff; font-size:15px; font-weight:650; }
+.dem-modal-backdrop.dem-client .dem-note p { font-size:14px; line-height:1.7; color:#d5e6f5; overflow-wrap:anywhere; }
+.dem-modal-backdrop.dem-client .dem-timeline li > div { border-color:#98bbd638; min-width:0; }
+.dem-modal-backdrop.dem-client .dem-timeline strong { font-size:13px; color:#f0f7ff; }
+.dem-modal-backdrop.dem-client .dem-timeline time { color:#bad0e2; font-size:11px; }
+.dem-modal-backdrop.dem-client .dem-timeline p { color:#d9e8f4; font-size:13px; line-height:1.65; }
+.dem-modal-backdrop.dem-client .dem-section-form textarea { width:100%; min-height:92px; resize:vertical; }
+.dem-modal-backdrop.dem-client .dem-section-form .dem-btn-secondary { background:#245575; border:1px solid #80b8d9; color:#f0f7ff; min-height:44px; border-radius:10px; }
+main.dem-client .dem-loading { display:flex; align-items:center; justify-content:center; gap:10px; color:#e5f2ff; }
+main.dem-client .dem-password-form label { color:#e5f1fc; font-size:13px; }
+main.dem-client .dem-password-form .dem-password-input:focus-within { border-color:#a0dcff; box-shadow:0 0 0 3px #75c8fa20; }
+@media(max-width:650px) {
+  main.dem-client .dem-wizard .dem-team-options { grid-template-columns:1fr; }
+  main.dem-client .dem-wizard .dem-team-options label { flex-direction:row; align-items:center; padding-right:42px; }
+  main.dem-client .dem-steps { gap:6px; margin:22px 0 24px; }
+  main.dem-client .dem-steps li { flex-direction:column; align-items:flex-start; gap:6px; padding-right:0; font-size:11px; }
+  main.dem-client .dem-review-group .dem-review { grid-template-columns:1fr; }
+  main.dem-client .dem-review-group .dem-review > div:nth-child(2) { border-left:0; padding-left:0; }
+  main.dem-client .dem-review-group:first-child .dem-review > div:first-child { border-bottom:1px solid #a8c9e22b; }
+  main.dem-client .dem-wizard .dem-form-grid { grid-template-columns:1fr; }
+}
+@media(max-width:420px) {
+  main.dem-client .dem-wizard { padding:17px 14px; border-radius:17px; }
+  .dem-review-group header { padding:12px; flex-wrap:wrap; }
+  main.dem-client .dem-review-group .dem-review { padding:0 12px; }
+  main.dem-client .dem-wizard-footer > .dem-btn { padding:11px 13px; font-size:13px; }
+  .dem-modal-backdrop.dem-client .dem-detail-grid { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce) { .dem-progress-track i { transition:none; } }

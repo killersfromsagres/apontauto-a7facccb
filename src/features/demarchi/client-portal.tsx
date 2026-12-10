@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import {
@@ -20,6 +20,15 @@ import {
   LockKeyhole,
   Loader2,
   ShieldCheck,
+  Pencil,
+  Building2,
+  Droplets,
+  Zap,
+  FileText,
+  MessageSquare,
+  AlertCircle,
+  Search,
+  ChevronRight,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
@@ -48,6 +57,7 @@ import { InactiveAccessNotice } from "./components/inactive-access-notice";
 import { ClientCallWaves } from "./components/client-call-waves";
 import "./demarchi.css";
 import "./demarchi-premium.css";
+import "./client-experience.css";
 
 /** Keep the operation label and its pin centered on the same axis as the original logo. */
 function ClientBrand({ login = false }: { login?: boolean }) {
@@ -173,7 +183,7 @@ export function ClientPortal() {
             </header>
             <form className="dem-access-form" onSubmit={login}>
               <label className="dem-access-field" htmlFor="dem-client-id">
-                <span className="dem-visually-hidden">ID de acesso</span>
+                <span className="dem-client-field-label">ID de acesso</span>
                 <div className="dem-access-input">
                   <UserRound size={22} aria-hidden="true" />
                   <i className="dem-input-divider" aria-hidden="true" />
@@ -194,14 +204,14 @@ export function ClientPortal() {
                       setLoginId(e.target.value);
                       setLoginError("");
                     }}
-                    placeholder="ID de acesso"
+                    placeholder="Ex.: Sherwin001234"
                     aria-invalid={!!loginError}
                     aria-describedby={loginError ? "dem-login-error" : undefined}
                   />
                 </div>
               </label>
               <label className="dem-access-field" htmlFor="dem-client-password">
-                <span className="dem-visually-hidden">Senha</span>
+                <span className="dem-client-field-label">Senha</span>
                 <div className="dem-access-input">
                   <LockKeyhole size={22} aria-hidden="true" />
                   <i className="dem-input-divider" aria-hidden="true" />
@@ -216,7 +226,7 @@ export function ClientPortal() {
                       setPassword(e.target.value);
                       setLoginError("");
                     }}
-                    placeholder="Senha"
+                    placeholder="Digite sua senha"
                     aria-invalid={!!loginError}
                   />
                   <button
@@ -304,6 +314,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
 }
 
 const CLIENT_TICKET_PAGE_SIZE = 9;
+const TEAM_ICONS = { civil: Building2, hidraulica: Droplets, eletrica: Zap };
 const CLIENT_TICKET_SECTIONS = [
   { key: "open", label: "Em aberto", Icon: Clock3, empty: "Nenhum chamado em aberto.", detail: "Novos chamados e atendimentos em andamento aparecem aqui." },
   { key: "completed", label: "Concluídos", Icon: CheckCircle2, empty: "Nenhum chamado concluído.", detail: "Os serviços finalizados ficam disponíveis para consulta." },
@@ -313,6 +324,9 @@ const CLIENT_TICKET_SECTIONS = [
 function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof useDemarchi>; onLeave: () => Promise<void>; leaving: boolean }) {
   const [category, setCategory] = useState<ClientTicketGroup>("open");
   const [visibleCount, setVisibleCount] = useState(CLIENT_TICKET_PAGE_SIZE);
+  const [ticketSearch, setTicketSearch] = useState("");
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const submitting = useRef(false);
   const [view, setView] = useState<"list" | "new">("list"),
     [step, setStep] = useState(1),
     [asset, setAsset] = useState(""),
@@ -332,7 +346,11 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
   const groups = useMemo(() => groupClientTickets(tickets), [tickets]);
   const active = groups.open;
   const currentSection = CLIENT_TICKET_SECTIONS.find((item) => item.key === category)!;
-  const currentTickets = groups[category];
+  const query = ticketSearch.trim().toLocaleLowerCase("pt-BR");
+  const currentTickets = groups[category].filter(t => !query || [protocol(t.number), "OS " + protocol(t.number), t.title, locations.get(t.asset_id), teamLabel(t.team)].join(" ").toLocaleLowerCase("pt-BR").includes(query));
+  useEffect(() => {
+    if (view === "new") stepHeading.current?.focus({ preventScroll: true });
+  }, [view, step]);
   function changeCategory(next: ClientTicketGroup) {
     setCategory(next);
     setVisibleCount(CLIENT_TICKET_PAGE_SIZE);
@@ -351,7 +369,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || submitting.current) return;
     if (!asset || !assets.some((a) => a.id === asset && a.enabled)) { toast.error("Selecione uma localização válida."); setStep(1); return; }
     if (step >= 2 && (!team || title.trim().length < 3 || description.trim().length < 10)) { toast.error("Informe a equipe, o problema e uma descrição completa."); setStep(2); return; }
     if (step < 3) {
@@ -359,6 +377,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
       return;
     }
     if (!team) return;
+    submitting.current = true;
     setBusy(true);
     try {
       const created = await createTicket({
@@ -372,18 +391,20 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
       });
       setSuccess(created);
       changeCategory("open");
+      setTicketSearch("");
       setView("list");
       await data.refresh();
     } catch (e: any) {
       toast.error(e.message);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
   if (data.assets.isPending || data.me.isPending || data.tickets.isPending)
     return (
       <div className="dem-loading" role="status">
-        Preparando seus chamados…
+        <Loader2 size={22} className="dem-access-spinner" aria-hidden="true" /> Preparando seus chamados…
       </div>
     );
   if (data.error)
@@ -414,8 +435,8 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
   if (!me.active || me.removed_at)
     return <InactiveAccessNotice onReturn={() => void onLeave()} busy={leaving} />;
   return (
-    <div className="dem-client-container">
-      <div className="dem-client-intro">
+    <div className={`dem-client-container dem-client-workspace ${view === "new" ? "dem-client-composing" : ""}`}>
+      {view === "list" && <div className="dem-client-intro">
         <div>
           <span className="dem-eyebrow">CENTRAL DE SERVIÇOS</span>
           <h1>Olá, {me.name.split(" ")[0]}.</h1>
@@ -429,17 +450,17 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
           <i />
           {data.connection === "SUBSCRIBED" ? "Acompanhamento ao vivo" : "Reconectando…"}
         </span>
-      </div>
-      {success && (
+      </div>}
+      {success && view === "list" && (
         <section className="dem-success" role="status">
           <CheckCircle2 size={30} />
           <div>
-            <h2>Chamado enviado. Pode deixar com a gente.</h2>
+            <h2>Solicitação registrada com sucesso</h2>
             <p>
               <strong>OS {protocol(success.number)}</strong> · Prazo até{" "}
               {dateLabel(success.deadline, true)}
             </p>
-            <p>Você acompanha as atualizações nesta página.</p>
+            <p>Acompanhe o andamento e envie informações adicionais nos detalhes da OS.</p>
           </div>
           <button
             type="button"
@@ -476,6 +497,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
             </h2>
             <span>{tickets.length} no total</span>
           </div>
+          <div className="dem-client-ticket-search"><Search size={18} aria-hidden="true" /><input aria-label="Pesquisar meus chamados" placeholder="Buscar por OS, problema ou local" value={ticketSearch} onChange={e => { setTicketSearch(e.target.value); setVisibleCount(CLIENT_TICKET_PAGE_SIZE); }} />{ticketSearch && <button type="button" onClick={() => {setTicketSearch("");setVisibleCount(CLIENT_TICKET_PAGE_SIZE);}} aria-label="Limpar pesquisa">Limpar</button>}</div>
           <div className="dem-client-ticket-nav" role="group" aria-label="Filtrar chamados por situação">
             {CLIENT_TICKET_SECTIONS.map(({ key, label, Icon }) => (
               <button
@@ -501,8 +523,8 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
           {!currentTickets.length ? (
             <div className="dem-empty dem-client-category-empty">
               <currentSection.Icon size={30} strokeWidth={1.5} aria-hidden="true" />
-              <h3>{currentSection.empty}</h3>
-              <p>{currentSection.detail}</p>
+              <h3>{query ? "Nenhum resultado encontrado" : currentSection.empty}</h3>
+              <p>{query ? "Tente outro número de OS, nome do serviço ou localização." : currentSection.detail}</p>
             </div>
           ) : (
             <div className="dem-client-tickets">
@@ -551,11 +573,11 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
             <ArrowLeft size={17} />
             {step > 1 ? "Voltar" : "Meus chamados"}
           </button>
-          <h2>Vamos abrir seu chamado</h2>
+          <header className="dem-compose-heading"><span className="dem-compose-kicker">SOLICITAÇÃO DE MANUTENÇÃO</span><h2>Novo chamado</h2><p>Preencha as informações para encaminhar o atendimento à equipe responsável.</p></header>
           <ol className="dem-steps">
-            {["Onde está o problema?", "O que aconteceu?", "Conferir e enviar"].map((text, i) => (
-              <li className={step === i + 1 ? "current" : step > i + 1 ? "done" : ""} key={text}>
-                <span>{step > i + 1 ? "✓" : i + 1}</span>
+            {["Localização", "Serviço e urgência", "Revisão e envio"].map((text, i) => (
+              <li aria-current={step === i + 1 ? "step" : undefined} className={step === i + 1 ? "current" : step > i + 1 ? "done" : ""} key={text}>
+                <span>{step > i + 1 ? <CheckCircle2 size={16} aria-hidden="true" /> : i + 1}</span>
                 {text}
               </li>
             ))}
@@ -563,8 +585,8 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
           <form onSubmit={submit}>
             {step === 1 && (
               <div className="dem-step-content">
-                <h3>1. Escolha o local</h3>
-                <p>Você pode buscar pelo nome ou selecionar prédio, andar e ambiente.</p>
+                <h3 ref={stepHeading} tabIndex={-1}><MapPin size={22} aria-hidden="true" /> Onde será o atendimento?</h3>
+                <p>Busque uma localização cadastrada ou selecione prédio, andar e ambiente.</p>
                 <AssetPicker assets={assets} value={asset} onChange={setAsset} />
                 <Field label="Uma referência para encontrar o local (opcional)">
                   <input
@@ -578,19 +600,21 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
             )}
             {step === 2 && (
               <div className="dem-step-content">
-                <h3>2. Identifique o serviço</h3>
+                <h3 ref={stepHeading} tabIndex={-1}><Wrench size={22} aria-hidden="true" /> Descreva a manutenção</h3>
+                <p>Selecione a equipe, descreva o problema e indique sua criticidade.</p>
                 <fieldset className="dem-team-options">
                   <legend>Qual equipe deve atender?</legend>
-                  {(Object.keys(TEAMS) as Team[]).map((key) => (
-                    <label key={key} className={team === key ? "selected" : ""}>
+                  {(Object.keys(TEAMS) as Team[]).map((key) => {
+                    const Icon = TEAM_ICONS[key];
+                    return <label key={key} className={team === key ? "selected" : ""}>
+                      <Icon className="dem-team-symbol" size={23} strokeWidth={1.7} aria-hidden="true" />
                       <input type="radio" name="team" required checked={team === key} onChange={() => setTeam(key)} />
                       <span><strong>{TEAMS[key]}</strong><small>{{civil:"Pintura, portas, pisos e alvenaria",hidraulica:"Vazamentos, torneiras e instalações de água",eletrica:"Iluminação, tomadas e instalações elétricas"}[key]}</small></span>
-                    </label>
-                  ))}
+                    </label>;
+                  })}
                 </fieldset>
-                <Field label="Qual é o problema?">
+                <Field label="Título do problema" hint="Resuma a solicitação em uma frase.">
                   <input
-                    autoFocus
                     required
                     minLength={3}
                     maxLength={180}
@@ -600,7 +624,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
                   />
                 </Field>
                 <Field
-                  label="Explique com um pouco mais de detalhe"
+                  label="Descrição da solicitação"
                   hint="Conte o que você percebeu e desde quando acontece."
                 >
                   <textarea
@@ -616,7 +640,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
                 <fieldset className="dem-priority-options">
                   <legend>Qual é a urgência?</legend>
                   {(Object.keys(PRIORITIES) as Priority[]).map((p) => (
-                    <label className={priority === p ? "selected" : ""} key={p}>
+                    <label data-priority={p} className={priority === p ? "selected" : ""} key={p}>
                       <input
                         type="radio"
                         name="priority"
@@ -627,63 +651,49 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
                       <div>
                         <strong>
                           {PRIORITIES[p].label}
-                          <span>{PRIORITIES[p].days} dia(s)</span>
+                          <span>Até {PRIORITIES[p].days} {PRIORITIES[p].days === 1 ? "dia" : "dias"}</span>
                         </strong>
                         <p>{PRIORITIES[p].description}</p>
                       </div>
                     </label>
                   ))}
                 </fieldset>
-                <small className="dem-help">
-                  Os prazos são contados em dias corridos. Em risco imediato à segurança, acione
-                  também a equipe de emergência da unidade.
+                <small className="dem-help dem-safety-note">
+                  <AlertCircle size={16} aria-hidden="true" /><span>Os prazos são contados em dias corridos. Em risco imediato à segurança, acione
+                  também a equipe de emergência da unidade.</span>
                 </small>
               </div>
             )}
             {step === 3 && (
               <div className="dem-step-content">
-                <h3>3. Está tudo certo?</h3>
-                <dl className="dem-review">
-                  <div>
-                    <dt>Solicitante</dt>
-                    <dd>
-                      {me.name}
-                      <small>{me.email}</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Local</dt>
-                    <dd>
-                      {locationText(asset, assets)}
-                      {reference && <small>{reference}</small>}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Equipe de atendimento</dt><dd>{team ? TEAMS[team] : "A classificar"}</dd>
-                  </div>
-                  <div>
-                    <dt>Problema</dt>
-                    <dd>{title}</dd>
-                  </div>
-                  <div>
-                    <dt>Descrição</dt>
-                    <dd className="dem-prewrap">{description}</dd>
-                  </div>
-                  <div>
-                    <dt>Criticidade</dt>
-                    <dd>
-                      <PriorityBadge value={priority} /> · até {PRIORITIES[priority].days} dia(s)
-                      corridos após a abertura
-                    </dd>
-                  </div>
-                </dl>
+                <h3 ref={stepHeading} tabIndex={-1}><ClipboardPlus size={22} aria-hidden="true" /> Confira sua solicitação</h3>
+                <p>Revise os dados antes de enviar. Se precisar, volte à etapa correspondente para corrigir.</p>
+                <div className="dem-review-sections">
+                  <section className="dem-review-group" aria-label="Identificação e localização">
+                    <header><h4>Identificação e localização</h4><button type="button" disabled={busy} onClick={() => setStep(1)}><Pencil size={15} aria-hidden="true" /> Editar local</button></header>
+                    <dl className="dem-review">
+                      <div><dt><UserRound size={15} aria-hidden="true" /> Solicitante</dt><dd>{me.name}{me.email && <small>{me.email}</small>}</dd></div>
+                      <div><dt><MapPin size={15} aria-hidden="true" /> Local do atendimento</dt><dd>{locationText(asset, assets) || "Local selecionado"}{reference && <small>{reference}</small>}</dd></div>
+                    </dl>
+                  </section>
+                  <section className="dem-review-group" aria-label="Detalhes do serviço">
+                    <header><h4>Detalhes do serviço</h4><button type="button" disabled={busy} onClick={() => setStep(2)}><Pencil size={15} aria-hidden="true" /> Editar serviço</button></header>
+                    <dl className="dem-review">
+                      <div><dt><Wrench size={15} aria-hidden="true" /> Equipe responsável</dt><dd>{team ? TEAMS[team] : "A classificar"}</dd></div>
+                      <div><dt><AlertCircle size={15} aria-hidden="true" /> Criticidade</dt><dd><PriorityBadge value={priority} /><small>Até {PRIORITIES[priority].days} {PRIORITIES[priority].days === 1 ? "dia corrido" : "dias corridos"} após a abertura</small></dd></div>
+                      <div className="dem-review-wide"><dt><FileText size={15} aria-hidden="true" /> Problema</dt><dd>{title}</dd></div>
+                      <div className="dem-review-wide"><dt><MessageSquare size={15} aria-hidden="true" /> Descrição</dt><dd className="dem-prewrap">{description}</dd></div>
+                    </dl>
+                  </section>
+                </div>
+                <p className="dem-review-confirm-note"><ShieldCheck size={18} aria-hidden="true" /> Ao enviar, sua solicitação será registrada e ficará disponível em Meus chamados.</p>
               </div>
             )}
             <div className="dem-wizard-footer">
-              <span>Etapa {step} de 3</span>
-              <button className="dem-btn" disabled={busy || (step === 1 && !asset) || (step === 2 && !team)}>
+              <div className="dem-progress-caption"><span>Etapa {step} de 3</span><span className="dem-progress-track" aria-hidden="true"><i style={{width: (step / 3 * 100) + "%"}} /></span></div>
+              <button type="submit" className="dem-btn" disabled={busy || (step === 1 && !asset) || (step === 2 && !team)} aria-busy={busy}>
                 {busy ? "Enviando…" : step === 3 ? "Enviar chamado" : "Continuar"}
-                {step === 3 ? <Send size={18} /> : <ArrowRight size={18} />}
+                {busy ? <Loader2 size={18} className="dem-access-spinner" aria-hidden="true" /> : step === 3 ? <Send size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
               </button>
             </div>
           </form>

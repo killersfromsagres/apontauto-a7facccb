@@ -73,7 +73,7 @@ export function TicketDetail({
   }
   return (
     <Modal title={osLabel(ticket.number)} close={close} light={!admin}>
-      <div className="dem-ticket-heading">
+      <div className="dem-ticket-heading" data-status={ticket.status}>
         <PriorityBadge value={ticket.priority} />
         <StatusBadge ticket={ticket} />
         <h3>{ticket.title}</h3>
@@ -280,7 +280,9 @@ export function TicketDetail({
       )}
       <section className="dem-section-form">
         <h3>Acompanhamento do chamado</h3>
+        {events.isPending && <p role="status">Carregando histórico…</p>}
         {events.isError && <p role="alert">Não foi possível carregar o histórico.</p>}
+        {events.isSuccess && !events.data?.length && <p>Nenhuma movimentação registrada.</p>}
         <ol className="dem-timeline">
           {events.data?.map((ev) => (
             <li key={ev.id}>
