@@ -309,7 +309,7 @@ function AuthenticatedClientPortal({ session, onLogout }: { session: Session; on
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" className="dem-profile-trigger" aria-label="Menu do usuário" title="Menu do usuário">
-              <UserRound size={22} aria-hidden="true" />
+              <UserRound size={31} strokeWidth={1.6} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={12} className="dem-profile-menu">

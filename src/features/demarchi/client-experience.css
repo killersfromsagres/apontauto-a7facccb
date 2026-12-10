@@ -270,3 +270,58 @@ main.dem-client .dem-ticket-filter[aria-pressed="true"]::after {
   main.dem-client .dem-ticket-filter > .dem-filter-icon svg { width:17px; height:17px; }
   main.dem-client .dem-ticket-filter[data-category] > .dem-filter-count { padding:3px 6px; font-size:11px; }
 }
+
+/* Quiet premium interactions: color/light feedback, never positional movement. */
+main.dem-client.dem-client-signed-in .dem-client-header {
+  grid-template-columns: 56px minmax(0,1fr) 56px;
+}
+main.dem-client.dem-client-signed-in .dem-profile-trigger {
+  width:56px; height:56px; border-radius:50%;
+  align-self:center; padding:0;
+  border:1px solid #bdddf457;
+  background:linear-gradient(145deg,#b6dfff20,#6ba9d113);
+  box-shadow:inset 0 1px #e0f3ff26;
+  color:#f1f8ff;
+  transition:color .18s ease,border-color .18s ease,background-color .18s ease;
+}
+main.dem-client.dem-client-signed-in .dem-profile-trigger > svg {
+  width:31px; height:31px; display:block; flex:none;
+}
+main.dem-client.dem-client-signed-in .dem-profile-trigger:hover,
+main.dem-client.dem-client-signed-in .dem-profile-trigger[data-state="open"] {
+  background:linear-gradient(145deg,#b6dfff29,#6ba9d11c);
+  border:1px solid #a8dcf4a6; color:#fff;
+  box-shadow:inset 0 1px #e0f3ff35;
+}
+main.dem-client.dem-client-signed-in .dem-profile-trigger:focus-visible { border-radius:50%; outline-offset:4px; }
+.dem-profile-menu { border-radius:15px; padding:7px; background:#183047; }
+.dem-profile-menu .dem-profile-menu-identity { padding:13px 12px; }
+.dem-profile-menu .dem-profile-menu-item { min-height:42px; align-items:center; }
+/* More visible reflections on the right edge, without crossing the label at full opacity. */
+main.dem-client .dem-ticket-filter > .dem-filter-waves { opacity:.92; }
+main.dem-client .dem-ticket-filter::before {
+  background:linear-gradient(177deg,#ffffff17,transparent);
+}
+main.dem-client .dem-ticket-filter > .dem-filter-label,
+main.dem-client .dem-ticket-filter > .dem-filter-count { text-shadow:0 1px 3px #08121d70; }
+/* Guard against other shared hover utilities. Target UI controls and their
+   ordinary children, not decorative animated SVG paths or positioned wrappers. */
+.dem-client :is(button,a,input,select,textarea,label,[role="button"],[role="menuitem"]),
+.dem-profile-menu [role="menuitem"] {
+  transition-property:color,background-color,border-color,box-shadow,opacity !important;
+}
+.dem-client :is(button,a,input,select,textarea,label,[role="button"],[role="menuitem"]):is(:hover,:active),
+.dem-profile-menu [role="menuitem"]:is(:hover,:active) {
+  transform:none !important; translate:none !important; scale:none !important; rotate:none !important;
+  filter:none !important;
+}
+.dem-client :is(button,a,label,[role="button"]):is(:hover,:active) :is(span,strong,small,div,svg):not(.dem-access-spinner):not(.dem-filter-waves):not(.dem-call-waves):not(.pulsar-pulse-overlay),
+.dem-profile-menu [role="menuitem"]:is(:hover,:active) :is(span,strong,small,svg) {
+  transform:none !important; translate:none !important; scale:none !important; rotate:none !important;
+  filter:none !important;
+}
+@media(max-width:480px) {
+  main.dem-client.dem-client-signed-in .dem-client-header { grid-template-columns:46px minmax(0,1fr) 46px; gap:4px; }
+  main.dem-client.dem-client-signed-in .dem-profile-trigger { width:46px; height:46px; }
+  main.dem-client.dem-client-signed-in .dem-profile-trigger > svg { width:27px; height:27px; }
+}
