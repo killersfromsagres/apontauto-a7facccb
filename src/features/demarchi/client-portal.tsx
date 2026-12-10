@@ -237,7 +237,7 @@ export function ClientPortal() {
                       setLoginId(e.target.value);
                       setLoginError("");
                     }}
-                    placeholder="Ex.: Sherwin001234 ou SherwinAdmin"
+                    placeholder="Ex.: Sherwin0123"
                     aria-invalid={!!loginError}
                     aria-describedby={loginError ? "dem-login-error" : undefined}
                   />
