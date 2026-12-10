@@ -45,6 +45,7 @@ import { AssetPicker, dateLabel, Field, PriorityBadge, StatusBadge } from "./com
 import { TicketDetail } from "./components/ticket-detail";
 import { ClientPasswordGate } from "./components/client-password-gate";
 import { InactiveAccessNotice } from "./components/inactive-access-notice";
+import { ClientCallWaves } from "./components/client-call-waves";
 import "./demarchi.css";
 import "./demarchi-premium.css";
 
@@ -453,6 +454,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
         <>
           <div className="dem-client-actions">
             <button type="button" className="dem-new-call" onClick={openNew}>
+              <ClientCallWaves />
               <span className="dem-new-call-icon">
                 <ClipboardPlus size={28} strokeWidth={1.8} aria-hidden="true" />
               </span>

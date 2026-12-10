@@ -227,13 +227,17 @@ main.dem-client .dem-new-call {
   box-shadow: inset 0 0 22px rgba(103,197,255,.25),inset 0 1px 0 #d6f4ff55,0 12px 30px #03182d4d;
   transition: border-color .18s ease,box-shadow .18s ease;
 }
-main.dem-client .dem-new-call::before,main.dem-client .dem-new-call::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: url("/facilities-aero-wave.svg") center / 155% 155% no-repeat; opacity: .83;
-  animation: dem-aero-drift 14s ease-in-out infinite alternate;
+/* The SVG curves morph independently; no sliding background textures. */
+main.dem-client .dem-new-call > .dem-call-waves {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  display: block;
 }
-main.dem-client .dem-new-call::after { opacity: .45; background-size: 190% 170%; animation: dem-aero-drift 20s ease-in-out -8s infinite alternate-reverse; }
-@keyframes dem-aero-drift { 0% { background-position: 16% 54%; } 100% { background-position: 83% 44%; } }
 main.dem-client .dem-new-call:hover { transform: none; border-color: #d0f1ff; box-shadow: inset 0 0 24px rgba(125,210,255,.36),0 12px 30px #03182d4d; }
 main.dem-client .dem-new-call > span { flex: 0 0 auto; display: grid; place-items: center; padding: 0; }
 main.dem-client .dem-new-call-icon { width: clamp(50px,6vw,79px); height: clamp(50px,6vw,79px); border: 1px solid #c1eaff66; border-radius: 20px; background: linear-gradient(145deg,#b3e5ff33,#6fb9f044); box-shadow: inset 0 1px 1px #e4f8ff44; }
@@ -332,9 +336,6 @@ main.dem-client .dem-access-legal a:hover { color: white; text-decoration: under
   main.dem-client .dem-access-legal a { padding-inline: 9px; font-size: 11px; }
   main.dem-client .dem-new-call { gap: 10px; padding: 17px; }
   main.dem-client .dem-new-call strong { font-size: 19px; }
-}
-@media(prefers-reduced-motion: reduce) {
-  main.dem-client .dem-new-call::before,main.dem-client .dem-new-call::after { animation: none; background-position: center; }
 }
 
 /* Pulsar One horizontal identity */
