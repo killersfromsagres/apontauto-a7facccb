@@ -1,5 +1,4 @@
 import { lazy,Suspense,useEffect,useMemo,useRef,useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { useQuery,useQueryClient } from "@tanstack/react-query";
 import { Activity,ArrowRight,BarChart3,Car,CheckCircle2,ClipboardList,Clock3,FileText,History,KeyRound,LayoutDashboard,LogOut,Menu,Package,RefreshCw,Search,ShieldCheck,Star,UserRound,Users,X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
 import { loadAssets,loadTickets,loadPeople,loadWorklogs } from "./api";
 import { isClosed,locationIndex,matchesOsNumber,osLabel,STATUSES,TEAMS,teamLabel,dueState,type DemTicket,type DemAsset } from "./domain";
-import { currentRating,loadRatings,useOpsRole,type OpsRole,type Rating } from "./operations-api";
+import { currentRating,loadRatings,type OpsRole,type Rating } from "./operations-api";
 import { dateLabel,PriorityBadge,StatusBadge } from "./components/shared";
 import { TicketDetail } from "./components/ticket-detail";
 import { OperationsResources,OperationsAccounts } from "./components/operations-resources";
@@ -21,19 +20,7 @@ type Tab=typeof tabs[number]["key"];
 const localDay=(v:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));
 const normal=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const EMPTY:never[]=[];
-export function OperationsPortal(){
- const [session,setSession]=useState<Session|null|undefined>(undefined),[login,setLogin]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const qc=useQueryClient();
- useEffect(()=>{let alive=true;const {data}=supabase.auth.onAuthStateChange((event,next)=>{if(event==="SIGNED_OUT")qc.removeQueries({queryKey:["demarchi"]});if(alive)setSession(next);});void supabase.auth.getSession().then(({data})=>{if(alive)setSession(data.session);});return()=>{alive=false;data.subscription.unsubscribe();};},[qc]);
- const role=useOpsRole(session?.user.id);
- async function enter(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError("");try{const email=login.trim().toLowerCase()==="admin"?"admin@apontauto.local":login.trim();const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setPassword("");}catch{setError("Não foi possível entrar. Confira o login e a senha.");}finally{setBusy(false);}}
- async function leave(){const {error}=await supabase.auth.signOut();if(error)toast.error("Não foi possível sair.");else{setPassword("");setError("");}}
- if(session===undefined||(session&&role.isPending))return <main className="dem-ops-app dem-ops-login"><div className="dem-ops-login-card" role="status"><PulsarPulseLogo/><p>Verificando acesso à gestão operacional…</p></div></main>;
- if(!session)return <main className="dem-ops-app dem-ops-login"><section className="dem-ops-login-card"><PulsarPulseLogo/><div className="dem-ops-eyebrow"><ShieldCheck size={16}/> ACESSO RESTRITO</div><h1>Gestão operacional</h1><p>Central de manutenção · Sherwin-Williams - Demarchi</p><form onSubmit={enter}><label>Login<input autoComplete="username" required value={login} onChange={e=>setLogin(e.target.value)} placeholder="Admin ou e-mail corporativo"/></label><label>Senha<input autoComplete="current-password" required type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha"/></label>{error&&<p role="alert" className="dem-ops-error">{error}</p>}<button className="dem-ops-primary" disabled={busy}>{busy?"Entrando…":"Acessar gestão"} <ArrowRight size={18}/></button></form><a href="/cliente">Portal do cliente</a></section></main>;
- if(role.isError||!role.data)return <main className="dem-ops-app dem-ops-login"><section className="dem-ops-login-card"><ShieldCheck size={40}/><h1>{role.isError?"Não foi possível verificar o acesso":"Acesso não autorizado"}</h1><p>Somente contas autorizadas pelo titular podem utilizar esta área.</p>{role.isError&&<button className="dem-ops-primary" onClick={()=>void role.refetch()}>Tentar novamente</button>}<button className="dem-ops-primary" onClick={()=>void leave()}>Voltar ao login</button></section></main>;
- return <OperationsWorkspace key={session.user.id} uid={session.user.id} role={role.data} logout={leave}/>;
-}
-function OperationsWorkspace({uid,role,logout}:{uid:string;role:OpsRole;logout:()=>Promise<void>}){
+export function OperationsWorkspace({uid,role,logout}:{uid:string;role:OpsRole;logout:()=>Promise<void>}){
  const owner=role==="owner",qc=useQueryClient();
  const [tab,setTab]=useState<Tab>("overview"),[navOpen,setNavOpen]=useState(false),[connection,setConnection]=useState("CONNECTING"),[selected,setSelected]=useState<string|null>(null);
  const prefix=useMemo(()=>["demarchi","ops",uid],[uid]);

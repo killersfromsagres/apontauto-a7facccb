@@ -1,7 +1,8 @@
 import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { useQuery } from "@tanstack/react-query";
-import { currentRating, loadRatings } from "./operations-api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { currentRating, loadRatings, useOpsRole } from "./operations-api";
+import { portalLoginIdentity, isClientPortalIdentity } from "./portal-login";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -35,7 +36,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { PulsarPulseLogo } from "@/components/pulsar-pulse-logo";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { clientAuthIdentity, displayClientId, isClientId } from "../../../supabase/functions/_shared/demarchi-login";
+import { displayClientId, isClientId } from "../../../supabase/functions/_shared/demarchi-login";
 import { createTicket } from "./api";
 import {
   PRIORITIES,
@@ -63,6 +64,7 @@ import "./client-experience.css";
 
 const TicketDetail = lazy(() => import("./components/ticket-detail").then(m => ({ default: m.TicketDetail })));
 const ClientAssetPicker = memo(AssetPicker);
+const OperationsWorkspace = lazy(() => import("./operations-portal").then(m => ({default:m.OperationsWorkspace})));
 
 /** Keep the operation label and its pin centered on the same axis as the original logo. */
 const ClientBrand = memo(function ClientBrand({ login = false }: { login?: boolean }) {
@@ -79,6 +81,7 @@ const ClientBrand = memo(function ClientBrand({ login = false }: { login?: boole
 
 export function ClientPortal() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const qc = useQueryClient();
   const [inactiveLogin, setInactiveLogin] = useState(false);
   // Pause decorative CSS animation clocks when this document is not visible.
   useEffect(() => {
@@ -109,7 +112,7 @@ export function ClientPortal() {
     setLogging(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: clientAuthIdentity(loginId),
+        email: portalLoginIdentity(loginId),
         password,
       });
       if (error) throw error;
@@ -134,12 +137,14 @@ export function ClientPortal() {
     }
   }
   const portalEmail = session?.user.email || "";
-  const usesEmailLogin = !!session?.user.app_metadata?.demarchi_portal && !portalEmail.toLowerCase().endsWith("@cliente.demarchi.local");
+  const managementSession = !!session && !isClientPortalIdentity(portalEmail, session.user.app_metadata);
+  const managementRole = useOpsRole(managementSession ? session?.user.id : null);
+  const authorizedRole = managementRole.data === "owner" || managementRole.data === "manager" ? managementRole.data : null;
   async function logout() {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      if (usesEmailLogin) { window.location.assign("/auth"); return; }
+      qc.removeQueries({ queryKey: ["demarchi"] });
       setLoginId("");
       setPassword("");
       setShowPassword(false);
@@ -152,7 +157,7 @@ export function ClientPortal() {
     const identity = session?.user.email?.split("@")[0] || "";
     const { error } = await supabase.auth.signOut({ scope: "global" });
     if (error) throw error;
-    if (usesEmailLogin) { window.location.assign("/auth"); return; }
+    qc.removeQueries({ queryKey: ["demarchi"] });
     setLoginId(isClientId(identity) ? displayClientId(identity) : loginId);
     setPassword("");
     setShowPassword(false);
@@ -166,6 +171,20 @@ export function ClientPortal() {
         </div>
       </main>
     );
+  if (session && managementSession) {
+    // The URL remains /cliente. Load management UI only after a fresh server-side role check.
+    if (managementRole.isFetchedAfterMount && !managementRole.isError && authorizedRole) {
+      return <Suspense fallback={<main className="dem-app dem-client dem-client-auth"><div className="dem-loading" role="status">Preparando ambiente administrativo…</div></main>}>
+        <OperationsWorkspace key={session.user.id} uid={session.user.id} role={authorizedRole} logout={logout} />
+      </Suspense>;
+    }
+    return <main className="dem-app dem-client dem-client-auth"><section className="dem-access-shell"><div className="dem-access-card">
+      <ClientBrand login />
+      {managementRole.isError ? <><h1>Não foi possível verificar o acesso</h1><p role="alert">Tente novamente para consultar suas permissões.</p><button type="button" className="dem-access-submit" onClick={() => void managementRole.refetch()}>Tentar novamente</button><button type="button" className="dem-back" onClick={() => void logout()}>Voltar ao login</button></> :
+        !managementRole.isFetchedAfterMount || managementRole.isPending ? <div className="dem-loading" role="status"><Loader2 size={22} className="dem-access-spinner" aria-hidden="true"/> Verificando permissões…</div> :
+        <><h1>Acesso não autorizado</h1><p>Esta conta não possui autorização para este ambiente.</p><button type="button" className="dem-access-submit" onClick={() => void logout()}>Voltar ao login</button></>}
+    </div></section></main>;
+  }
   if (!session && inactiveLogin) return (
     <main className="dem-app dem-client dem-client-signed-in dem-client-inactive-view">
       <header className="dem-client-header">
@@ -194,12 +213,12 @@ export function ClientPortal() {
               <h1 id="dem-access-title">Bem-vindo de volta.</h1>
               <p className="dem-access-subtitle">
                 <strong>Central de Serviços e Manutenção</strong>
-                <span>Acesse sua conta para abrir e acompanhar chamados da unidade.</span>
+                <span>Acesse a central de manutenção com seu ID ou login autorizado.</span>
               </p>
             </header>
             <form className="dem-access-form" onSubmit={login}>
               <label className="dem-access-field" htmlFor="dem-client-id">
-                <span className="dem-client-field-label">ID de acesso</span>
+                <span className="dem-client-field-label">ID de acesso ou login</span>
                 <div className="dem-access-input">
                   <UserRound size={22} aria-hidden="true" />
                   <i className="dem-input-divider" aria-hidden="true" />
@@ -212,15 +231,13 @@ export function ClientPortal() {
                     autoCorrect="off"
                     spellCheck={false}
                     required
-                    minLength={8}
-                    maxLength={40}
-                    pattern="[Ss][Hh][Ee][Rr][Ww][Ii][Nn][0-9]{1,33}"
+                    maxLength={254}
                     value={loginId}
                     onChange={(e) => {
                       setLoginId(e.target.value);
                       setLoginError("");
                     }}
-                    placeholder="Ex.: Sherwin001234"
+                    placeholder="Ex.: Sherwin001234 ou SherwinAdmin"
                     aria-invalid={!!loginError}
                     aria-describedby={loginError ? "dem-login-error" : undefined}
                   />
