@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import {
@@ -51,7 +51,6 @@ import {
 } from "./domain";
 import { useDemarchi } from "./use-demarchi";
 import { AssetPicker, dateLabel, Field, PriorityBadge, StatusBadge } from "./components/shared";
-import { TicketDetail } from "./components/ticket-detail";
 import { ClientPasswordGate } from "./components/client-password-gate";
 import { InactiveAccessNotice } from "./components/inactive-access-notice";
 import { ClientCallWaves } from "./components/client-call-waves";
@@ -59,8 +58,11 @@ import "./demarchi.css";
 import "./demarchi-premium.css";
 import "./client-experience.css";
 
+const TicketDetail = lazy(() => import("./components/ticket-detail").then(m => ({ default: m.TicketDetail })));
+const ClientAssetPicker = memo(AssetPicker);
+
 /** Keep the operation label and its pin centered on the same axis as the original logo. */
-function ClientBrand({ login = false }: { login?: boolean }) {
+const ClientBrand = memo(function ClientBrand({ login = false }: { login?: boolean }) {
   return (
     <div className={`dem-client-brand-lockup ${login ? "dem-access-brand" : "dem-facilities-brand-name"}`}>
       <PulsarPulseLogo className={login ? "dem-access-logo" : "dem-facilities-wordmark"} />
@@ -70,11 +72,22 @@ function ClientBrand({ login = false }: { login?: boolean }) {
       </small>
     </div>
   );
-}
+});
 
 export function ClientPortal() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [inactiveLogin, setInactiveLogin] = useState(false);
+  // Pause decorative CSS animation clocks when this document is not visible.
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => root.classList.toggle("dem-client-page-hidden", document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      root.classList.remove("dem-client-page-hidden");
+    };
+  }, []);
   const [loginId, setLoginId] = useState(""),
     [password, setPassword] = useState(""),
     [logging, setLogging] = useState(false),
@@ -321,10 +334,36 @@ const CLIENT_TICKET_SECTIONS = [
   { key: "canceled", label: "Cancelados", Icon: XCircle, empty: "Nenhum chamado cancelado.", detail: "Chamados cancelados ficam separados do atendimento ativo." },
 ] as const;
 
+const ClientTicketCard = memo(function ClientTicketCard({ t, location, category, onSelect }: { t: DemTicket; location: string; category: ClientTicketGroup; onSelect: (id: string) => void }) {
+  return (
+    <button type="button" className="dem-client-ticket" data-status={t.status} onClick={() => onSelect(t.id)}>
+                  <div>
+                    <small className="dem-client-os"><span>OS</span><strong>{protocol(t.number)}</strong></small>
+                    <StatusBadge ticket={t} />
+                  </div>
+                  <h3>{t.title}</h3>
+                  <p>
+                    <MapPin size={15} />
+                    {location || "Local não identificado"}
+                  </p>
+                  <div className="dem-ticket-meta">
+                    <PriorityBadge value={t.priority} />
+                    <span>{teamLabel(t.team)}</span>
+                  </div>
+                  <footer>
+                    <CalendarDays size={19} aria-hidden="true" />
+                    <span className="dem-ticket-deadline">{category === "open" ? "Prazo:" : "Prazo original:"} {dateLabel(t.deadline)}</span>
+                    <span className="dem-ticket-arrow"><ArrowRight size={19} aria-hidden="true" /></span>
+                  </footer>
+                </button>
+  );
+});
+
 function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof useDemarchi>; onLeave: () => Promise<void>; leaving: boolean }) {
   const [category, setCategory] = useState<ClientTicketGroup>("open");
   const [visibleCount, setVisibleCount] = useState(CLIENT_TICKET_PAGE_SIZE);
   const [ticketSearch, setTicketSearch] = useState("");
+  const deferredSearch = useDeferredValue(ticketSearch);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const submitting = useRef(false);
   const [view, setView] = useState<"list" | "new">("list"),
@@ -339,6 +378,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
     [busy, setBusy] = useState(false),
     [selected, setSelected] = useState<string | null>(null),
     [success, setSuccess] = useState<DemTicket | null>(null);
+  const closeTicket = useCallback(() => setSelected(null), []);
   const assets = data.assets.data || [],
     me = data.me.data;
   const tickets = useMemo(() => (data.tickets.data || []).slice().sort(compareTickets), [data.tickets.data]);
@@ -346,8 +386,10 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
   const groups = useMemo(() => groupClientTickets(tickets), [tickets]);
   const active = groups.open;
   const currentSection = CLIENT_TICKET_SECTIONS.find((item) => item.key === category)!;
-  const query = ticketSearch.trim().toLocaleLowerCase("pt-BR");
-  const currentTickets = groups[category].filter(t => !query || [protocol(t.number), "OS " + protocol(t.number), t.title, locations.get(t.asset_id), teamLabel(t.team)].join(" ").toLocaleLowerCase("pt-BR").includes(query));
+  const searchIndex = useMemo(() => new Map(tickets.map(t => [t.id, [protocol(t.number), "OS " + protocol(t.number), t.title, locations.get(t.asset_id), teamLabel(t.team)].join(" ").toLocaleLowerCase("pt-BR")])), [tickets, locations]);
+  const query = deferredSearch.trim().toLocaleLowerCase("pt-BR");
+  const currentTickets = useMemo(() => query ? groups[category].filter(t => searchIndex.get(t.id)?.includes(query)) : groups[category], [groups, category, query, searchIndex]);
+  const selectedTicket = useMemo(() => selected ? tickets.find(t => t.id === selected) : undefined, [selected, tickets]);
   useEffect(() => {
     if (view === "new") stepHeading.current?.focus({ preventScroll: true });
   }, [view, step]);
@@ -515,7 +557,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
               </button>
             ))}
           </div>
-          <section id="dem-client-filtered-tickets" className="dem-client-filter-panel" aria-label={currentSection.label}>
+          <section id="dem-client-filtered-tickets" className="dem-client-filter-panel" aria-label={currentSection.label} aria-busy={ticketSearch !== deferredSearch}>
             <div className="dem-client-filter-heading">
               <h3>{currentSection.label}</h3>
               <span role="status">{currentTickets.length} {currentTickets.length === 1 ? "chamado" : "chamados"}</span>
@@ -529,26 +571,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
           ) : (
             <div className="dem-client-tickets">
               {currentTickets.slice(0, visibleCount).map((t) => (
-                <button type="button" className="dem-client-ticket" data-status={t.status} key={t.id} onClick={() => setSelected(t.id)}>
-                  <div>
-                    <small className="dem-client-os"><span>OS</span><strong>{protocol(t.number)}</strong></small>
-                    <StatusBadge ticket={t} />
-                  </div>
-                  <h3>{t.title}</h3>
-                  <p>
-                    <MapPin size={15} />
-                    {locations.get(t.asset_id) || "Local não identificado"}
-                  </p>
-                  <div className="dem-ticket-meta">
-                    <PriorityBadge value={t.priority} />
-                    <span>{teamLabel(t.team)}</span>
-                  </div>
-                  <footer>
-                    <CalendarDays size={19} aria-hidden="true" />
-                    <span className="dem-ticket-deadline">{category === "open" ? "Prazo:" : "Prazo original:"} {dateLabel(t.deadline)}</span>
-                    <span className="dem-ticket-arrow"><ArrowRight size={19} aria-hidden="true" /></span>
-                  </footer>
-                </button>
+                <ClientTicketCard key={t.id} t={t} location={locations.get(t.asset_id) || ""} category={category} onSelect={setSelected} />
               ))}
             </div>
           )}
@@ -587,7 +610,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
               <div className="dem-step-content">
                 <h3 ref={stepHeading} tabIndex={-1}><MapPin size={22} aria-hidden="true" /> Onde será o atendimento?</h3>
                 <p>Busque uma localização cadastrada ou selecione prédio, andar e ambiente.</p>
-                <AssetPicker assets={assets} value={asset} onChange={setAsset} />
+                <ClientAssetPicker assets={assets} value={asset} onChange={setAsset} />
                 <Field label="Uma referência para encontrar o local (opcional)">
                   <input
                     value={reference}
@@ -699,14 +722,10 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
           </form>
         </section>
       )}
-      {selected && tickets.find((t) => t.id === selected) && (
-        <TicketDetail
-          key={selected}
-          ticket={tickets.find((t) => t.id === selected)!}
-          assets={assets}
-          close={() => setSelected(null)}
-          refresh={data.refresh}
-        />
+      {selectedTicket && (
+        <Suspense fallback={<div className="dem-client-detail-loading" role="status"><Loader2 size={18} className="dem-access-spinner" aria-hidden="true" /> Carregando detalhes… <button type="button" onClick={closeTicket}>Cancelar</button></div>}>
+          <TicketDetail key={selectedTicket.id} ticket={selectedTicket} assets={assets} close={closeTicket} refresh={data.refresh} />
+        </Suspense>
       )}
     </div>
   );

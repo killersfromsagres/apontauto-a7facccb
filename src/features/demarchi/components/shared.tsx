@@ -15,16 +15,11 @@ import {
 
 export const today = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+const dateOptions = { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" } as const;
+const shortDate = new Intl.DateTimeFormat("pt-BR", dateOptions);
+const fullDate = new Intl.DateTimeFormat("pt-BR", { ...dateOptions, hour: "2-digit", minute: "2-digit" });
 export const dateLabel = (value: string | null, time = false) =>
-  value
-    ? new Intl.DateTimeFormat("pt-BR", {
-        timeZone: "America/Sao_Paulo",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        ...(time ? ({ hour: "2-digit", minute: "2-digit" } as const) : {}),
-      }).format(new Date(value.length === 10 ? value + "T12:00:00-03:00" : value))
-    : "—";
+  value ? (time ? fullDate : shortDate).format(new Date(value.length === 10 ? value + "T12:00:00-03:00" : value)) : "—";
 export function Field({
   label,
   hint,
@@ -155,7 +150,7 @@ export function AssetPicker({
   allowPlant?: boolean;
 }) {
   const [search, setSearch] = useState("");
-  const path = assetPath(value, assets);
+  const path = useMemo(() => assetPath(value, assets), [value, assets]);
   const plant = assets.find((a) => a.kind === "planta");
   const wholePlant = allowPlant && value === plant?.id;
   const [building, setBuilding] = useState(path.find((a) => a.kind === "predio")?.id || "");
@@ -177,22 +172,21 @@ export function AssetPicker({
   }, [assets]);
   const locations = useMemo(() => locationIndex(assets), [assets]);
   const normalized = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const buildings = active
-    .filter((a) => a.kind === "predio")
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
-  const floors = active.filter((a) => a.parent_id === building && a.kind === "andar");
-  const rooms = active.filter((a) => a.parent_id === floor && a.kind === "ambiente");
-  const equipment = active.filter((a) => a.parent_id === room && a.kind === "equipamento");
-  const results =
-    search.trim().length >= 2
-      ? active
-          .filter(
-            (a) =>
-              (allowPlant || a.kind !== "planta") &&
-              normalized(`${locations.get(a.id)} ${a.code}`).includes(normalized(search)),
-          )
-          .slice(0, 20)
-      : [];
+  const buildings = useMemo(() => active.filter(a => a.kind === "predio").sort((a,b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true })), [active]);
+  const floors = useMemo(() => active.filter(a => a.parent_id === building && a.kind === "andar"), [active, building]);
+  const rooms = useMemo(() => active.filter(a => a.parent_id === floor && a.kind === "ambiente"), [active, floor]);
+  const equipment = useMemo(() => active.filter(a => a.parent_id === room && a.kind === "equipamento"), [active, room]);
+  const searchIndex = useMemo(() => active.map(a => ({ asset:a, text:normalized(`${locations.get(a.id)} ${a.code}`) })), [active, locations]);
+  const results = useMemo(() => {
+    const term = normalized(search);
+    if (search.trim().length < 2) return [];
+    const found: DemAsset[] = [];
+    for (const item of searchIndex) {
+      if ((allowPlant || item.asset.kind !== "planta") && item.text.includes(term)) found.push(item.asset);
+      if (found.length === 20) break;
+    }
+    return found;
+  }, [search, searchIndex, allowPlant]);
   function choose(id: string) {
     const p = assetPath(id, assets);
     setBuilding(p.find((a) => a.kind === "predio")?.id || "");

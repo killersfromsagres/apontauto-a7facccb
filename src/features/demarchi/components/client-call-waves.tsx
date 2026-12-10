@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 
 // Every keyframe uses the same two cubic Bézier segments, so native SVG
 // interpolates actual curves rather than translating a flat background image.
@@ -50,25 +50,37 @@ const WAVES = [
   },
 ] as const;
 
-export function ClientCallWaves() {
+export const ClientCallWaves = memo(function ClientCallWaves() {
   const gradientId = "dem-call-wave-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  // Native SMIL needs no frame-by-frame React state updates. Stop animation
-  // while the page is hidden and respect the user's reduced-motion preference.
+  const svgRef = useRef<SVGSVGElement>(null);
   const [moving, setMoving] = useState(false);
   useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setMoving(!preference.matches && !document.hidden);
+    let visible = true;
+    const sync = () => {
+      setMoving(!preference.matches);
+      // Native pause/resume preserves the curve phase, without React frame updates.
+      if (preference.matches || document.hidden || !visible) svg.pauseAnimations?.();
+      else svg.unpauseAnimations?.();
+    };
+    const observer = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); })
+      : null;
+    observer?.observe(svg);
     sync();
     preference.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
+      observer?.disconnect();
       preference.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
   }, []);
 
   return (
-    <svg className="dem-call-waves" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <svg ref={svgRef} className="dem-call-waves" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1000" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#88dcff" stopOpacity=".08" />
@@ -90,4 +102,4 @@ export function ClientCallWaves() {
       ))}
     </svg>
   );
-}
+});
