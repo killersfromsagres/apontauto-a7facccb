@@ -54,6 +54,7 @@ import { AssetPicker, dateLabel, Field, PriorityBadge, StatusBadge } from "./com
 import { ClientPasswordGate } from "./components/client-password-gate";
 import { InactiveAccessNotice } from "./components/inactive-access-notice";
 import { ClientCallWaves } from "./components/client-call-waves";
+import { ClientFilterWaves } from "./components/client-filter-waves";
 import "./demarchi.css";
 import "./demarchi-premium.css";
 import "./client-experience.css";
@@ -551,9 +552,10 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
                 aria-controls="dem-client-filtered-tickets"
                 onClick={() => changeCategory(key)}
               >
-                <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                <span>{label}</span>
-                <strong>{groups[key].length}</strong>
+                <ClientFilterWaves category={key} />
+                <span className="dem-filter-icon"><Icon size={19} strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="dem-filter-label">{label}</span>
+                <strong className="dem-filter-count">{groups[key].length}</strong>
               </button>
             ))}
           </div>
