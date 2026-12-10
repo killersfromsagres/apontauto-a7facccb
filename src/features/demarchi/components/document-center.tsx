@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SignaturePad } from "@/components/corretiva/signature-pad";
 import { downloadBlob } from "@/lib/download";
 import { loadTickets, loadAssets, loadPeople, loadWorklogs, ticketEvents } from "../api";
+import { loadRatings, loadEvidence, type Evidence } from "../operations-api";
 import { certificateEligible, MAX_DOCUMENT_TICKETS, validateDocumentSelection, type DocumentKind } from "../document-model";
 import { locationIndex, osLabel, matchesOsNumber, STATUSES, teamLabel, TEAMS, type DemTicket, type DemAsset, type DemPerson, type DemWorklog } from "../domain";
 import { Field, StatusBadge } from "./shared";
@@ -57,13 +58,16 @@ export function DocumentCenter({ tickets, assets, refresh }: {
       const finalTickets = fresh as DemTicket[];
       validateDocumentSelection(kind, finalTickets);
       const events = history ? Object.fromEntries(await Promise.all(finalTickets.map(async t => [t.id, await ticketEvents(t.id)] as const))) : {};
+      const ratings=(await loadRatings()).filter(r=>finalTickets.some(t=>t.id===r.ticket_id));
+      const evidence:Record<string,Evidence[]>={};let photoCount=0;
+      for(const ticket of finalTickets){const photos=await loadEvidence(ticket.id);photoCount+=photos.length;if(photoCount>24)throw new Error("Este documento contém mais de 24 fotos. Divida as OS em relatórios menores.");evidence[ticket.id]=photos;}
       const id = crypto.randomUUID();
       const { buildMaintenanceDocument } = await import("../document-pdf");
       const blob = await buildMaintenanceDocument({
         id, issuedAt: new Date().toISOString(), kind, tickets: finalTickets, assets: freshAssets,
         people: freshPeople, logs: freshLogs.filter(l => finalTickets.some(t => t.id === l.ticket_id)),
         events, includeHistory: history, issuer: issuer.trim(), issuerRole: issuerRole.trim(),
-        recipient: recipient.trim(), notes: notes.trim(), signature,
+        recipient: recipient.trim(), notes: notes.trim(), signature, ratings, evidence,
       });
       // No download until the server validates issuer, selected versions and status.
       const { error } = await supabase.rpc("dem_register_document", { p_id: id, p_kind: kind, p_tickets: finalTickets.map(t => ({ id: t.id, version: t.version })) });

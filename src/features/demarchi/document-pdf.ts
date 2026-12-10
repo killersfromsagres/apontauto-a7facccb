@@ -1,3 +1,4 @@
+import { currentRating } from "./operations-api";
 import sherwinLogo from "@/assets/report-sherwin-williams.png";
 import pulsarLogo from "@/assets/report-pulsar-one-minimal.png";
 import { osLabel, STATUSES, PRIORITIES, teamLabel, locationText, type DemTicket } from "./domain";
@@ -123,6 +124,16 @@ export async function buildMaintenanceDocument(input:DocumentInput):Promise<Blob
     page();mainTitle("Execução, histórico e validação");
     field("Descrição da solicitação",t.description);
     field("Serviço realizado / resolução",t.resolution||"Não registrado",CYAN);
+    const rating=currentRating(t,input.ratings||[]);
+    if(t.status==="concluido")field("Validação do cliente",rating?"Validado pelo solicitante | Nota "+rating.score+"/5 | "+date(rating.rated_at):"Aguardando avaliação do solicitante",rating?GREEN:BLUE);
+    const photos=input.evidence?.[t.id]||[];
+    if(photos.length){heading("Evidências fotográficas");for(const photo of photos){
+      ensure(77);const image="data:image/jpeg;base64,"+photo.jpeg;
+      const props=doc.getImageProperties(image);const factor=Math.min(115/props.width,58/props.height);
+      const iw=props.width*factor,ih=props.height*factor;
+      doc.addImage(image,"JPEG",M+(W-iw)/2,y,iw,ih);y+=ih+5;
+      paragraph((photo.caption||"Registro fotográfico")+" | "+date(photo.created_at),9,false,MUTED,6);
+    }}
     const logs=input.logs.filter(l=>l.ticket_id===t.id);
     field("Apontamentos de execução",logs.length?"Total registrado: "+(logs.reduce((n,l)=>n+l.minutes,0)/60).toLocaleString("pt-BR",{maximumFractionDigits:2})+" h":"Nenhum apontamento de horas registrado.");
     for(const l of logs)field(date(l.performed_on)+" | "+(input.people.find(p=>p.id===l.person_id)?.name||"Colaborador não identificado")+" | "+l.minutes+" min",l.description);

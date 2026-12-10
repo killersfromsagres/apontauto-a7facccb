@@ -19,6 +19,8 @@ import {
   type Priority,
 } from "../domain";
 import { dateLabel, Field, Modal, PriorityBadge, StatusBadge, today } from "./shared";
+import { TicketRating } from "./ticket-rating";
+import { TicketEvidence } from "./ticket-evidence";
 
 export function TicketDetail({
   ticket,
@@ -26,6 +28,8 @@ export function TicketDetail({
   people = [],
   logs = [],
   admin = false,
+  evidence = false,
+  readOnly = false,
   close,
   refresh,
 }: {
@@ -34,6 +38,8 @@ export function TicketDetail({
   people?: DemPerson[];
   logs?: DemWorklog[];
   admin?: boolean;
+  evidence?: boolean;
+  readOnly?: boolean;
   close: () => void;
   refresh: () => unknown;
 }) {
@@ -111,6 +117,8 @@ export function TicketDetail({
           </p>
         )}
       </div>
+      {ticket.status === "concluido" && <TicketRating ticket={ticket} allowRating={!admin && !readOnly} />}
+      {evidence && <TicketEvidence ticketId={ticket.id} editable={admin} />}
       {admin && <section className="dem-note">
         {!archiveOpen ? <button type="button" className="dem-btn dem-btn-secondary" disabled={busy} onClick={() => setArchiveOpen(true)}>Excluir da fila (arquivar)</button> : <form className="dem-section-form" onSubmit={(e) => { e.preventDefault(); if (archiveCode.trim() !== protocol(ticket.number) || archiveReason.trim().length < 5) return; void act(async () => { await archiveTicket(ticket, archiveReason.trim()); close(); }, "Chamado arquivado com histórico preservado."); }}>
           <h4>Confirmar exclusão da fila</h4><p>O chamado ficará oculto da operação. O histórico e o motivo serão preservados para auditoria.</p>
@@ -295,7 +303,7 @@ export function TicketDetail({
             </li>
           ))}
         </ol>
-        <form
+        {!readOnly && <form
           onSubmit={(e) => {
             e.preventDefault();
             void act(async () => {
@@ -317,7 +325,7 @@ export function TicketDetail({
           <button className="dem-btn dem-btn-secondary" disabled={busy}>
             Enviar mensagem
           </button>
-        </form>
+        </form>}
       </section>
     </Modal>
   );

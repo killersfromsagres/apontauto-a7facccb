@@ -18,6 +18,8 @@ export type DocumentInput = {
   recipient: string;
   notes: string;
   signature: string | null;
+  ratings?: import("./operations-api").Rating[];
+  evidence?: Record<string, import("./operations-api").Evidence[]>;
 };
 export function validateDocumentSelection(kind: DocumentKind, tickets: readonly DemTicket[]) {
   if (!tickets.length || tickets.length > MAX_DOCUMENT_TICKETS) throw new Error("Selecione de 1 a 50 OS.");
