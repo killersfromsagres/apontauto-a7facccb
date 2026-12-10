@@ -1,5 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { useQuery } from "@tanstack/react-query";
+import { currentRating, loadRatings } from "./operations-api";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -335,7 +337,7 @@ const CLIENT_TICKET_SECTIONS = [
   { key: "canceled", label: "Cancelados", Icon: XCircle, empty: "Nenhum chamado cancelado.", detail: "Chamados cancelados ficam separados do atendimento ativo." },
 ] as const;
 
-const ClientTicketCard = memo(function ClientTicketCard({ t, location, category, onSelect }: { t: DemTicket; location: string; category: ClientTicketGroup; onSelect: (id: string) => void }) {
+const ClientTicketCard = memo(function ClientTicketCard({ t, location, category, rating, onSelect }: { t: DemTicket; location: string; category: ClientTicketGroup; rating?: number; onSelect: (id: string) => void }) {
   return (
     <button type="button" className="dem-client-ticket" data-status={t.status} onClick={() => onSelect(t.id)}>
                   <div>
@@ -351,6 +353,7 @@ const ClientTicketCard = memo(function ClientTicketCard({ t, location, category,
                     <PriorityBadge value={t.priority} />
                     <span>{teamLabel(t.team)}</span>
                   </div>
+                  {t.status==="concluido"&&<span className="dem-client-rating-hint">{rating ? "Validado · "+rating+"/5" : "Abra para avaliar o atendimento"}</span>}
                   <footer>
                     <CalendarDays size={19} aria-hidden="true" />
                     <span className="dem-ticket-deadline">{category === "open" ? "Prazo:" : "Prazo original:"} {dateLabel(t.deadline)}</span>
@@ -386,6 +389,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
   const locations = useMemo(() => locationIndex(data.assets.data || []), [data.assets.data]);
   const groups = useMemo(() => groupClientTickets(tickets), [tickets]);
   const active = groups.open;
+  const ratingData = useQuery({queryKey:["demarchi","ops","ratings","client-list",me?.user_id],queryFn:()=>loadRatings(),enabled:!!me?.active&&view==="list"&&category==="completed",retry:false,refetchInterval:30000});
   const currentSection = CLIENT_TICKET_SECTIONS.find((item) => item.key === category)!;
   const searchIndex = useMemo(() => new Map(tickets.map(t => [t.id, [protocol(t.number), "OS " + protocol(t.number), t.title, locations.get(t.asset_id), teamLabel(t.team)].join(" ").toLocaleLowerCase("pt-BR")])), [tickets, locations]);
   const query = deferredSearch.trim().toLocaleLowerCase("pt-BR");
@@ -573,7 +577,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
           ) : (
             <div className="dem-client-tickets">
               {currentTickets.slice(0, visibleCount).map((t) => (
-                <ClientTicketCard key={t.id} t={t} location={locations.get(t.asset_id) || ""} category={category} onSelect={setSelected} />
+                <ClientTicketCard key={t.id} t={t} location={locations.get(t.asset_id) || ""} category={category} rating={currentRating(t,ratingData.data||[])?.score} onSelect={setSelected} />
               ))}
             </div>
           )}
@@ -726,7 +730,7 @@ function ClientWorkspace({ data, onLeave, leaving }: { data: ReturnType<typeof u
       )}
       {selectedTicket && (
         <Suspense fallback={<div className="dem-client-detail-loading" role="status"><Loader2 size={18} className="dem-access-spinner" aria-hidden="true" /> Carregando detalhes… <button type="button" onClick={closeTicket}>Cancelar</button></div>}>
-          <TicketDetail key={selectedTicket.id} ticket={selectedTicket} assets={assets} close={closeTicket} refresh={data.refresh} />
+          <TicketDetail key={selectedTicket.id} ticket={selectedTicket} assets={assets} canRate={me.kind==="solicitante"} close={closeTicket} refresh={data.refresh} />
         </Suspense>
       )}
     </div>

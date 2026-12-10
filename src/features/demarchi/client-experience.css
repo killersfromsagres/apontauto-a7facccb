@@ -327,3 +327,5 @@ main.dem-client .dem-ticket-filter > .dem-filter-count { text-shadow:0 1px 3px #
 }
 
 .dem-ops-stars {display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}.dem-ops-stars button {background:transparent;border:1px solid #a6c6df44;border-radius:10px;padding:8px;color:#f5c66b}.dem-ops-stars button[aria-pressed="true"] {border-color:#f5c66b;background:#f5c66b19}.dem-ops-rated {display:flex;align-items:center;gap:8px;color:#a3e7c2;font-weight:600;margin:8px 0}.dem-ops-evidence h4 {display:flex;gap:8px;align-items:center}.dem-ops-photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.dem-ops-photos figure {margin:0;min-width:0}.dem-ops-photos img {width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:#0e1d2b}.dem-ops-photos figcaption {font-size:11px;line-height:1.5;overflow-wrap:anywhere;color:inherit}
+
+main.dem-client .dem-client-rating-hint {display:block;margin:0 0 12px;color:#a9e2c5;font-size:12px;font-weight:600;line-height:1.5}

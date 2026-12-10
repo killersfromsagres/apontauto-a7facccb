@@ -176,6 +176,9 @@ export async function resetTechnicianPassword(personId: string) {
 export async function removeClientAccount(personId: string) {
   return accountRequest({ action: "remove", personId });
 }
+export async function setPortalAccountPassword(personId:string, kind:"solicitante"|"tecnico", password:string) {
+  return accountRequest({action:kind==="solicitante"?"set_client_password":"set_technician_password",personId,password});
+}
 async function accountRequest(input: Record<string, unknown>) {
   const {
     data: { session },

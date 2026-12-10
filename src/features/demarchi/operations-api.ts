@@ -26,7 +26,7 @@ export async function loadRatings(ticketId?:string):Promise<Rating[]> {
 }
 export const currentRating=(ticket:DemTicket,ratings:readonly Rating[])=>ticket.status==="concluido"&&ticket.completed_at?ratings.find(r=>r.ticket_id===ticket.id&&new Date(r.completed_at).getTime()===new Date(ticket.completed_at!).getTime()):undefined;
 export const rateTicket=(ticketId:string,score:number)=>opsRpc("dem_ops_rate",{p_ticket:ticketId,p_score:score});
-export const loadEvidence=async(ticketId:string):Promise<Evidence[]>=>check(await db.from("dem_ops_evidence").select("id,ticket_id,jpeg,caption,created_at").eq("ticket_id",ticketId).order("created_at"));
+export const loadEvidence=async(ticketId:string):Promise<Evidence[]>=>check<Evidence[]>(await db.from("dem_ops_evidence").select("id,ticket_id,jpeg,caption,created_at").eq("ticket_id",ticketId).order("created_at"));
 export const attachEvidence=(ticketId:string,jpeg:string,caption:string)=>opsRpc("dem_ops_attach",{p_ticket:ticketId,p_jpeg:jpeg,p_caption:caption});
 export async function compressedJpeg(file:File):Promise<string>{
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15*1024*1024)throw new Error("Selecione JPEG, PNG ou WebP de até 15 MB.");

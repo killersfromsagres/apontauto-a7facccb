@@ -26,5 +26,5 @@ export function useDocumentPermission() {
     gcTime: 0,
     retry: false,
   });
-  return { allowed: !!userId && query.data === true && !query.isError };
+  return { userId, allowed: !!userId && query.data === true && !query.isError };
 }

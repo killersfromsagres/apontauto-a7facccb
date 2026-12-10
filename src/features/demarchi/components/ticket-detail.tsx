@@ -30,6 +30,7 @@ export function TicketDetail({
   admin = false,
   evidence = false,
   readOnly = false,
+  canRate = false,
   close,
   refresh,
 }: {
@@ -40,6 +41,7 @@ export function TicketDetail({
   admin?: boolean;
   evidence?: boolean;
   readOnly?: boolean;
+  canRate?: boolean;
   close: () => void;
   refresh: () => unknown;
 }) {
@@ -117,7 +119,7 @@ export function TicketDetail({
           </p>
         )}
       </div>
-      {ticket.status === "concluido" && <TicketRating ticket={ticket} allowRating={!admin && !readOnly} />}
+      {ticket.status === "concluido" && <TicketRating ticket={ticket} allowRating={canRate && !admin && !readOnly} />}
       {evidence && <TicketEvidence ticketId={ticket.id} editable={admin} />}
       {admin && <section className="dem-note">
         {!archiveOpen ? <button type="button" className="dem-btn dem-btn-secondary" disabled={busy} onClick={() => setArchiveOpen(true)}>Excluir da fila (arquivar)</button> : <form className="dem-section-form" onSubmit={(e) => { e.preventDefault(); if (archiveCode.trim() !== protocol(ticket.number) || archiveReason.trim().length < 5) return; void act(async () => { await archiveTicket(ticket, archiveReason.trim()); close(); }, "Chamado arquivado com histórico preservado."); }}>

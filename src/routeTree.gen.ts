@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AdminRecoveryRouteImport } from './routes/admin-recovery'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClienteRouteImport } from './routes/cliente'
+import { Route as GestaoChamadosRouteImport } from './routes/gestao-chamados'
 import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -116,6 +117,11 @@ const AuthRoute = AuthRouteImport.update({
 const ClienteRoute = ClienteRouteImport.update({
   id: '/cliente',
   path: '/cliente',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GestaoChamadosRoute = GestaoChamadosRouteImport.update({
+  id: '/gestao-chamados',
+  path: '/gestao-chamados',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContatoRoute = ContatoRouteImport.update({
@@ -575,6 +581,7 @@ export interface FileRoutesByFullPath {
   '/admin-recovery': typeof AdminRecoveryRoute
   '/auth': typeof AuthRoute
   '/cliente': typeof ClienteRoute
+  '/gestao-chamados': typeof GestaoChamadosRoute
   '/contato': typeof ContatoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -660,6 +667,7 @@ export interface FileRoutesByTo {
   '/admin-recovery': typeof AdminRecoveryRoute
   '/auth': typeof AuthRoute
   '/cliente': typeof ClienteRoute
+  '/gestao-chamados': typeof GestaoChamadosRoute
   '/contato': typeof ContatoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -746,6 +754,7 @@ export interface FileRoutesById {
   '/admin-recovery': typeof AdminRecoveryRoute
   '/auth': typeof AuthRoute
   '/cliente': typeof ClienteRoute
+  '/gestao-chamados': typeof GestaoChamadosRoute
   '/contato': typeof ContatoRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -833,6 +842,7 @@ export interface FileRouteTypes {
     | '/admin-recovery'
     | '/auth'
     | '/cliente'
+    | '/gestao-chamados'
     | '/contato'
     | '/privacidade'
     | '/sitemap.xml'
@@ -918,6 +928,7 @@ export interface FileRouteTypes {
     | '/admin-recovery'
     | '/auth'
     | '/cliente'
+    | '/gestao-chamados'
     | '/contato'
     | '/privacidade'
     | '/sitemap.xml'
@@ -1003,6 +1014,7 @@ export interface FileRouteTypes {
     | '/admin-recovery'
     | '/auth'
     | '/cliente'
+    | '/gestao-chamados'
     | '/contato'
     | '/privacidade'
     | '/sitemap.xml'
@@ -1090,6 +1102,7 @@ export interface RootRouteChildren {
   AdminRecoveryRoute: typeof AdminRecoveryRoute
   AuthRoute: typeof AuthRoute
   ClienteRoute: typeof ClienteRoute
+  GestaoChamadosRoute: typeof GestaoChamadosRoute
   ContatoRoute: typeof ContatoRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -1147,6 +1160,13 @@ declare module '@tanstack/react-router' {
       path: '/cliente'
       fullPath: '/cliente'
       preLoaderRoute: typeof ClienteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gestao-chamados': {
+      id: '/gestao-chamados'
+      path: '/gestao-chamados'
+      fullPath: '/gestao-chamados'
+      preLoaderRoute: typeof GestaoChamadosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contato': {
@@ -1896,6 +1916,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRecoveryRoute: AdminRecoveryRoute,
   AuthRoute: AuthRoute,
   ClienteRoute: ClienteRoute,
+  GestaoChamadosRoute: GestaoChamadosRoute,
   ContatoRoute: ContatoRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

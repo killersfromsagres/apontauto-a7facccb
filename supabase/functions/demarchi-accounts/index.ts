@@ -31,6 +31,14 @@ Deno.serve(async (request: Request) => {
     .eq("role", "admin");
   if (roleError || !roles?.length)
     return reply({ error: "Apenas administradores podem gerenciar acessos." }, 403);
+  // The caller-scoped RPC checks the explicit owner allowlist in the database.
+  const caller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: ownerRole, error: ownerError } = await caller.rpc("dem_ops_role");
+  if (ownerError || ownerRole !== "owner")
+    return reply({ error: "Somente o titular pode gerenciar contas do portal." }, 403);
   let input: Record<string, unknown>;
   try {
     input = await request.json();
@@ -101,8 +109,12 @@ Deno.serve(async (request: Request) => {
       return reply({ error: "Não foi possível confirmar a sincronização do login. Reabra o cadastro e tente novamente." }, 409);
     return reply({ ok: true, loginId });
   }
-  if (input.action === "reset_technician_password" || input.action === "reset_client_password") {
-    const expectedKind = input.action === "reset_client_password" ? "solicitante" : "tecnico";
+  if (["reset_technician_password","reset_client_password","set_client_password","set_technician_password"].includes(String(input.action))) {
+    const custom = input.action === "set_client_password" || input.action === "set_technician_password";
+    const expectedKind = input.action === "reset_client_password" || input.action === "set_client_password" ? "solicitante" : "tecnico";
+    const nextPassword = custom && typeof input.password === "string" ? input.password : CLIENT_TEMPORARY_PASSWORD;
+    if(custom && (typeof input.password !== "string" || nextPassword.length < 12 || !isValidAccountPassword(nextPassword) || nextPassword === CLIENT_TEMPORARY_PASSWORD))
+      return reply({error:"Escolha uma senha exclusiva com no mínimo 12 caracteres."},400);
     if (typeof input.personId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.personId))
       return reply({ error: "Colaborador inválido." }, 400);
     const { data: person, error: personError } = await admin
@@ -124,13 +136,13 @@ Deno.serve(async (request: Request) => {
     // Supabase Auth updates the credential; the database trigger records the mandatory
     // change in the same password update, and blocks sessions older than the reset.
     const { error: resetError } = await admin.auth.admin.updateUserById(person.user_id, {
-      password: CLIENT_TEMPORARY_PASSWORD,
+      password: nextPassword,
     });
     if (resetError) {
       console.error("demarchi portal password reset failed", resetError.code);
       return reply({ error: "Não foi possível redefinir a senha. Tente novamente." }, 500);
     }
-    return reply({ ok: true, requiresPasswordChange: true });
+    return reply({ ok: true, requiresPasswordChange: !custom });
   }
   if (input.action === "remove") {
     if (typeof input.personId !== "string" || !/^[0-9a-f-]{36}$/i.test(input.personId))

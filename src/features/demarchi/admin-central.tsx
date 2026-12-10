@@ -65,6 +65,8 @@ import { TicketDetail } from "./components/ticket-detail";
 import { AssetsRegister, PeopleRegister, PlansRegister, Pager } from "./components/registers";
 import { ClientsRegister } from "./components/clients-register";
 import { useDocumentPermission } from "./use-document-permission";
+import { useOpsRole } from "./operations-api";
+import "./client-experience.css";
 import "./demarchi.css";
 const DocumentCenter = lazy(() => import("./components/document-center").then((m) => ({ default: m.DocumentCenter })));
 
@@ -95,6 +97,8 @@ export function AdminCentral() {
 }
 function AdminWorkspace() {
   const permission = useDocumentPermission();
+  const opsRole = useOpsRole(permission.userId);
+  const owner = opsRole.data === "owner" && !opsRole.isError;
   const data = useDemarchi(true),
     [tab, setTab] = useState("chamados"),
     [search, setSearch] = useState(""),
@@ -154,6 +158,7 @@ function AdminWorkspace() {
       description="Da solicitação ao serviço realizado, em um só lugar."
       actions={
         <div className="dem-app dem-header-actions">
+          <a className="dem-btn dem-btn-secondary" href="/gestao-chamados"><BarChart3 size={17}/> Gestão operacional</a>
           <a className="dem-btn dem-btn-secondary" href="/cliente" target="_blank" rel="noreferrer">
             Portal do cliente
             <ExternalLink size={16} />
@@ -205,7 +210,7 @@ function AdminWorkspace() {
           </button>
         </div>
         <nav className="dem-tabs" aria-label="Seções da Central Demarchi">
-          {(permission.allowed ? [...TABS, { key: "documents", label: "Certificados e relatórios", icon: FileText }] : TABS).map((t) => (
+          {(permission.allowed ? [...TABS, { key: "documents", label: "Certificados e relatórios", icon: FileText }] : TABS).filter(t => owner || !["clientes","pessoas"].includes(t.key)).map((t) => (
             <button
               key={t.key}
               className={tab === t.key ? "selected" : ""}
@@ -463,8 +468,8 @@ function AdminWorkspace() {
               </Suspense>
             )}
             {tab === "ativos" && <AssetsRegister assets={assets} refresh={data.refresh} />}
-            {tab === "pessoas" && <PeopleRegister people={people} refresh={data.refresh} />}
-            {tab === "clientes" && <ClientsRegister people={people} refresh={data.refresh} />}
+            {tab === "pessoas" && owner && <PeopleRegister people={people} refresh={data.refresh} />}
+            {tab === "clientes" && owner && <ClientsRegister people={people} refresh={data.refresh} />}
             {tab === "preventivas" && (
               <PlansRegister plans={plans} assets={assets} refresh={data.refresh} />
             )}
@@ -476,11 +481,12 @@ function AdminWorkspace() {
         {selected && (
           <TicketDetail
             key={selected.id}
-            ticket={selected}
+            ticket={tickets.find(t=>t.id===selected.id)||selected}
             assets={assets}
             people={people}
             logs={logs}
             admin
+            evidence={owner}
             close={() => setSelected(null)}
             refresh={data.refresh}
           />
