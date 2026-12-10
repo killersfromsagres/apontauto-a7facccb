@@ -58,6 +58,7 @@ import { ClientPasswordGate } from "./components/client-password-gate";
 import { InactiveAccessNotice } from "./components/inactive-access-notice";
 import { ClientCallWaves } from "./components/client-call-waves";
 import { ClientFilterWaves } from "./components/client-filter-waves";
+import { AdminAccessLoading } from "./components/admin-access-loading";
 import "./demarchi.css";
 import "./demarchi-premium.css";
 import "./client-experience.css";
@@ -97,6 +98,7 @@ export function ClientPortal() {
   const [loginId, setLoginId] = useState(""),
     [password, setPassword] = useState(""),
     [logging, setLogging] = useState(false),
+    [adminAttempt, setAdminAttempt] = useState(false),
     [showPassword, setShowPassword] = useState(false),
     [loginError, setLoginError] = useState("");
   useEffect(() => {
@@ -111,11 +113,12 @@ export function ClientPortal() {
     setInactiveLogin(false);
     setLogging(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: portalLoginIdentity(loginId),
-        password,
-      });
+      const email = portalLoginIdentity(loginId);
+      // Show the dedicated animation only after explicit submission, not on typing.
+      setAdminAttempt(email === "admin@apontauto.local");
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      if (data.session) setSession(data.session);
       setPassword("");
     } catch (e: any) {
       // Only an explicit Auth ban gets the inactive-access presentation.
@@ -133,6 +136,7 @@ export function ClientPortal() {
             : "Não foi possível entrar. Confira sua conexão e tente novamente.";
       setLoginError(message);
     } finally {
+      setAdminAttempt(false);
       setLogging(false);
     }
   }
@@ -163,6 +167,7 @@ export function ClientPortal() {
     setShowPassword(false);
     setLoginError("");
   }
+  if (!session && adminAttempt && logging) return <AdminAccessLoading stage="credentials" />;
   if (session === undefined)
     return (
       <main className="dem-app dem-client dem-client-auth">
@@ -174,14 +179,14 @@ export function ClientPortal() {
   if (session && managementSession) {
     // The URL remains /cliente. Load management UI only after a fresh server-side role check.
     if (managementRole.isFetchedAfterMount && !managementRole.isError && authorizedRole) {
-      return <Suspense fallback={<main className="dem-app dem-client dem-client-auth"><div className="dem-loading" role="status">Preparando ambiente administrativo…</div></main>}>
+      return <Suspense fallback={<AdminAccessLoading stage="workspace" role={authorizedRole} />}>
         <OperationsWorkspace key={session.user.id} uid={session.user.id} role={authorizedRole} logout={logout} />
       </Suspense>;
     }
+    if (!managementRole.isError && (!managementRole.isFetchedAfterMount || managementRole.isPending)) return <AdminAccessLoading stage="permissions" />;
     return <main className="dem-app dem-client dem-client-auth"><section className="dem-access-shell"><div className="dem-access-card">
       <ClientBrand login />
       {managementRole.isError ? <><h1>Não foi possível verificar o acesso</h1><p role="alert">Tente novamente para consultar suas permissões.</p><button type="button" className="dem-access-submit" onClick={() => void managementRole.refetch()}>Tentar novamente</button><button type="button" className="dem-back" onClick={() => void logout()}>Voltar ao login</button></> :
-        !managementRole.isFetchedAfterMount || managementRole.isPending ? <div className="dem-loading" role="status"><Loader2 size={22} className="dem-access-spinner" aria-hidden="true"/> Verificando permissões…</div> :
         <><h1>Acesso não autorizado</h1><p>Esta conta não possui autorização para este ambiente.</p><button type="button" className="dem-access-submit" onClick={() => void logout()}>Voltar ao login</button></>}
     </div></section></main>;
   }

@@ -9,6 +9,7 @@ import { isClosed,locationIndex,matchesOsNumber,osLabel,STATUSES,TEAMS,teamLabel
 import { currentRating,loadRatings,type OpsRole,type Rating } from "./operations-api";
 import { dateLabel,PriorityBadge,StatusBadge } from "./components/shared";
 import { TicketDetail } from "./components/ticket-detail";
+import { AdminAccessLoading } from "./components/admin-access-loading";
 import { OperationsResources,OperationsAccounts } from "./components/operations-resources";
 import "./demarchi.css";
 import "./demarchi-premium.css";
@@ -41,6 +42,8 @@ export function OperationsWorkspace({uid,role,logout}:{uid:string;role:OpsRole;l
  const chosen=all.find(t=>t.id===selected);
  function go(next:Tab){setTab(next);setNavOpen(false);}
  const error=tickets.error||assets.error||ratings.error;
+ // Keep the secure transition visible until the first real dashboard data arrives.
+ if(!error&&(tickets.isPending||assets.isPending||ratings.isPending))return <AdminAccessLoading stage="workspace" role={role}/>;
  return <main className="dem-app dem-ops-app"><aside className={"dem-ops-sidebar "+(navOpen?"is-open":"")}><div className="dem-ops-brand"><PulsarPulseLogo/><small>SHERWIN-WILLIAMS · DEMARCHI</small></div><div className="dem-ops-nav-label">GESTÃO DE MANUTENÇÃO</div><nav aria-label="Menu de gestão">{tabs.filter(t=>!("owner" in t)||owner).map(({key,label,Icon})=><button type="button" key={key} aria-current={tab===key?"page":undefined} onClick={()=>go(key)}><Icon size={19}/><span>{label}</span>{key==="open"&&<b>{pending.length}</b>}</button>)}</nav><div className="dem-ops-sidebar-foot"><div><UserRound size={21}/><span><strong>{owner?"Administrador titular":"Gestor operacional"}</strong><small>{owner?"Controle exclusivo de acessos":"Acompanhamento e recursos"}</small></span></div><button type="button" onClick={()=>void logout()}><LogOut size={18}/> Sair</button></div></aside>
  <div className="dem-ops-main"><header className="dem-ops-top"><button className="dem-ops-mobile-menu" type="button" aria-label={navOpen?"Fechar menu":"Abrir menu"} onClick={()=>setNavOpen(v=>!v)}>{navOpen?<X/>:<Menu/>}</button><div><span className="dem-ops-eyebrow">PULSAR ONE · PCM</span><h1>{tabs.find(t=>t.key===tab)?.label}</h1></div><div className="dem-ops-top-actions"><span className={"dem-ops-live "+(connection==="SUBSCRIBED"?"":"offline")}><i/>{connection==="SUBSCRIBED"?"Ao vivo":"Atualização periódica"}</span><button className="dem-ops-icon" type="button" aria-label="Atualizar dados" onClick={()=>void refresh()}><RefreshCw size={18}/></button></div></header>
  {error?<div className="dem-ops-panel" role="alert"><p>{error.message}</p><button className="dem-ops-primary" onClick={()=>void refresh()}>Tentar novamente</button></div>:tickets.isPending||assets.isPending||ratings.isPending?<div className="dem-ops-panel" role="status">Carregando dados da operação…</div>:<>
