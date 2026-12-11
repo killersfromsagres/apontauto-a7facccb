@@ -83,3 +83,15 @@ main.dem-ops-aero.is-compact .dem-ops-sidebar-foot>div,main.dem-ops-aero.is-comp
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){main.dem-ops-aero .dem-ops-sidebar,main.dem-ops-aero .dem-ops-sidebar.is-open{background:linear-gradient(145deg,#304653,#13232f)}}
 @media(prefers-reduced-motion:reduce){main.dem-ops-aero .dem-ops-sidebar nav button{transition:none}}
+
+
+/* Final specificity fixes: the main grid and compact search must follow the actual menu state. */
+@media(min-width:951px){
+ main.dem-ops-app.dem-ops-aero{grid-template-columns:282px minmax(0,1fr)}
+ main.dem-ops-app.dem-ops-aero.is-compact{grid-template-columns:98px minmax(0,1fr)}
+}
+main.dem-ops-aero:not(.is-compact) .dem-ops-nav-tools .dem-ops-compact-search{display:none}
+main.dem-ops-aero .dem-ops-sidebar nav button:focus-visible{outline-offset:-2px}
+@media(max-width:950px){
+ main.dem-ops-aero .dem-ops-nav-tools .dem-ops-collapse,main.dem-ops-aero .dem-ops-nav-tools .dem-ops-compact-search{display:none}
+}
