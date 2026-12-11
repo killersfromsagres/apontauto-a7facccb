@@ -23,3 +23,63 @@ main.dem-ops-aero.is-compact{grid-template-columns:94px minmax(0,1fr)}
 @media(max-width:1100px){.dem-aero-analytics{grid-template-columns:1fr}.dem-aero-chart:last-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.dem-aero-chart:last-child .dem-ops-section-head,.dem-aero-chart:last-child .dem-aero-chart-caption{grid-column:1/-1}}
 @media(max-width:950px){main.dem-ops-app.dem-ops-aero,main.dem-ops-app.dem-ops-aero.is-compact{grid-template-columns:minmax(0,1fr)}.dem-ops-aero .dem-ops-sidebar{margin:0;left:12px;width:min(285px,calc(100vw - 24px))}.dem-ops-aero .dem-ops-sidebar.is-open{top:76px;height:calc(100svh - 88px);background:#18394cd9}.dem-ops-aero .dem-ops-main{padding:12px}.dem-ops-aero .dem-ops-top{background:#102b3dcc;backdrop-filter:blur(20px);padding:10px;border:1px solid #b8e5f52a}.dem-ops-aero .dem-ops-nav-tools button{display:none}.dem-ops-clock{display:none}.dem-ops-aero .dem-ops-top h1{font-size:20px}}
 @media(max-width:650px){.dem-ops-aero .dem-ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dem-aero-support,.dem-aero-chart:last-child{grid-template-columns:1fr}.dem-ops-aero .dem-ops-main{gap:12px}.dem-ops-aero .dem-ops-top h1{font-size:17px}.dem-ops-aero .dem-ops-live{white-space:normal;max-width:80px}.dem-aero-summary{gap:14px}.dem-aero-chart-svg{min-width:400px}.dem-aero-status-row{grid-template-columns:minmax(0,1fr) 32px 40px}}
+
+
+/* Aero sidebar — translucent graphite crystal, with its own visible backdrop. */
+main.dem-ops-aero{--ops-nav-width:282px;grid-template-columns:var(--ops-nav-width) minmax(0,1fr)}
+main.dem-ops-aero.is-compact{--ops-nav-width:98px;grid-template-columns:var(--ops-nav-width) minmax(0,1fr)}
+/* Keep the background on the main element itself so the glass samples real pixels.
+   A restrained silver-blue ribbon behind the left rail makes refraction perceptible. */
+main.dem-ops-app.dem-ops-aero{background:radial-gradient(ellipse at 2% 37%,#80b9ca35,transparent 35%),radial-gradient(ellipse at 85% 8%,#76dcf540,transparent 44%),linear-gradient(125deg,#0a1e2cc9,#102c3ca6 48%,#071b2bd9),url("/facilities-industrial-soft.svg") center/cover fixed no-repeat}
+main.dem-ops-aero::before{background:radial-gradient(ellipse at 6% 78%,#a8e0e720,transparent 32%);pointer-events:none}
+main.dem-ops-aero .dem-ops-sidebar{position:sticky;top:16px;align-self:start;height:calc(100svh - 32px);margin:16px 0 16px 16px;padding:16px 14px;gap:18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#7b9ba54a transparent;border:1px solid #d2e8ee42;border-top-color:#e4faff66;border-left-color:#d5edf452;border-radius:23px;background:linear-gradient(142deg,#c8dde924 0%,#8ca5b014 32%,#07131f42 80%),linear-gradient(180deg,#18232d42,#101c2770);-webkit-backdrop-filter:blur(32px) saturate(115%);backdrop-filter:blur(32px) saturate(115%);box-shadow:0 24px 60px #020b1266,inset 0 1px 0 #edfaff24,inset 1px 0 0 #eefaff0c,inset 0 -1px 0 #a8d9e314;isolation:isolate}
+main.dem-ops-aero .dem-ops-sidebar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at 0% 5%,#dcebf32c,transparent 38%),linear-gradient(160deg,#b8d7e514 0%,transparent 32%,#e1f9ff08 68%,transparent);opacity:.9}
+main.dem-ops-aero .dem-ops-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:82px;padding:13px 5px 18px;border-bottom:1px solid #e3f3fa1a}
+main.dem-ops-aero .dem-ops-brand .dem-ops-wordmark{width:100%;max-width:205px;margin:0 auto}
+main.dem-ops-aero .dem-ops-brand .dem-ops-mini-logo{display:none;width:45px;max-width:45px;margin:0 auto}
+main.dem-ops-aero .dem-ops-brand small{color:#bacbd3;font-size:9px;letter-spacing:.10em;margin:0;text-align:center}
+main.dem-ops-aero .dem-ops-nav-tools{display:flex;gap:7px;align-items:center}
+.dem-ops-nav-search{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding:0 10px;min-height:40px;border:1px solid #d7eaf31a;border-radius:10px;background:#06131c45;color:#a9c3d0;box-shadow:inset 0 1px 3px #030b1426}
+.dem-ops-nav-search:focus-within{border-color:#93d7ec80}
+main.dem-ops-aero .dem-ops-nav-search input{background:transparent;border:0;box-shadow:none;outline:none;min-height:38px;padding:0;font-size:12px;min-width:0;color:#e6f3f9}
+main.dem-ops-aero .dem-ops-nav-search svg{flex:none;width:16px;height:16px}
+main.dem-ops-aero .dem-ops-nav-tools .dem-ops-icon{display:grid;place-items:center;flex:0 0 38px;height:40px;padding:0;border-radius:10px;background:#e2f4ff08;border:1px solid #d4e8f322;color:#c1d4dd}
+.dem-ops-nav-tools .dem-ops-compact-search{display:none}
+main.dem-ops-aero .dem-ops-nav-label{font-size:10px;letter-spacing:.12em;color:#9fb6c1;padding:0 8px;font-weight:600}
+main.dem-ops-aero .dem-ops-sidebar nav{gap:5px;margin:0 -8px}
+main.dem-ops-aero .dem-ops-sidebar nav button{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 12px;min-height:49px;border:1px solid transparent;border-radius:11px;background:transparent;color:#b7c8d2;box-shadow:none;transition:background .18s,border-color .18s,color .18s}
+main.dem-ops-aero .dem-ops-sidebar nav button .dem-ops-nav-text{font-size:12.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+main.dem-ops-aero .dem-ops-sidebar nav button .dem-ops-nav-icon,.dem-ops-account-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:10px;color:#b9d1dd;background:linear-gradient(150deg,#d8edfa10,#7595a407);border:1px solid #c8e7f112;box-shadow:inset 0 1px 0 #f5fcff08}
+main.dem-ops-aero .dem-ops-sidebar nav button .dem-ops-nav-icon svg,.dem-ops-account-icon svg{width:19px;height:19px;stroke-width:1.65;fill:none;stroke:currentColor;filter:drop-shadow(0 1px 1px #00131b50)}
+main.dem-ops-aero .dem-ops-sidebar nav button:hover{color:#f1f9ff;background:#e1f3ff0c;border-color:#d4ecff18}
+main.dem-ops-aero .dem-ops-sidebar nav button[aria-current=page]{color:#f2fbff;background:linear-gradient(95deg,#b7dfed22,#a3d6e907 82%);border-color:#c3e5f321;box-shadow:inset 0 1px 0 #e6faff10}
+main.dem-ops-aero .dem-ops-sidebar nav button[aria-current=page]::before{left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:linear-gradient(#d7f8ff,#65c5e3);box-shadow:0 0 12px #9ce6fc80}
+main.dem-ops-aero .dem-ops-sidebar nav button[aria-current=page] .dem-ops-nav-icon{color:#f0fbff;background:linear-gradient(150deg,#c3e9fa26,#619db318);border-color:#b5e8fa45;box-shadow:inset 0 1px 0 #f0fbff30}
+main.dem-ops-aero .dem-ops-sidebar nav b{margin:0;min-width:21px;padding:2px 6px;border-radius:12px;font-size:10px;font-variant-numeric:tabular-nums;font-weight:650;background:#78c8e32b;color:#d7f7ff;border:1px solid #a5ddef20;text-align:center}
+main.dem-ops-aero .dem-ops-sidebar-foot{border-top:1px solid #e0f2fa23;padding:15px 2px 0;gap:10px}
+main.dem-ops-aero .dem-ops-sidebar-foot>div{display:flex;align-items:center;gap:10px}
+main.dem-ops-aero .dem-ops-sidebar-foot strong{font-size:12px;color:#e1edf4;font-weight:550}
+main.dem-ops-aero .dem-ops-sidebar-foot small{font-size:10px;color:#9fb5c2}
+main.dem-ops-aero .dem-ops-sidebar-foot>button{min-height:40px;padding:8px 7px;gap:12px;color:#b9ccd7;border-radius:10px;background:transparent}
+main.dem-ops-aero .dem-ops-sidebar-foot>button:hover{background:#e2f3ff0b;color:#edf9ff}
+main.dem-ops-aero.is-compact .dem-ops-sidebar{padding:15px 8px;gap:15px}
+main.dem-ops-aero.is-compact .dem-ops-brand{min-height:70px;padding:8px 0 12px}
+main.dem-ops-aero.is-compact .dem-ops-brand .dem-ops-wordmark,main.dem-ops-aero.is-compact .dem-ops-nav-search{display:none}
+main.dem-ops-aero.is-compact .dem-ops-brand .dem-ops-mini-logo{display:block}
+main.dem-ops-aero.is-compact .dem-ops-nav-tools{flex-direction:column;gap:7px}
+main.dem-ops-aero.is-compact .dem-ops-nav-tools .dem-ops-icon{display:grid;width:40px;flex:0 0 40px}
+main.dem-ops-aero.is-compact .dem-ops-nav-tools .dem-ops-compact-search{display:grid}
+main.dem-ops-aero.is-compact .dem-ops-sidebar nav{margin:0 -3px}
+main.dem-ops-aero.is-compact .dem-ops-sidebar nav button{grid-template-columns:1fr;justify-items:center;min-height:48px;padding:8px 0}
+main.dem-ops-aero.is-compact .dem-ops-sidebar nav button .dem-ops-nav-icon,main.dem-ops-aero.is-compact .dem-ops-sidebar-foot .dem-ops-account-icon{display:grid}
+main.dem-ops-aero.is-compact .dem-ops-sidebar nav button .dem-ops-nav-text{display:none}
+main.dem-ops-aero.is-compact .dem-ops-sidebar nav b{position:absolute;top:2px;right:1px;min-width:17px;padding:0 3px;font-size:9px}
+main.dem-ops-aero.is-compact .dem-ops-sidebar-foot>div,main.dem-ops-aero.is-compact .dem-ops-sidebar-foot>button{justify-content:center;padding-inline:0}
+@media(max-width:950px){
+ main.dem-ops-app.dem-ops-aero,main.dem-ops-app.dem-ops-aero.is-compact{grid-template-columns:minmax(0,1fr)}
+ main.dem-ops-aero .dem-ops-sidebar{position:fixed;top:76px;left:12px;margin:0;width:min(288px,calc(100vw - 24px));height:calc(100svh - 88px);display:none}
+ main.dem-ops-aero .dem-ops-sidebar.is-open{display:flex;top:76px;height:calc(100svh - 88px);background:linear-gradient(145deg,#c8dde91c,#06131f85),#17293570}
+ main.dem-ops-aero .dem-ops-nav-tools .dem-ops-icon{display:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){main.dem-ops-aero .dem-ops-sidebar,main.dem-ops-aero .dem-ops-sidebar.is-open{background:linear-gradient(145deg,#304653,#13232f)}}
+@media(prefers-reduced-motion:reduce){main.dem-ops-aero .dem-ops-sidebar nav button{transition:none}}
